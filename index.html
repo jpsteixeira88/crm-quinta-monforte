@@ -1,36 +1,235 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html>
+
+<!DOCTYPE html>
+<html lang="pt-PT">
 <head>
-  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-  <meta http-equiv="Content-Style-Type" content="text/css">
-  <title></title>
-  <meta name="Generator" content="Cocoa HTML Writer">
-  <meta name="CocoaVersion" content="2775.3">
-  <style type="text/css">
-    body {background-color: #0e1210}
-    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 19.0px Arial; color: #f1eee2; -webkit-text-stroke: #f1eee2}
-    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.5px Arial; color: #96a096; -webkit-text-stroke: #96a096; min-height: 14.0px}
-    p.p4 {margin: 0.0px 0.0px 22.0px 0.0px; font: 15.0px Arial; color: #96a096; -webkit-text-stroke: #96a096}
-    p.p5 {margin: 0.0px 0.0px 0.0px 0.0px; font: 13.0px Arial; color: #96a096; -webkit-text-stroke: #96a096}
-    p.p6 {margin: 0.0px 0.0px 0.0px 0.0px; font: 11.0px 'Helvetica Neue'; color: #121410; -webkit-text-stroke: #121410}
-    p.p7 {margin: 0.0px 0.0px 15.0px 0.0px; font: 15.0px Arial; color: #96a096; -webkit-text-stroke: #96a096; min-height: 17.0px}
-    p.p8 {margin: 0.0px 0.0px 0.0px 0.0px; font: 15.0px Arial; color: #edd8aa; -webkit-text-stroke: #edd8aa; background-color: #211e16}
-    span.s1 {font-kerning: none; background-color: #121c15}
-    span.s2 {font-kerning: none; color: #bc9449; background-color: #121c15; -webkit-text-stroke: 0px #bc9449}
-    span.s3 {font-kerning: none}
-    span.s4 {font-kerning: none; background-color: #141b16}
-    span.s5 {font-kerning: none; background-color: #bc9449}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRM Quinta de Monforte</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #101713;
+  --panel: #19231d;
+  --green: #244b36;
+  --gold: #c9a45b;
+  --text: #f4f1e8;
+  --muted: #a6afa7;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 24px 6%;
+  border-bottom: 1px solid #344638;
+  background: var(--panel);
+  font-size: 22px;
+  font-weight: bold;
+}
+header span { color: var(--gold); }
+main {
+  width: 100%;
+  max-width: 520px;
+  margin: 70px auto;
+  padding: 20px;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid #344638;
+  border-radius: 16px;
+  padding: 36px;
+  box-shadow: 0 15px 40px #0005;
+}
+h1 { font-size: 32px; margin-top: 0; }
+.subtitle { color: var(--muted); line-height: 1.5; }
+label {
+  display: block;
+  margin: 22px 0 8px;
+  font-size: 14px;
+  color: var(--gold);
+}
+input {
+  width: 100%;
+  padding: 15px;
+  border-radius: 8px;
+  border: 1px solid #526454;
+  background: #101713;
+  color: white;
+  font-size: 16px;
+  outline: none;
+}
+input:focus { border-color: var(--gold); }
+button {
+  width: 100%;
+  margin-top: 26px;
+  padding: 15px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--gold);
+  color: #151812;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover { background: #dfbd78; }
+button:disabled { opacity: .6; cursor: wait; }
+.message {
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 8px;
+  display: none;
+  line-height: 1.5;
+}
+.error { background: #482522; color: #ffd5d0; }
+.success { background: #244b36; color: #e2f5e7; }
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 20px;
+}
+@media(max-width:600px) {
+  main { margin: 35px auto; }
+  .card { padding: 25px 20px; }
+  header { font-size: 18px; }
+}
+</style>
 </head>
 <body>
-<p class="p1"><span class="s1"><b>QUINTA DE </b></span><span class="s2"><b>MONFORTE</b></span><span class="s1"><b> | CRM COMERCIAL</b><b></b></span></p>
-<p class="p2"><span class="s3"></span><br></p>
-<h1 style="margin: 0.0px 0.0px 7.0px 0.0px; font: 26.0px Arial; color: #f1eee2; -webkit-text-stroke: #f1eee2"><span class="s4"><b>Bem-vindo</b><b></b></span></h1>
-<p class="p4"><span class="s4">Acesso reservado ao CRM comercial.</span></p>
-<p class="p5"><span class="s4">Email</span></p>
-<p class="p5"><span class="s4">Palavra-passe</span></p>
-<p class="p6"><span class="s5"><b>Entrar</b><b></b></span></p>
-<p class="p7"><span class="s3"></span><br></p>
-<p class="p8"><span class="s3">Usa a tua conta individual. Nunca partilhes a palavra-passe.</span></p>
+
+<header>
+  QUINTA DE <span>MONFORTE</span> | CRM COMERCIAL
+</header>
+
+<main>
+  <section class="card" id="loginCard">
+    <h1>Bem-vindo</h1>
+    <p class="subtitle">
+      Acesso reservado à gestão comercial da Quinta de Monforte.
+    </p>
+
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input
+        id="email"
+        type="email"
+        placeholder="O teu email"
+        autocomplete="username"
+        required
+      >
+
+      <label for="password">Palavra-passe</label>
+      <input
+        id="password"
+        type="password"
+        placeholder="A tua palavra-passe"
+        autocomplete="current-password"
+        required
+      >
+
+      <button id="loginButton" type="submit">Entrar</button>
+    </form>
+
+    <div id="message" class="message" role="status"></div>
+  </section>
+
+  <section class="card" id="welcomeCard" hidden>
+    <h1>Sessão iniciada</h1>
+    <p class="subtitle">Autenticação efetuada com sucesso.</p>
+    <p id="userEmail"></p>
+    <button id="logoutButton" type="button">Terminar sessão</button>
+  </section>
+</main>
+
+<footer>
+  Quinta de Monforte · CRM Comercial
+  <br>Área de acesso reservado
+</footer>
+
+<script>
+const SUPABASE_URL = "https://glrwobcasypdssbfxgze.supabase.co";
+const SUPABASE_KEY = "COLOCA_AQUI_A_CHAVE_PUBLICAVEL";
+
+const message = document.getElementById("message");
+const loginForm = document.getElementById("loginForm");
+const loginButton = document.getElementById("loginButton");
+
+function showMessage(text, type) {
+  message.textContent = text;
+  message.className = "message " + type;
+  message.style.display = "block";
+}
+
+if (
+  !window.supabase ||
+  SUPABASE_KEY === "COLOCA_AQUI_A_CHAVE_PUBLICAVEL"
+) {
+  showMessage(
+    "Falta configurar a chave pública do Supabase.",
+    "error"
+  );
+} else {
+  const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  async function checkSession() {
+    const { data } = await db.auth.getSession();
+    if (data.session) showWelcome(data.session.user.email);
+  }
+
+  function showWelcome(email) {
+    document.getElementById("loginCard").hidden = true;
+    document.getElementById("welcomeCard").hidden = false;
+    document.getElementById("userEmail").textContent = email;
+  }
+
+  loginForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    loginButton.disabled = true;
+    loginButton.textContent = "A entrar...";
+    message.style.display = "none";
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    const { data, error } = await db.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
+
+    loginButton.disabled = false;
+    loginButton.textContent = "Entrar";
+
+    if (error) {
+      showMessage(
+        "Não foi possível entrar. Confirma o email e a palavra-passe.",
+        "error"
+      );
+      return;
+    }
+
+    showWelcome(data.user.email);
+  });
+
+  document.getElementById("logoutButton")
+    .addEventListener("click", async function() {
+      await db.auth.signOut();
+      document.getElementById("welcomeCard").hidden = true;
+      document.getElementById("loginCard").hidden = false;
+      loginForm.reset();
+      message.style.display = "none";
+    });
+
+  checkSession();
+}
+</script>
+
 </body>
 </html>
