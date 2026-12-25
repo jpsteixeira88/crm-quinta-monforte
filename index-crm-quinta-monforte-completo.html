@@ -39,13 +39,13 @@ main{flex:1;min-width:0;padding:27px;max-width:1550px;margin:auto;width:100%}h1{
 <div id="modal" class="hidden" style="position:fixed;inset:0;background:#000b;z-index:8;overflow:auto;padding:18px"><div class="panel" style="max-width:620px;margin:35px auto"><div style="display:flex;justify-content:space-between"><h2 id="modalTitle">Novo registo</h2><button class="btn ghost" id="closeModal">Fechar</button></div><form id="modalForm"><div id="modalFields" class="form-grid"></div><button class="btn" style="margin-top:16px">Guardar</button></form><div id="modalMessage" class="message"></div></div></div>
 <script>
 const SUPABASE_URL="https://glrwobcasypdssbfxgze.supabase.co";
-const SUPABASE_KEY="COLOCA_AQUI_A_TUA_CHAVE_sb_publishable";
+const SUPABASE_KEY="sb_publishable_Kw1zmfH-A8wf2wrGT-4W9Q_yoIxFgN4";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let user=null,profile=null,role=null,clients=[],visits=[],orders=[],wines=[],modalType="";
 const $=id=>document.getElementById(id),today=new Date().toISOString().slice(0,10);$("visitDate").value=today;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=v=>Number(v||0).toLocaleString("pt-PT",{style:"currency",currency:"EUR"});
-function msg(id,t,type="error"){let e=$(id);e.textContent=t;e.className="message "+type;e.style.display="block"}
+function msg(id,t,type="error"){leAt e=$(id);e.textContent=t;e.className="message "+type;e.style.display="block"}
 function hideMsg(id){$(id).style.display="none"}
 function clientName(id){return clients.find(c=>c.id===id)?.nome||"Cliente"}
 function showLogin(){$("app").classList.add("hidden");$("loginScreen").classList.remove("hidden")}
