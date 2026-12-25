@@ -1,147 +1,36 @@
-
-<!DOCTYPE html>
-<html lang="pt-PT">
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CRM Quinta de Monforte</title>
-<style>
-:root {
-  --bg:#101713; --panel:#19231d; --green:#244b36;
-  --gold:#c9a45b; --text:#f4f1e8; --muted:#a6afa7;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);
-font-family:Arial,sans-serif}
-header{background:#17251c;border-bottom:1px solid #344638;
-padding:20px 28px;display:flex;justify-content:space-between;
-align-items:center;gap:15px}
-.brand{font-size:21px;font-weight:bold}
-.brand span{color:var(--gold)}
-header small{color:var(--muted)}
-.layout{display:flex;min-height:calc(100vh - 75px)}
-nav{width:230px;padding:24px 14px;background:#141e18}
-nav button{display:block;width:100%;text-align:left;
-background:transparent;color:var(--text);border:0;
-padding:14px;border-radius:8px;margin-bottom:5px;
-font-size:15px;cursor:pointer}
-nav button.active,nav button:hover{background:var(--green)}
-main{padding:30px;width:100%;max-width:1400px;margin:auto}
-h1{font-size:27px;margin:0 0 8px}
-.subtitle{color:var(--muted);margin-bottom:28px}
-.cards{display:grid;grid-template-columns:repeat(4,1fr);
-gap:16px;margin-bottom:28px}
-.card{background:var(--panel);border:1px solid #344638;
-border-radius:12px;padding:20px}
-.card small{color:var(--muted)}
-.number{font-size:29px;font-weight:bold;color:var(--gold);
-margin-top:12px}
-.section{background:var(--panel);border:1px solid #344638;
-border-radius:12px;padding:22px;margin-bottom:20px}
-.section h2{font-size:19px;margin-top:0}
-.gold{color:var(--gold)}
-table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:13px;border-bottom:1px solid #344638}
-th{color:var(--gold);font-size:13px}
-td{color:#e4e9e3;font-size:14px}
-.notice{color:var(--muted);font-size:13px;line-height:1.6}
-.page{display:none}.page.active{display:block}
-input,select{background:#101713;color:white;border:1px solid #455548;
-padding:11px;border-radius:7px;width:100%;margin:7px 0 14px}
-.action{background:var(--gold);color:#172018;border:0;
-padding:11px 18px;border-radius:7px;font-weight:bold;cursor:pointer}
-@media(max-width:800px){
-.layout{display:block}nav{width:100%;display:flex;overflow:auto;padding:8px}
-nav button{white-space:nowrap;width:auto;margin:0 4px}
-main{padding:18px}.cards{grid-template-columns:repeat(2,1fr)}
-header{padding:16px}
-}
-@media(max-width:430px){.cards{grid-template-columns:1fr 1fr}
-.number{font-size:24px}}
-</style>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2775.3">
+  <style type="text/css">
+    body {background-color: #0e1210}
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 19.0px Arial; color: #f1eee2; -webkit-text-stroke: #f1eee2}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.5px Arial; color: #96a096; -webkit-text-stroke: #96a096; min-height: 14.0px}
+    p.p4 {margin: 0.0px 0.0px 22.0px 0.0px; font: 15.0px Arial; color: #96a096; -webkit-text-stroke: #96a096}
+    p.p5 {margin: 0.0px 0.0px 0.0px 0.0px; font: 13.0px Arial; color: #96a096; -webkit-text-stroke: #96a096}
+    p.p6 {margin: 0.0px 0.0px 0.0px 0.0px; font: 11.0px 'Helvetica Neue'; color: #121410; -webkit-text-stroke: #121410}
+    p.p7 {margin: 0.0px 0.0px 15.0px 0.0px; font: 15.0px Arial; color: #96a096; -webkit-text-stroke: #96a096; min-height: 17.0px}
+    p.p8 {margin: 0.0px 0.0px 0.0px 0.0px; font: 15.0px Arial; color: #edd8aa; -webkit-text-stroke: #edd8aa; background-color: #211e16}
+    span.s1 {font-kerning: none; background-color: #121c15}
+    span.s2 {font-kerning: none; color: #bc9449; background-color: #121c15; -webkit-text-stroke: 0px #bc9449}
+    span.s3 {font-kerning: none}
+    span.s4 {font-kerning: none; background-color: #141b16}
+    span.s5 {font-kerning: none; background-color: #bc9449}
+  </style>
 </head>
 <body>
-<header>
- <div class="brand">QUINTA DE <span>MONFORTE</span></div>
- <small>COMMERCIAL CRM · 2027</small>
-</header>
-<div class="layout">
-<nav>
- <button class="active" onclick="showPage('dashboard',this)">▦ Dashboard</button>
- <button onclick="showPage('clientes',this)">♙ Clientes</button>
- <button onclick="showPage('visitas',this)">◎ Visitas</button>
- <button onclick="showPage('vendas',this)">▤ Vendas</button>
- <button onclick="showPage('relatorios',this)">◫ Relatórios</button>
- <button onclick="showPage('agenda',this)">▣ Agenda</button>
-</nav>
-<main>
-<section id="dashboard" class="page active">
- <h1>Dashboard Comercial</h1>
- <p class="subtitle">Visão geral da atividade comercial</p>
- <div class="cards">
-  <div class="card"><small>Faturação 2027</small><div class="number">— €</div></div>
-  <div class="card"><small>Clientes ativos</small><div class="number">—</div></div>
-  <div class="card"><small>Visitas realizadas</small><div class="number">—</div></div>
-  <div class="card"><small>Objetivo anual</small><div class="number">250.000 €</div></div>
- </div>
- <div class="section">
-  <h2>Desempenho comercial</h2>
-  <p class="notice">Os indicadores serão apresentados após a ligação à base de dados.</p>
- </div>
- <div class="section">
-  <h2>Comparação anual</h2>
-  <p class="notice">Comparação de vendas 2026 vs. 2027, por cliente, produto, canal e região.</p>
- </div>
-</section>
-
-<section id="clientes" class="page">
- <h1>Clientes</h1><p class="subtitle">Base de dados de clientes</p>
- <div class="section"><h2>Gestão de clientes</h2>
- <p class="notice">Ficha de cliente, contactos, localização, canal, histórico de compras e responsável comercial.</p>
- </div>
-</section>
-
-<section id="visitas" class="page">
- <h1>Visitas comerciais</h1><p class="subtitle">Planeamento e acompanhamento</p>
- <div class="section"><h2>Registar visita</h2>
- <label>Cliente</label><input placeholder="Nome do cliente">
- <label>Data da visita</label><input type="date">
- <label>Resultado / observações</label><input placeholder="Observações da visita">
- <label>Próximo contacto</label><input type="date">
- <button class="action" onclick="alert('A ligação à base de dados será ativada na próxima etapa.')">Registar visita</button>
- </div>
-</section>
-
-<section id="vendas" class="page">
- <h1>Vendas</h1><p class="subtitle">Análise comercial e evolução de compras</p>
- <div class="section"><h2>Histórico de vendas</h2>
- <p class="notice">Análise por cliente, distribuidor, produto, região e período.</p></div>
-</section>
-
-<section id="relatorios" class="page">
- <h1>Relatórios</h1><p class="subtitle">Informação para decisões comerciais</p>
- <div class="section"><h2>Relatórios disponíveis</h2>
- <p>• Evolução 2026 vs. 2027</p>
- <p>• Vendas por cliente e produto</p>
- <p>• Análise por concelho e canal</p>
- <p>• Clientes sem compras recentes</p>
- </div>
-</section>
-
-<section id="agenda" class="page">
- <h1>Agenda</h1><p class="subtitle">Organização da atividade comercial</p>
- <div class="section"><h2>Planeamento</h2>
- <p class="notice">Próximas visitas, tarefas e contactos pendentes.</p></div>
-</section>
-</main>
-</div>
-<script>
-function showPage(id,button){
- document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
- document.getElementById(id).classList.add('active');
- document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
- button.classList.add('active');
-}
-</script>
+<p class="p1"><span class="s1"><b>QUINTA DE </b></span><span class="s2"><b>MONFORTE</b></span><span class="s1"><b> | CRM COMERCIAL</b><b></b></span></p>
+<p class="p2"><span class="s3"></span><br></p>
+<h1 style="margin: 0.0px 0.0px 7.0px 0.0px; font: 26.0px Arial; color: #f1eee2; -webkit-text-stroke: #f1eee2"><span class="s4"><b>Bem-vindo</b><b></b></span></h1>
+<p class="p4"><span class="s4">Acesso reservado ao CRM comercial.</span></p>
+<p class="p5"><span class="s4">Email</span></p>
+<p class="p5"><span class="s4">Palavra-passe</span></p>
+<p class="p6"><span class="s5"><b>Entrar</b><b></b></span></p>
+<p class="p7"><span class="s3"></span><br></p>
+<p class="p8"><span class="s3">Usa a tua conta individual. Nunca partilhes a palavra-passe.</span></p>
 </body>
 </html>
