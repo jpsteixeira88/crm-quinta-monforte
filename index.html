@@ -8,455 +8,345 @@
 <title>CRM | Quinta de Monforte</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{
- --bg:#101713;--panel:#19231d;--panel2:#202d24;
- --green:#315d40;--gold:#c9a45b;--text:#f4f1e8;
- --muted:#a6afa7;--border:#344638;--red:#b85b50;
-}
+:root{--bg:#101713;--panel:#19231d;--panel2:#202d24;--green:#315d40;--gold:#c9a45b;--text:#f4f1e8;--muted:#a6afa7;--border:#344638;--red:#b85b50}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
 button,input,select,textarea{font:inherit}
-button{cursor:pointer}
-header{background:var(--panel);border-bottom:1px solid var(--border);padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.brand{font-size:21px;font-weight:bold}.brand span{color:var(--gold)}
+button{cursor:pointer;border:0;border-radius:8px;padding:11px 15px;background:var(--gold);color:#171a14;font-weight:bold}
+button.secondary{background:var(--green);color:white}
+button.danger{background:var(--red);color:white}
+header{background:var(--panel);border-bottom:1px solid var(--border);padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-size:20px;font-weight:bold}.brand span{color:var(--gold)}
 .user{color:var(--muted);font-size:13px}
 .layout{display:flex;min-height:calc(100vh - 65px)}
 nav{width:230px;flex-shrink:0;background:var(--panel);padding:18px 12px;border-right:1px solid var(--border)}
-nav button{display:block;width:100%;text-align:left;padding:13px 14px;margin-bottom:6px;background:transparent;color:var(--text);border:0;border-radius:7px}
+nav button{display:block;width:100%;text-align:left;margin-bottom:6px;background:transparent;color:var(--text);font-weight:normal}
 nav button:hover,nav button.active{background:var(--green)}
 .nav-label{color:var(--gold);font-size:11px;letter-spacing:1px;padding:14px 12px 7px}
 main{flex:1;min-width:0;padding:26px;max-width:1550px;margin:auto;width:100%}
-h1{font-size:27px;margin:0 0 8px}
-h2{font-size:19px;margin:0 0 14px}
+h1{font-size:27px;margin:0 0 8px}h2{font-size:19px;margin:0 0 14px}
 .subtitle{color:var(--muted);margin:0 0 24px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:15px;margin:20px 0}
-.card,.panel{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:19px}
+.card,.panel{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:19px;margin-bottom:16px}
 .metric{font-size:27px;font-weight:bold;color:var(--gold);margin-top:12px}
 .metric-label{color:var(--muted);font-size:13px}
 .toolbar,.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:14px 0}
 input,select,textarea{width:100%;padding:11px;background:#101713;color:var(--text);border:1px solid #526454;border-radius:7px}
 textarea{min-height:85px}
 .field{margin-bottom:13px}
-.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
-.btn{padding:11px 15px;border:0;border-radius:7px;background:var(--gold);color:#171a14;font-weight:bold}
-.btn.secondary{background:var(--green);color:white}
-.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
-.btn.danger{background:var(--red);color:white}
-.table-wrap{overflow:auto}
+.field label{display:block;margin-bottom:6px;color:var(--muted);font-size:13px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 table{width:100%;border-collapse:collapse;min-width:650px}
-th,td{text-align:left;padding:12px;border-bottom:1px solid var(--border);font-size:13px}
-th{color:var(--gold);font-weight:bold}
-.muted{color:var(--muted)}
+th,td{text-align:left;padding:11px;border-bottom:1px solid var(--border);font-size:13px}
+th{color:var(--gold)}
+.table-wrap{overflow-x:auto}
 .page{display:none}.page.active{display:block}
-.login{max-width:440px;margin:70px auto;padding:25px}
-.login .panel{padding:28px}
-.message{display:none;padding:12px;border-radius:7px;margin:12px 0;background:#342b20;color:#f5d69a}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.login{max-width:500px;margin:75px auto;padding:30px}
 .hidden{display:none!important}
-.badge{display:inline-block;padding:4px 8px;border-radius:20px;background:#263a2c;color:#c9d9c8;font-size:11px}
-@media(max-width:850px){
- .layout{display:block}nav{width:100%;display:flex;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--border)}
- nav button{width:auto;white-space:nowrap;margin:0 4px;padding:10px}
- .nav-label{display:none}main{padding:17px}
-}
-@media(max-width:550px){.grid2,.form-grid{grid-template-columns:1fr}header{padding:13px}.login{margin:25px 12px}}
+.notice{padding:13px;border-radius:8px;background:#3a2d20;color:#f2d39a;margin:14px 0}
+.ok{background:#203b29;color:#c5e8c9}
+.small{font-size:12px;color:var(--muted)}
+@media(max-width:800px){.layout{display:block}nav{width:100%;border-right:0;border-bottom:1px solid var(--border);display:flex;overflow-x:auto;padding:8px}nav button{white-space:nowrap;width:auto;margin:0 4px}.nav-label{display:none}main{padding:17px}header{padding:14px}.brand{font-size:16px}}
 </style>
 </head>
 <body>
-
 <header>
  <div class="brand">QUINTA DE <span>MONFORTE</span> | CRM COMERCIAL</div>
- <div class="user"><span id="roleLabel">A verificar sessão...</span> · <span id="userInfo"></span></div>
+ <div class="user" id="userInfo">A verificar sessão...</div>
 </header>
 
-<section id="loginScreen" class="login hidden">
- <div class="panel">
-  <h1>Bem-vindo</h1>
-  <p class="subtitle">Plataforma de gestão comercial</p>
-  <form id="loginForm">
-   <div class="field"><label>Email</label><input id="email" type="email" required></div>
-   <div class="field"><label>Palavra-passe</label><input id="password" type="password" required></div>
-   <button class="btn" type="submit" id="loginButton">Entrar</button>
-   <div id="loginMessage" class="message"></div>
-  </form>
- </div>
+<section id="loginScreen" class="login panel hidden">
+ <h1>Bem-vindo</h1>
+ <p class="subtitle">Plataforma de gestão comercial</p>
+ <form id="loginForm">
+  <div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div>
+  <div class="field"><label>Palavra-passe</label><input id="password" type="password" required autocomplete="current-password"></div>
+  <button type="submit">Entrar</button>
+ </form>
+ <div id="loginMessage"></div>
 </section>
 
 <div id="app" class="layout hidden">
-<nav>
- <div class="nav-label">GESTÃO</div>
- <button data-page="dashboard" class="active" id="dashboardNav">Dashboard</button>
- <button data-page="clientes">Clientes</button>
- <button data-page="visitas">Visitas e agenda</button>
- <button data-page="novaVisita">Registar visita</button>
+<nav id="navigation">
+ <div class="nav-label">GESTÃO COMERCIAL</div>
+ <button data-page="dashboard">▦ Dashboard</button>
+ <button data-page="clientes">♙ Clientes</button>
+ <button data-page="visitas">◷ Visitas</button>
+ <button data-page="novaVisita">＋ Registar visita</button>
  <div id="adminNav">
   <div class="nav-label">DIREÇÃO COMERCIAL</div>
-  <button data-page="vendas">Vendas / Encomendas</button>
-  <button data-page="produtos">Produtos / Referências</button>
-  <button data-page="relatorios">Relatórios</button>
+  <button data-page="vendas">€ Vendas / Encomendas</button>
+  <button data-page="produtos">◇ Produtos / Referências</button>
+  <button data-page="relatorios">▤ Relatórios</button>
  </div>
- <button id="logoutButton" class="btn ghost" style="margin-top:20px">Terminar sessão</button>
+ <div style="padding:12px"><button class="danger" id="logoutBtn">Terminar sessão</button></div>
 </nav>
 
 <main>
-<section id="page-dashboard" class="page active">
- <h1>Dashboard de direção</h1>
- <p class="subtitle">Visão geral da atividade comercial.</p>
+<section id="page-dashboard" class="page">
+ <h1>Dashboard de direção</h1><p class="subtitle">Visão geral da atividade comercial</p>
  <div class="cards">
-  <div class="card"><div class="metric-label">Clientes na base</div><div class="metric" id="kClients">0</div></div>
-  <div class="card"><div class="metric-label">Encomendas</div><div class="metric" id="kOrders">0</div></div>
-  <div class="card"><div class="metric-label">Faturação registada</div><div class="metric" id="kRevenue">0 €</div></div>
-  <div class="card"><div class="metric-label">Visitas registadas</div><div class="metric" id="kVisits">0</div></div>
+  <div class="card"><div class="metric-label">Clientes na base</div><div class="metric" id="mClientes">—</div></div>
+  <div class="card"><div class="metric-label">Encomendas registadas</div><div class="metric" id="mEncomendas">—</div></div>
+  <div class="card"><div class="metric-label">Faturação registada</div><div class="metric" id="mFaturacao">—</div></div>
+  <div class="card"><div class="metric-label">Visitas registadas</div><div class="metric" id="mVisitas">—</div></div>
  </div>
- <div class="grid2">
-  <div class="panel"><h2>Atividade comercial</h2><p class="muted" id="dashboardSummary">A carregar informação...</p></div>
-  <div class="panel"><h2>Objetivo de faturação 2027</h2><div class="metric">250.000 €</div><p class="muted">Objetivo de referência definido para 2027.</p></div>
- </div>
+ <div class="panel"><h2>Objetivo comercial 2027</h2><div class="metric">250.000 €</div><p class="small">Objetivo de referência. Os valores apresentados dependem dos dados registados no CRM.</p></div>
 </section>
 
 <section id="page-clientes" class="page">
- <div class="toolbar" style="justify-content:space-between">
-  <div><h1>Clientes</h1><p class="subtitle">Base de dados e acompanhamento comercial.</p></div>
-  <button id="addClient" class="btn">+ Novo cliente</button>
+ <div class="toolbar"><div><h1>Clientes</h1><p class="subtitle">Base de dados comercial</p></div><button id="addClientBtn">＋ Novo cliente</button></div>
+ <div id="clientForm" class="panel hidden">
+  <h2>Novo cliente</h2>
+  <form id="newClientForm">
+   <div class="form-grid">
+    <div class="field"><label>Nome do cliente *</label><input name="nome" required></div>
+    <div class="field"><label>Empresa</label><input name="empresa"></div>
+    <div class="field"><label>NIF</label><input name="nif"></div>
+    <div class="field"><label>Concelho / Localidade</label><input name="local"></div>
+    <div class="field"><label>Telefone</label><input name="telefone"></div>
+    <div class="field"><label>Email</label><input name="email" type="email"></div>
+    <div class="field"><label>Canal / Tipo</label><select name="tipo"><option>HORECA</option><option>Distribuidor</option><option>Garrafeira</option><option>Retalho</option><option>Exportação</option><option>Venda direta</option></select></div>
+    <div class="field"><label>Responsável</label><input name="resp"></div>
+   </div>
+   <div class="field"><label>Notas</label><textarea name="notas"></textarea></div>
+   <button type="submit">Guardar cliente</button><button type="button" class="secondary" id="cancelClient">Cancelar</button>
+  </form>
  </div>
- <div class="toolbar"><input id="searchClients" placeholder="Pesquisar cliente, empresa, local ou telefone..."></div>
- <div class="panel table-wrap">
-  <table><thead><tr><th>Nome</th><th>Empresa</th><th>Local</th><th>Telefone</th><th>Email</th><th>Estado</th></tr></thead>
-  <tbody id="clientsTable"><tr><td colspan="6">A carregar...</td></tr></tbody></table>
- </div>
+ <div class="panel"><input id="clientSearch" placeholder="Pesquisar cliente, empresa ou localidade..."></div>
+ <div class="panel table-wrap"><table><thead><tr><th>Cliente</th><th>Empresa</th><th>Local</th><th>Canal</th><th>Telefone</th></tr></thead><tbody id="clientsTable"></tbody></table></div>
 </section>
 
 <section id="page-visitas" class="page">
- <h1>Visitas e agenda</h1><p class="subtitle">Histórico, resultados e próximos contactos.</p>
- <div class="toolbar"><button class="btn secondary" data-goto="novaVisita">+ Registar visita</button><button id="refreshVisits" class="btn ghost">Atualizar</button></div>
- <div class="panel table-wrap">
-  <table><thead><tr><th>Data</th><th>Cliente</th><th>Responsável</th><th>Tipo</th><th>Resultado</th><th>Próximo contacto</th></tr></thead>
-  <tbody id="visitsTable"><tr><td colspan="6">A carregar...</td></tr></tbody></table>
- </div>
+ <h1>Visitas e agenda</h1><p class="subtitle">Histórico de contactos comerciais</p>
+ <div class="panel table-wrap"><table><thead><tr><th>Data</th><th>Cliente</th><th>Tipo</th><th>Resultado</th><th>Próximo contacto</th><th>Notas</th></tr></thead><tbody id="visitsTable"></tbody></table></div>
 </section>
 
 <section id="page-novaVisita" class="page">
- <h1>Registar visita</h1><p class="subtitle">Regista o contacto e define o próximo passo.</p>
+ <h1>Registar visita</h1><p class="subtitle">Registo de visita e seguimento comercial</p>
  <div class="panel">
-  <form id="visitForm">
+  <form id="newVisitForm">
    <div class="form-grid">
-    <div class="field"><label>Cliente</label><select id="visitContact" required></select></div>
-    <div class="field"><label>Data</label><input id="visitDate" type="date" required></div>
-    <div class="field"><label>Hora</label><input id="visitTime" type="time"></div>
-    <div class="field"><label>Tipo de contacto</label><select id="visitType"><option>Visita presencial</option><option>Telefone</option><option>Email</option><option>Reunião</option></select></div>
-    <div class="field"><label>Estado</label><select id="visitStatus"><option>Realizada</option><option>Agendada</option><option>Adiada</option><option>Cancelada</option></select></div>
-    <div class="field"><label>Próximo contacto</label><input id="visitNext" type="date"></div>
+    <div class="field"><label>Cliente *</label><select name="contacto" id="visitClient" required><option value="">Selecionar cliente</option></select></div>
+    <div class="field"><label>Data *</label><input name="data" type="date" required></div>
+    <div class="field"><label>Hora</label><input name="hora" type="time"></div>
+    <div class="field"><label>Tipo de visita</label><select name="tipo"><option>Presencial</option><option>Telefone</option><option>Email</option><option>Videochamada</option></select></div>
+    <div class="field"><label>Estado</label><select name="estado"><option>Realizada</option><option>Agendada</option><option>Adiada</option><option>Cancelada</option></select></div>
+    <div class="field"><label>Próximo contacto</label><input name="seguinte" type="date"></div>
    </div>
-   <div class="field"><label>Resultado da visita</label><input id="visitResult" placeholder="Ex.: Interesse em Loureiro e Reserva"></div>
-   <div class="field"><label>Observações</label><textarea id="visitNotes" placeholder="Notas da visita, necessidades e seguimento..."></textarea></div>
-   <button class="btn" type="submit">Guardar visita</button>
-   <div id="visitMessage" class="message"></div>
+   <div class="field"><label>Resultado da visita</label><input name="resultado" placeholder="Ex.: Interesse, encomenda, aguardar resposta..."></div>
+   <div class="field"><label>Observações</label><textarea name="notas"></textarea></div>
+   <button type="submit">Guardar visita</button>
   </form>
  </div>
 </section>
 
 <section id="page-vendas" class="page">
- <div class="toolbar" style="justify-content:space-between"><div><h1>Vendas / Encomendas</h1><p class="subtitle">Registo e consulta comercial.</p></div><button id="addOrder" class="btn">+ Nova encomenda</button></div>
- <div class="panel table-wrap">
-  <table><thead><tr><th>Data</th><th>Cliente</th><th>Produtos</th><th>Valor</th><th>Estado</th><th>Pagamento</th></tr></thead>
-  <tbody id="ordersTable"><tr><td colspan="6">A carregar...</td></tr></tbody></table>
+ <h1>Vendas / Encomendas</h1><p class="subtitle">Registo comercial de encomendas</p>
+ <div class="panel">
+  <form id="newOrderForm">
+   <div class="form-grid">
+    <div class="field"><label>Cliente *</label><select name="contacto" id="orderClient" required><option value="">Selecionar cliente</option></select></div>
+    <div class="field"><label>Data *</label><input name="data" type="date" required></div>
+    <div class="field"><label>Valor (€) *</label><input name="valor" type="number" step="0.01" min="0" required></div>
+    <div class="field"><label>Estado</label><select name="estado"><option>Registada</option><option>Confirmada</option><option>Concluída</option><option>Anulada</option></select></div>
+    <div class="field"><label>Pagamento</label><select name="pago"><option>Por pagar</option><option>Pago</option><option>Parcial</option></select></div>
+   </div>
+   <div class="field"><label>Produtos / Referências e quantidades</label><textarea name="produtos"></textarea></div>
+   <div class="field"><label>Notas</label><textarea name="notas"></textarea></div>
+   <button type="submit">Guardar encomenda</button>
+  </form>
  </div>
+ <div class="panel table-wrap"><table><thead><tr><th>Data</th><th>Cliente</th><th>Produtos</th><th>Valor</th><th>Estado</th><th>Pagamento</th></tr></thead><tbody id="ordersTable"></tbody></table></div>
 </section>
 
 <section id="page-produtos" class="page">
- <div class="toolbar" style="justify-content:space-between"><div><h1>Produtos / Referências</h1><p class="subtitle">Catálogo comercial de vinhos.</p></div><button id="addWine" class="btn">+ Novo produto</button></div>
- <div class="panel table-wrap">
-  <table><thead><tr><th>Produto</th><th>Ano</th><th>Preço</th><th>Notas</th></tr></thead>
-  <tbody id="winesTable"><tr><td colspan="4">A carregar...</td></tr></tbody></table>
+ <h1>Produtos / Referências</h1><p class="subtitle">Catálogo comercial</p>
+ <div class="panel">
+  <form id="newWineForm">
+   <div class="form-grid">
+    <div class="field"><label>Produto *</label><input name="nome" required></div>
+    <div class="field"><label>Ano</label><input name="ano" type="number"></div>
+    <div class="field"><label>Preço (€)</label><input name="preco" type="number" step="0.01"></div>
+   </div>
+   <div class="field"><label>Notas</label><textarea name="notas"></textarea></div>
+   <button type="submit">Guardar referência</button>
+  </form>
  </div>
+ <div class="panel table-wrap"><table><thead><tr><th>Produto</th><th>Ano</th><th>Preço</th><th>Notas</th></tr></thead><tbody id="winesTable"></tbody></table></div>
 </section>
 
 <section id="page-relatorios" class="page">
- <h1>Relatórios comerciais</h1><p class="subtitle">Consulta e exportação dos dados registados.</p>
+ <h1>Relatórios comerciais</h1><p class="subtitle">Indicadores com base nos registos disponíveis</p>
  <div class="cards">
-  <div class="card"><div class="metric-label">Clientes</div><div class="metric" id="reportClients">0</div></div>
-  <div class="card"><div class="metric-label">Visitas</div><div class="metric" id="reportVisits">0</div></div>
-  <div class="card"><div class="metric-label">Encomendas</div><div class="metric" id="reportOrders">0</div></div>
+  <div class="card"><div class="metric-label">Clientes ativos</div><div class="metric" id="rClientes">—</div></div>
+  <div class="card"><div class="metric-label">Total de visitas</div><div class="metric" id="rVisitas">—</div></div>
+  <div class="card"><div class="metric-label">Total de encomendas</div><div class="metric" id="rVendas">—</div></div>
  </div>
- <div class="panel">
-  <h2>Exportar dados</h2>
-  <div class="actions">
-   <button class="btn secondary" id="exportClients">Exportar clientes CSV</button>
-   <button class="btn secondary" id="exportVisits">Exportar visitas CSV</button>
-   <button class="btn secondary" id="exportOrders">Exportar encomendas CSV</button>
-  </div>
-  <p class="muted">Os ficheiros CSV podem ser abertos no Excel.</p>
- </div>
+ <button id="exportBtn">Exportar clientes CSV</button>
+ <p class="small">Os relatórios dependem da qualidade e preenchimento dos dados registados.</p>
 </section>
 </main>
 </div>
 
-<div id="modal" class="hidden" style="position:fixed;inset:0;background:#000b;z-index:10;overflow:auto;padding:18px">
- <div class="panel" style="max-width:620px;margin:35px auto">
-  <div style="display:flex;justify-content:space-between;align-items:center">
-   <h2 id="modalTitle">Novo registo</h2><button class="btn ghost" id="closeModal">Fechar</button>
-  </div>
-  <form id="modalForm"></form>
- </div>
-</div>
-
 <script>
 const SUPABASE_URL = "https://glrwobcasypdssbfxgze.supabase.co";
-const SUPABASE_KEY = "COLOCA_AQUI_A_TUA_CHAVE_PUBLISHABLE";
+const SUPABASE_KEY = "sb_publishable_Kw1zmfH-A8wf2wrGT-4W9Q_yoIxFgN4";
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-let currentUser=null,profile=null,isAdmin=false;
-let clients=[],visits=[],orders=[],wines=[];
-
+let currentUser=null, role=null, profile=null;
+let clients=[], visits=[], orders=[], wines=[];
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=value=>Number(value||0).toLocaleString("pt-PT",{style:"currency",currency:"EUR"});
-const today=()=>new Date().toISOString().slice(0,10);
+const msg=(id,text,ok=false)=>{ $(id).innerHTML=`<div class="notice ${ok?"ok":""}">${esc(text)}</div>`; };
+const formData=form=>Object.fromEntries(new FormData(form).entries());
 
-function message(id,text){
- const el=$(id);el.textContent=text;el.style.display="block";
-}
-function showApp(){
- $("loginScreen").classList.add("hidden");
- $("app").classList.remove("hidden");
- $("userInfo").textContent=currentUser.email;
- $("roleLabel").textContent=isAdmin?"Administrador":"Comercial";
- $("adminNav").classList.toggle("hidden",!isAdmin);
- $("dashboardNav").classList.toggle("hidden",!isAdmin);
- if(!isAdmin)showPage("clientes");
-}
 function showPage(name){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- const page=$("page-"+name);if(page)page.classList.add("active");
+ $("page-"+name)?.classList.add("active");
  document.querySelectorAll("nav button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
+ if(name==="dashboard")loadDashboard();
 }
 document.querySelectorAll("nav button[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
-document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.goto)));
-
-async function loadProfile(){
- const {data,error}=await db.from("perfis").select("nome,funcao").eq("id",currentUser.id).maybeSingle();
- if(error)throw new Error("Erro ao consultar perfil: "+error.message);
- if(!data || !["admin","comercial"].includes(String(data.funcao||"").toLowerCase()))
-  throw new Error("Não existe um perfil admin/comercial válido para esta conta.");
- profile=data;isAdmin=String(data.funcao).toLowerCase()==="admin";
-}
-
-async function loadData(){
- const c=await db.from("contactos").select("*").order("nome");
- if(c.error)throw new Error("Clientes: "+c.error.message);
- clients=c.data||[];
-
- const v=await db.from("visitas").select("*").order("data",{ascending:false});
- if(v.error)throw new Error("Visitas: "+v.error.message);
- visits=v.data||[];
-
- if(isAdmin){
-  const o=await db.from("encomendas").select("*").order("data",{ascending:false});
-  if(o.error)throw new Error("Encomendas: "+o.error.message);
-  orders=o.data||[];
-  const w=await db.from("vinhos").select("id,nome,ano,preco,notas").order("nome");
-  if(w.error)throw new Error("Produtos: "+w.error.message);
-  wines=w.data||[];
-  dashboard();renderOrders();renderWines();renderReports();
- }else{orders=[];wines=[];}
- renderClients();renderVisits();fillContactSelect();
-}
-
-function dashboard(){
- $("kClients").textContent=clients.length;
- $("kOrders").textContent=orders.length;
- $("kRevenue").textContent=money(orders.reduce((s,o)=>s+Number(o.valor||0),0));
- $("kVisits").textContent=visits.length;
- $("dashboardSummary").textContent=visits.length+" visitas e "+clients.length+" clientes registados.";
-}
-
-function renderClients(){
- const q=$("searchClients").value.toLowerCase();
- const filtered=clients.filter(c=>[c.nome,c.empresa,c.local,c.telefone,c.email].some(x=>String(x||"").toLowerCase().includes(q)));
- $("clientsTable").innerHTML=filtered.length?filtered.map(c=>`<tr>
- <td>${esc(c.nome)}</td><td>${esc(c.empresa)}</td><td>${esc(c.local)}</td>
- <td>${esc(c.telefone)}</td><td>${esc(c.email)}</td><td><span class="badge">${esc(c.estado)}</span></td></tr>`).join("")
- :'<tr><td colspan="6">Não foram encontrados clientes.</td></tr>';
-}
-
-function renderVisits(){
- $("visitsTable").innerHTML=visits.length?visits.map(v=>{
- const c=clients.find(x=>x.id===v.contacto);
- return `<tr><td>${esc(v.data)}</td><td>${esc(c?.nome||v.nome||"Cliente")}</td>
- <td>${esc(v.resp||"")}</td><td>${esc(v.tipo)}</td><td>${esc(v.resultado||"")}</td><td>${esc(v.seguinte||"")}</td></tr>`;
- }).join(""):'<tr><td colspan="6">Ainda não existem visitas.</td></tr>';
-}
-
-function fillContactSelect(){
- $("visitContact").innerHTML='<option value="">Seleciona um cliente</option>'+
- clients.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}${c.empresa?" — "+esc(c.empresa):""}</option>`).join("");
-}
-
-function renderOrders(){
- $("ordersTable").innerHTML=orders.length?orders.map(o=>`<tr>
- <td>${esc(o.data)}</td><td>${esc(clients.find(c=>c.id===o.contacto)?.nome||o.nome||"")}</td>
- <td>${esc(o.produtos)}</td><td>${money(o.valor)}</td><td>${esc(o.estado)}</td><td>${esc(o.pago)}</td></tr>`).join("")
- :'<tr><td colspan="6">Ainda não existem encomendas.</td></tr>';
-}
-
-function renderWines(){
- $("winesTable").innerHTML=wines.length?wines.map(w=>`<tr>
- <td>${esc(w.nome)}</td><td>${esc(w.ano||"")}</td><td>${money(w.preco)}</td><td>${esc(w.notas)}</td></tr>`).join("")
- :'<tr><td colspan="4">Ainda não existem produtos.</td></tr>';
-}
-
-function renderReports(){
- $("reportClients").textContent=clients.length;
- $("reportVisits").textContent=visits.length;
- $("reportOrders").textContent=orders.length;
-}
-
-function openModal(title,fields,onSave){
- $("modalTitle").textContent=title;
- $("modalForm").innerHTML=fields.map(f=>`<div class="field">
- <label>${esc(f.label)}</label>
- ${f.type==="textarea"?`<textarea name="${f.name}" ${f.required?"required":""}></textarea>`:
- `<input name="${f.name}" type="${f.type||"text"}" ${f.required?"required":""} ${f.step?`step="${f.step}"`:""}>`}
- </div>`).join("")+
- '<div class="actions"><button class="btn" type="submit">Guardar</button></div>';
- $("modal").classList.remove("hidden");
- $("modalForm").onsubmit=async e=>{
-  e.preventDefault();const values=Object.fromEntries(new FormData(e.target).entries());
-  try{await onSave(values);$("modal").classList.add("hidden");await refresh();}
-  catch(err){alert(err.message);}
- };
-}
-$("closeModal").onclick=()=>$("modal").classList.add("hidden");
-
-$("addClient").onclick=()=>{
- if(!isAdmin)return;
- openModal("Novo cliente",[
-  {name:"nome",label:"Nome",required:true},
-  {name:"empresa",label:"Empresa"},
-  {name:"nif",label:"NIF"},
-  {name:"local",label:"Local / Concelho"},
-  {name:"telefone",label:"Telefone"},
-  {name:"email",label:"Email",type:"email"},
-  {name:"tipo",label:"Canal / Tipo"},
-  {name:"estado",label:"Estado"},
-  {name:"resp",label:"Responsável"},
-  {name:"notas",label:"Observações",type:"textarea"}
- ],async v=>{
-  const {error}=await db.from("contactos").insert({...v,owner_id:currentUser.id});
-  if(error)throw error;
- });
-};
-
-$("addOrder").onclick=()=>{
- if(!isAdmin)return;
- openModal("Nova encomenda",[
-  {name:"nome",label:"Nome do cliente",required:true},
-  {name:"produtos",label:"Produtos / Quantidades",required:true},
-  {name:"valor",label:"Valor (€)",type:"number",step:"0.01",required:true},
-  {name:"data",label:"Data",type:"date",required:true},
-  {name:"estado",label:"Estado"},
-  {name:"pago",label:"Pagamento"},
-  {name:"notas",label:"Observações",type:"textarea"}
- ],async v=>{
-  const {error}=await db.from("encomendas").insert({...v,valor:Number(v.valor),owner_id:currentUser.id});
-  if(error)throw error;
- });
-};
-
-$("addWine").onclick=()=>{
- if(!isAdmin)return;
- openModal("Novo produto",[
-  {name:"nome",label:"Nome do vinho",required:true},
-  {name:"ano",label:"Ano",type:"number"},
-  {name:"preco",label:"Preço (€)",type:"number",step:"0.01"},
-  {name:"notas",label:"Notas",type:"textarea"}
- ],async v=>{
-  const {error}=await db.from("vinhos").insert({...v,ano:v.ano?Number(v.ano):null,preco:v.preco?Number(v.preco):null,owner_id:currentUser.id});
-  if(error)throw error;
- });
-};
-
-$("visitDate").value=today();
-
-$("visitForm").addEventListener("submit",async e=>{
- e.preventDefault();
- const contactId=$("visitContact").value;
- const contact=clients.find(c=>c.id===contactId);
- if(!contact){message("visitMessage","Seleciona um cliente.");return;}
- const record={
-  owner_id:currentUser.id,
-  contacto:contactId,
-  nome:contact.nome,
-  data:$("visitDate").value,
-  hora:$("visitTime").value||null,
-  tipo:$("visitType").value,
-  estado:$("visitStatus").value,
-  resultado:$("visitResult").value,
-  seguinte:$("visitNext").value||null,
-  resp:profile.nome||currentUser.email,
-  notas:$("visitNotes").value
- };
- const {error}=await db.from("visitas").insert(record);
- if(error){message("visitMessage","Não foi possível guardar: "+error.message);return;}
- e.target.reset();$("visitDate").value=today();
- message("visitMessage","Visita guardada com sucesso.");
- await refresh();
-});
-
-$("searchClients").addEventListener("input",renderClients);
-$("refreshVisits").onclick=()=>refresh().catch(e=>alert(e.message));
-
-async function refresh(){await loadData();}
-
-function exportCSV(rows,filename){
- if(!rows.length){alert("Não existem dados para exportar.");return;}
- const keys=[...new Set(rows.flatMap(r=>Object.keys(r)))];
- const csv=[keys.join(";"),...rows.map(r=>keys.map(k=>`"${String(r[k]??"").replace(/"/g,'""')}"`).join(";"))].join("\n");
- const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});
- const url=URL.createObjectURL(blob);const a=document.createElement("a");
- a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
-}
-$("exportClients").onclick=()=>exportCSV(clients,"clientes.csv");
-$("exportVisits").onclick=()=>exportCSV(visits,"visitas.csv");
-$("exportOrders").onclick=()=>isAdmin&&exportCSV(orders,"encomendas.csv");
-
-$("logoutButton").onclick=async()=>{await db.auth.signOut();location.reload();};
-
-$("loginForm").addEventListener("submit",async e=>{
- e.preventDefault();
- const button=$("loginButton");button.disabled=true;button.textContent="A entrar...";
- const {data,error}=await db.auth.signInWithPassword({
-  email:$("email").value.trim(),password:$("password").value
- });
- button.disabled=false;button.textContent="Entrar";
- if(error){message("loginMessage","Não foi possível entrar. Confirma os dados de acesso.");return;}
- currentUser=data.user;
- try{await loadProfile();showApp();await loadData();}
- catch(err){alert(err.message);await db.auth.signOut();location.reload();}
-});
 
 async function start(){
- const {data,error}=await db.auth.getSession();
- if(error)throw error;
- if(data.session){
-  currentUser=data.session.user;
-  await loadProfile();showApp();await loadData();
- }else{
-  $("loginScreen").classList.remove("hidden");
-  $("app").classList.add("hidden");
-  $("roleLabel").textContent="Sessão não iniciada";
- }
+ try{
+  const {data:{session}}=await db.auth.getSession();
+  if(session) await enterApp(session.user);
+  else showLogin();
+ }catch(e){showLogin();msg("loginMessage","Erro de ligação: "+e.message);}
 }
+function showLogin(){
+ $("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("userInfo").textContent="Sessão não iniciada";
+}
+async function enterApp(user){
+ currentUser=user;
+ const {data:p,error}=await db.from("perfis").select("id,nome,funcao").eq("id",user.id).maybeSingle();
+ if(error) throw new Error("Erro ao consultar perfil: "+error.message);
+ if(!p) throw new Error("Não existe perfil associado a esta conta. Confirma a tabela perfis no Supabase.");
+ profile=p;role=String(p.funcao||"").toLowerCase();
+ if(!["admin","comercial"].includes(role)) throw new Error("Perfil sem função autorizada.");
+ $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
+ $("userInfo").textContent=(p.nome||user.email)+" · "+role;
+ $("adminNav").classList.toggle("hidden",role!=="admin");
+ await loadAll();
+ showPage(role==="admin"?"dashboard":"clientes");
+}
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("loginMessage").innerHTML="";
+ const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+ if(error){msg("loginMessage","Não foi possível iniciar sessão: "+error.message);return;}
+ try{await enterApp(data.user);}catch(err){await db.auth.signOut();showLogin();msg("loginMessage",err.message);}
+});
+$("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();location.reload();});
 
+async function loadAll(){
+ await loadClients();
+ await loadVisits();
+ if(role==="admin"){await loadOrders();await loadWines();}
+}
+async function loadClients(){
+ let q=db.from("contactos").select("*").order("nome");
+ if(role==="comercial") q=q.eq("atribuido_a",currentUser.id);
+ const {data,error}=await q;
+ if(error) throw error;
+ clients=data||[];renderClients();fillClientSelects();
+}
+async function loadVisits(){
+ const {data,error}=await db.from("visitas").select("*").order("data",{ascending:false});
+ if(error) throw error;
+ visits=data||[];renderVisits();
+}
+async function loadOrders(){
+ const {data,error}=await db.from("encomendas").select("*").order("data",{ascending:false});
+ if(error) throw error;
+ orders=data||[];renderOrders();
+}
+async function loadWines(){
+ const {data,error}=await db.from("vinhos").select("id,nome,ano,preco,notas").order("nome");
+ if(error) throw error;
+ wines=data||[];renderWines();
+}
+function renderClients(){
+ const term=($("clientSearch")?.value||"").toLowerCase();
+ const rows=clients.filter(c=>[c.nome,c.empresa,c.local,c.tipo].join(" ").toLowerCase().includes(term));
+ $("clientsTable").innerHTML=rows.map(c=>`<tr><td>${esc(c.nome)}</td><td>${esc(c.empresa)}</td><td>${esc(c.local)}</td><td>${esc(c.tipo)}</td><td>${esc(c.telefone)}</td></tr>`).join("")||"<tr><td colspan='5'>Sem clientes para apresentar.</td></tr>";
+}
+function fillClientSelects(){
+ ["visitClient","orderClient"].forEach(id=>{
+  if(!$(id))return;
+  $(id).innerHTML='<option value="">Selecionar cliente</option>'+clients.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}${c.empresa?" — "+esc(c.empresa):""}</option>`).join("");
+ });
+}
+function clientName(id){return clients.find(c=>c.id===id)?.nome||"Cliente";}
+function renderVisits(){
+ $("visitsTable").innerHTML=visits.map(v=>`<tr><td>${esc(v.data)}</td><td>${esc(clientName(v.contacto))}</td><td>${esc(v.tipo)}</td><td>${esc(v.resultado)}</td><td>${esc(v.seguinte)}</td><td>${esc(v.notas)}</td></tr>`).join("")||"<tr><td colspan='6'>Ainda não existem visitas.</td></tr>";
+}
+function renderOrders(){
+ $("ordersTable").innerHTML=orders.map(o=>`<tr><td>${esc(o.data)}</td><td>${esc(clientName(o.contacto))}</td><td>${esc(o.produtos)}</td><td>${money(o.valor)}</td><td>${esc(o.estado)}</td><td>${esc(o.pago)}</td></tr>`).join("")||"<tr><td colspan='6'>Ainda não existem encomendas.</td></tr>";
+}
+function renderWines(){
+ $("winesTable").innerHTML=wines.map(w=>`<tr><td>${esc(w.nome)}</td><td>${esc(w.ano)}</td><td>${money(w.preco)}</td><td>${esc(w.notas)}</td></tr>`).join("")||"<tr><td colspan='4'>Ainda não existem referências.</td></tr>";
+}
+async function loadDashboard(){
+ if(role!=="admin")return;
+ $("mClientes").textContent=clients.length;
+ $("mEncomendas").textContent=orders.length;
+ $("mFaturacao").textContent=money(orders.reduce((s,o)=>s+Number(o.valor||0),0));
+ $("mVisitas").textContent=visits.length;
+ $("rClientes").textContent=clients.length;
+ $("rVisitas").textContent=visits.length;
+ $("rVendas").textContent=orders.length;
+}
+$("clientSearch").addEventListener("input",renderClients);
+$("addClientBtn").addEventListener("click",()=>$("clientForm").classList.toggle("hidden"));
+$("cancelClient").addEventListener("click",()=>$("clientForm").classList.add("hidden"));
+
+$("newClientForm").addEventListener("submit",async e=>{
+ e.preventDefault();const d=formData(e.target);
+ const record={...d,owner_id:currentUser.id};
+ if(role==="admin"&&d.resp){
+  const {data:p}=await db.from("perfis").select("id").eq("nome",d.resp).maybeSingle();
+  if(p)record.atribuido_a=p.id;
+ }
+ const {error}=await db.from("contactos").insert(record);
+ if(error){alert("Erro ao guardar cliente: "+error.message);return;}
+ e.target.reset();$("clientForm").classList.add("hidden");await loadClients();alert("Cliente guardado.");
+});
+$("newVisitForm").addEventListener("submit",async e=>{
+ e.preventDefault();const d=formData(e.target);const c=clients.find(x=>x.id===d.contacto);
+ if(!c){alert("Seleciona um cliente.");return;}
+ const record={owner_id:currentUser.id,contacto:d.contacto,nome:c.nome,data:d.data,hora:d.hora||null,tipo:d.tipo,estado:d.estado,resultado:d.resultado,seguinte:d.seguinte||null,resp:profile.nome||currentUser.email,notas:d.notas};
+ const {error}=await db.from("visitas").insert(record);
+ if(error){alert("Erro ao guardar visita: "+error.message);return;}
+ e.target.reset();await loadVisits();alert("Visita registada com sucesso.");showPage("visitas");
+});
+$("newOrderForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(role!=="admin")return;
+ const d=formData(e.target);const c=clients.find(x=>x.id===d.contacto);
+ const {error}=await db.from("encomendas").insert({...d,valor:Number(d.valor),nome:c?.nome||"",owner_id:currentUser.id});
+ if(error){alert("Erro ao guardar encomenda: "+error.message);return;}
+ e.target.reset();await loadOrders();await loadDashboard();alert("Encomenda guardada.");
+});
+$("newWineForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(role!=="admin")return;
+ const d=formData(e.target);
+ const {error}=await db.from("vinhos").insert({...d,ano:d.ano?Number(d.ano):null,preco:d.preco?Number(d.preco):null,owner_id:currentUser.id});
+ if(error){alert("Erro ao guardar referência: "+error.message);return;}
+ e.target.reset();await loadWines();alert("Referência guardada.");
+});
+$("exportBtn").addEventListener("click",()=>{
+ if(role!=="admin")return;
+ const rows=[["Nome","Empresa","NIF","Local","Telefone","Email","Canal"],...clients.map(c=>[c.nome,c.empresa,c.nif,c.local,c.telefone,c.email,c.tipo])];
+ const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\n");
+ const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="clientes-quinta-monforte.csv";a.click();URL.revokeObjectURL(url);
+});
 db.auth.onAuthStateChange((event,session)=>{
- if(event==="SIGNED_OUT"){location.reload();}
+ if(event==="SIGNED_OUT"){showLogin();}
 });
-
-start().catch(err=>{
- $("loginScreen").classList.remove("hidden");
- message("loginMessage","Erro ao iniciar CRM: "+err.message);
-});
+start().catch(e=>{showLogin();msg("loginMessage",e.message);});
 </script>
 </body>
 </html>
