@@ -327,7 +327,7 @@ $("newVisitForm").addEventListener("submit",async e=>{
  if(error){alert("Erro ao guardar visita: "+error.message);return;}
  e.target.reset();await loadVisits();alert("Visita registada com sucesso.");showPage("visitas");
 });
-$("#newOrderForm").addEventListener("submit",async e=>{
+$("#newOrderForm")?.addEventListener("submit",async e=>{
   e.preventDefault();
   if(role!=="admin")return;
 
