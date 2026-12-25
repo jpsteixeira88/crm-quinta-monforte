@@ -3,233 +3,308 @@
 <html lang="pt-PT">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101713">
 <title>CRM Quinta de Monforte</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root {
-  --bg: #101713;
-  --panel: #19231d;
-  --green: #244b36;
-  --gold: #c9a45b;
-  --text: #f4f1e8;
-  --muted: #a6afa7;
+  --bg:#101713; --panel:#19231d; --panel2:#202d24;
+  --green:#315d40; --gold:#c9a45b; --text:#f4f1e8;
+  --muted:#a6afa7; --border:#344638; --red:#b85b50;
 }
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
-  font-family: Arial, sans-serif;
-}
-header {
-  padding: 24px 6%;
-  border-bottom: 1px solid #344638;
-  background: var(--panel);
-  font-size: 22px;
-  font-weight: bold;
-}
-header span { color: var(--gold); }
-main {
-  width: 100%;
-  max-width: 520px;
-  margin: 70px auto;
-  padding: 20px;
-}
-.card {
-  background: var(--panel);
-  border: 1px solid #344638;
-  border-radius: 16px;
-  padding: 36px;
-  box-shadow: 0 15px 40px #0005;
-}
-h1 { font-size: 32px; margin-top: 0; }
-.subtitle { color: var(--muted); line-height: 1.5; }
-label {
-  display: block;
-  margin: 22px 0 8px;
-  font-size: 14px;
-  color: var(--gold);
-}
-input {
-  width: 100%;
-  padding: 15px;
-  border-radius: 8px;
-  border: 1px solid #526454;
-  background: #101713;
-  color: white;
-  font-size: 16px;
-  outline: none;
-}
-input:focus { border-color: var(--gold); }
-button {
-  width: 100%;
-  margin-top: 26px;
-  padding: 15px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--gold);
-  color: #151812;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-}
-button:hover { background: #dfbd78; }
-button:disabled { opacity: .6; cursor: wait; }
-.message {
-  margin-top: 18px;
-  padding: 12px;
-  border-radius: 8px;
-  display: none;
-  line-height: 1.5;
-}
-.error { background: #482522; color: #ffd5d0; }
-.success { background: #244b36; color: #e2f5e7; }
-footer {
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
-  padding: 20px;
-}
-@media(max-width:600px) {
-  main { margin: 35px auto; }
-  .card { padding: 25px 20px; }
-  header { font-size: 18px; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+header{background:var(--panel);border-bottom:1px solid var(--border);padding:18px 25px;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:bold}.brand span{color:var(--gold)}
+.user{color:var(--muted);font-size:13px}
+.layout{display:flex;min-height:calc(100vh - 70px)}
+nav{width:220px;background:var(--panel);padding:20px 12px;border-right:1px solid var(--border)}
+nav button{display:block;width:100%;text-align:left;padding:13px 15px;margin-bottom:7px;background:transparent;color:var(--text);border:0;border-radius:8px}
+nav button.active,nav button:hover{background:var(--green)}
+main{flex:1;padding:28px;min-width:0}
+h1{font-size:27px;margin:0 0 8px}h2{font-size:19px;margin-top:0}
+.subtitle{color:var(--muted);margin:0 0 25px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:15px;margin:20px 0}
+.card,.panel{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:20px}
+.metric{font-size:29px;font-weight:bold;color:var(--gold);margin-top:12px}
+.metric-label{color:var(--muted);font-size:13px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+input,select,textarea{width:100%;padding:12px;background:#101713;color:var(--text);border:1px solid #526454;border-radius:7px}
+.toolbar input{max-width:350px}
+.btn{padding:11px 16px;border:0;border-radius:7px;background:var(--gold);color:#171a14;font-weight:bold}
+.btn.secondary{background:var(--green);color:white}
+.btn.danger{background:var(--red);color:white}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid var(--border);font-size:13px}
+th{color:var(--gold)}
+.table-wrap{overflow-x:auto}
+label{display:block;color:var(--gold);font-size:13px;margin:14px 0 7px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.full{grid-column:1/-1}
+.hidden{display:none!important}
+.message{padding:12px;border-radius:8px;margin:12px 0;display:none}
+.error{background:#482522;color:#ffd5d0}.success{background:#244b36;color:#e2f5e7}
+.login{max-width:480px;margin:65px auto;padding:25px}
+.login .panel{padding:32px}
+.muted{color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.small{font-size:12px;color:var(--muted)}
+@media(max-width:700px){
+ .layout{display:block}nav{width:100%;display:flex;overflow-x:auto;padding:8px}
+ nav button{min-width:max-content;width:auto;margin:0 5px}
+ main{padding:18px 13px}header{padding:15px}
+ .form-grid{grid-template-columns:1fr}.full{grid-column:auto}
 }
 </style>
 </head>
 <body>
-
 <header>
-  QUINTA DE <span>MONFORTE</span> | CRM COMERCIAL
+  <div class="brand">QUINTA DE <span>MONFORTE</span> | CRM COMERCIAL</div>
+  <div class="user" id="userInfo">A verificar sessão...</div>
 </header>
 
-<main>
-  <section class="card" id="loginCard">
+<section id="loginScreen" class="login hidden">
+  <div class="panel">
     <h1>Bem-vindo</h1>
-    <p class="subtitle">
-      Acesso reservado à gestão comercial da Quinta de Monforte.
-    </p>
-
+    <p class="subtitle">Acesso reservado à gestão comercial.</p>
     <form id="loginForm">
-      <label for="email">Email</label>
-      <input
-        id="email"
-        type="email"
-        placeholder="O teu email"
-        autocomplete="username"
-        required
-      >
-
-      <label for="password">Palavra-passe</label>
-      <input
-        id="password"
-        type="password"
-        placeholder="A tua palavra-passe"
-        autocomplete="current-password"
-        required
-      >
-
-      <button id="loginButton" type="submit">Entrar</button>
+      <label>Email</label>
+      <input id="email" type="email" required autocomplete="username">
+      <label>Palavra-passe</label>
+      <input id="password" type="password" required autocomplete="current-password">
+      <button class="btn" style="width:100%;margin-top:20px">Entrar</button>
     </form>
+    <div id="loginMessage" class="message error"></div>
+  </div>
+</section>
 
-    <div id="message" class="message" role="status"></div>
-  </section>
+<div id="app" class="layout hidden">
+  <nav>
+    <button class="active" data-page="dashboard">▦ Dashboard</button>
+    <button data-page="clientes">♙ Clientes</button>
+    <button data-page="visitas">▤ Visitas</button>
+    <button data-page="novaVisita">＋ Registar visita</button>
+    <button id="logoutButton" class="danger">Terminar sessão</button>
+  </nav>
 
-  <section class="card" id="welcomeCard" hidden>
-    <h1>Sessão iniciada</h1>
-    <p class="subtitle">Autenticação efetuada com sucesso.</p>
-    <p id="userEmail"></p>
-    <button id="logoutButton" type="button">Terminar sessão</button>
-  </section>
-</main>
+  <main>
+    <section id="page-dashboard">
+      <h1>Dashboard comercial</h1>
+      <p class="subtitle">Visão geral da atividade comercial.</p>
+      <div class="cards">
+        <div class="card"><div class="metric-label">Clientes visíveis</div><div class="metric" id="totalClientes">—</div></div>
+        <div class="card"><div class="metric-label">Visitas registadas</div><div class="metric" id="totalVisitas">—</div></div>
+        <div class="card"><div class="metric-label">Visitas este mês</div><div class="metric" id="visitasMes">—</div></div>
+      </div>
+      <div class="panel">
+        <h2>Atividade recente</h2>
+        <div id="recentVisits" class="muted">A carregar...</div>
+      </div>
+    </section>
 
-<footer>
-  Quinta de Monforte · CRM Comercial
-  <br>Área de acesso reservado
-</footer>
+    <section id="page-clientes" class="hidden">
+      <h1>Clientes</h1>
+      <p class="subtitle">Base de dados de clientes a que tens acesso.</p>
+      <div class="toolbar">
+        <input id="searchClients" placeholder="Pesquisar por nome, empresa ou localidade...">
+        <button class="btn secondary" id="refreshClients">Atualizar</button>
+      </div>
+      <div class="panel table-wrap">
+        <table>
+          <thead><tr><th>Nome</th><th>Empresa</th><th>Localidade</th><th>Telefone</th><th>Email</th><th>Estado</th></tr></thead>
+          <tbody id="clientsTable"><tr><td colspan="6">A carregar clientes...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="page-visitas" class="hidden">
+      <h1>Histórico de visitas</h1>
+      <p class="subtitle">Consulta das visitas registadas.</p>
+      <div class="toolbar">
+        <button class="btn secondary" id="refreshVisits">Atualizar visitas</button>
+      </div>
+      <div class="panel table-wrap">
+        <table>
+          <thead><tr><th>Data</th><th>Cliente</th><th>Responsável</th><th>Observações</th></tr></thead>
+          <tbody id="visitsTable"><tr><td colspan="4">A carregar visitas...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="page-novaVisita" class="hidden">
+      <h1>Registar visita</h1>
+      <p class="subtitle">Regista o contacto comercial e o próximo passo.</p>
+      <div class="panel">
+        <form id="visitForm">
+          <div class="form-grid">
+            <div class="full">
+              <label>Cliente</label>
+              <select id="visitContact" required><option value="">Seleciona um cliente</option></select>
+            </div>
+            <div>
+              <label>Data da visita</label>
+              <input id="visitDate" type="date" required>
+            </div>
+            <div>
+              <label>Responsável</label>
+              <input id="visitResp" placeholder="Nome do responsável">
+            </div>
+            <div class="full">
+              <label>Observações da visita</label>
+              <textarea id="visitNotes" rows="4" placeholder="Resumo da visita, resultados e assuntos tratados..."></textarea>
+            </div>
+            <div class="full">
+              <label>Próximo contacto / seguimento</label>
+              <input id="visitNext" type="date">
+            </div>
+          </div>
+          <button class="btn" type="submit" id="saveVisit">Guardar visita</button>
+        </form>
+        <div id="visitMessage" class="message"></div>
+      </div>
+    </section>
+  </main>
+</div>
 
 <script>
 const SUPABASE_URL = "https://glrwobcasypdssbfxgze.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Kw1zmfH-A8wf2wrGT-4W9Q_yoIxFgN4";
 
-const message = document.getElementById("message");
-const loginForm = document.getElementById("loginForm");
-const loginButton = document.getElementById("loginButton");
+/* Mantém aqui a mesma chave publishable que já tens no teu ficheiro atual. */
+const SUPABASE_KEY = "sb_publishable_...,";
 
-function showMessage(text, type) {
-  message.textContent = text;
-  message.className = "message " + type;
-  message.style.display = "block";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser = null;
+let clients = [];
+let visits = [];
+
+const $ = id => document.getElementById(id);
+const today = new Date().toISOString().slice(0,10);
+$("visitDate").value = today;
+
+function message(id,text,type="error"){
+  const el=$(id); el.textContent=text; el.className="message "+type; el.style.display="block";
 }
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function showApp(){
+  $("loginScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("userInfo").textContent=currentUser.email;
+}
+function showLogin(){
+  $("app").classList.add("hidden");
+  $("loginScreen").classList.remove("hidden");
+  $("userInfo").textContent="Sessão não iniciada";
+}
+function page(name){
+  document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+  $("page-"+name).classList.remove("hidden");
+  document.querySelectorAll("nav button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
+  if(name==="clientes") renderClients();
+  if(name==="visitas") renderVisits();
+  if(name==="novaVisita") fillContactSelect();
+}
+document.querySelectorAll("nav button[data-page]").forEach(b=>b.addEventListener("click",()=>page(b.dataset.page)));
 
-if (
-  !window.supabase ||
-  SUPABASE_KEY === "COLOCA_AQUI_A_CHAVE_PUBLICAVEL"
-) {
-  showMessage(
-    "Falta configurar a chave pública do Supabase.",
-    "error"
-  );
-} else {
-  const db = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-  );
+async function loadData(){
+  const [c,v]=await Promise.all([
+    db.from("contactos").select("*").order("nome"),
+    db.from("visitas").select("*").order("data",{ascending:false})
+  ]);
+  if(c.error) throw new Error("Erro ao carregar clientes: "+c.error.message);
+  if(v.error) throw new Error("Erro ao carregar visitas: "+v.error.message);
+  clients=c.data||[];
+  visits=v.data||[];
+  updateDashboard();
+  renderClients();
+  renderVisits();
+  fillContactSelect();
+}
+function updateDashboard(){
+  $("totalClientes").textContent=clients.length;
+  $("totalVisitas").textContent=visits.length;
+  const month=today.slice(0,7);
+  $("visitasMes").textContent=visits.filter(v=>(v.data||"").startsWith(month)).length;
+  const recent=visits.slice(0,6);
+  $("recentVisits").innerHTML=recent.length?recent.map(v=>{
+    const c=clients.find(x=>x.id===v.contacto);
+    return `<p><strong>${escapeHTML(c?.nome||"Cliente")}</strong> · ${escapeHTML(v.data||"")}<br><span class="small">${escapeHTML(v.notas||"Sem observações")}</span></p>`;
+  }).join(""):"Ainda não existem visitas registadas.";
+}
+function renderClients(){
+  const q=($("searchClients").value||"").toLowerCase();
+  const filtered=clients.filter(c=>[c.nome,c.empresa,c.local,c.telefone,c.email].some(x=>String(x||"").toLowerCase().includes(q)));
+  $("clientsTable").innerHTML=filtered.length?filtered.map(c=>`
+    <tr>
+      <td>${escapeHTML(c.nome)}</td><td>${escapeHTML(c.empresa)}</td>
+      <td>${escapeHTML(c.local)}</td><td>${escapeHTML(c.telefone)}</td>
+      <td>${escapeHTML(c.email)}</td><td>${escapeHTML(c.estado)}</td>
+    </tr>`).join(""):`<tr><td colspan="6">Não foram encontrados clientes.</td></tr>`;
+}
+function renderVisits(){
+  $("visitsTable").innerHTML=visits.length?visits.map(v=>{
+    const c=clients.find(x=>x.id===v.contacto);
+    return `<tr><td>${escapeHTML(v.data||"")}</td><td>${escapeHTML(c?.nome||"Cliente")}</td><td>${escapeHTML(v.resp||"")}</td><td>${escapeHTML(v.notas||"")}</td></tr>`;
+  }).join(""):`<tr><td colspan="4">Ainda não existem visitas.</td></tr>`;
+}
+function fillContactSelect(){
+  $("visitContact").innerHTML='<option value="">Seleciona um cliente</option>'+clients.map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.nome)}${c.empresa?" — "+escapeHTML(c.empresa):""}</option>`).join("");
+}
+$("searchClients").addEventListener("input",renderClients);
+$("refreshClients").addEventListener("click",refresh);
+$("refreshVisits").addEventListener("click",refresh);
 
-  async function checkSession() {
-    const { data } = await db.auth.getSession();
-    if (data.session) showWelcome(data.session.user.email);
-  }
-
-  function showWelcome(email) {
-    document.getElementById("loginCard").hidden = true;
-    document.getElementById("welcomeCard").hidden = false;
-    document.getElementById("userEmail").textContent = email;
-  }
-
-  loginForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
-
-    loginButton.disabled = true;
-    loginButton.textContent = "A entrar...";
-    message.style.display = "none";
-
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
-
-    const { data, error } = await db.auth.signInWithPassword({
-      email: email,
-      password: password
-    });
-
-    loginButton.disabled = false;
-    loginButton.textContent = "Entrar";
-
-    if (error) {
-      showMessage(
-        "Não foi possível entrar. Confirma o email e a palavra-passe.",
-        "error"
-      );
-      return;
-    }
-
-    showWelcome(data.user.email);
+async function refresh(){
+  try{await loadData();}
+  catch(e){alert(e.message);}
+}
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=e.submitter; button.disabled=true; button.textContent="A entrar...";
+  const {data,error}=await db.auth.signInWithPassword({
+    email:$("email").value.trim(),password:$("password").value
   });
-
-  document.getElementById("logoutButton")
-    .addEventListener("click", async function() {
-      await db.auth.signOut();
-      document.getElementById("welcomeCard").hidden = true;
-      document.getElementById("loginCard").hidden = false;
-      loginForm.reset();
-      message.style.display = "none";
-    });
-
-  checkSession();
+  button.disabled=false; button.textContent="Entrar";
+  if(error){message("loginMessage","Não foi possível entrar. Confirma os dados de acesso.");return;}
+  currentUser=data.user; showApp();
+  try{await loadData();page("dashboard");}
+  catch(err){alert(err.message);}
+});
+$("visitForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=$("saveVisit"); button.disabled=true; button.textContent="A guardar...";
+  const record={
+    contacto:$("visitContact").value,
+    data:$("visitDate").value,
+    resp:$("visitResp").value.trim(),
+    notas:$("visitNotes").value.trim(),
+    owner_id:currentUser.id
+  };
+  const {error}=await db.from("visitas").insert(record);
+  button.disabled=false; button.textContent="Guardar visita";
+  if(error){message("visitMessage","Não foi possível guardar a visita: "+error.message);return;}
+  message("visitMessage","Visita guardada com sucesso.","success");
+  $("visitForm").reset(); $("visitDate").value=today;
+  await refresh();
+});
+$("logoutButton").addEventListener("click",async()=>{
+  await db.auth.signOut(); currentUser=null; showLogin();
+});
+async function start(){
+  const {data,error}=await db.auth.getSession();
+  if(error||!data.session){showLogin();return;}
+  currentUser=data.session.user; showApp();
+  try{await loadData();page("dashboard");}
+  catch(e){alert(e.message);}
 }
+db.auth.onAuthStateChange((_event,session)=>{
+  if(!session){currentUser=null;showLogin();}
+});
+start();
 </script>
-
 </body>
 </html>
