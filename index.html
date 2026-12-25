@@ -211,11 +211,16 @@ function showPage(name){
 document.querySelectorAll("nav button[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 
 async function start(){
- try{
-  const {data:{session}}=await db.auth.getSession();
-  if(session) await enterApp(session.user);
-  else showLogin();
- }catch(e){showLogin();msg("loginMessage","Erro de ligação: "+e.message);}
+  showLogin();
+  try{
+    const {data:{session},error}=await db.auth.getSession();
+    if(error) throw error;
+    if(session) await enterApp(session.user);
+    else showLogin();
+  }catch(e){
+    showLogin();
+    msg("loginMessage","Erro de ligação: "+e.message);
+  }
 }
 function showLogin(){
  $("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("userInfo").textContent="Sessão não iniciada";
