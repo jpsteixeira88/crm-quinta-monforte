@@ -515,52 +515,92 @@ return `<h1>Encomendas / Vendas</h1>
 <div class="panel">${ordersTable(orders)}</div>`;
 }
 
-function openOrder(){
-$('modalTitle').textContent='Nova encomenda';
+function openOrder(id=null){
+  const current = orders.find(o=>o.id===id) || null;
 
-$('modalBody').innerHTML=`<form id="orderForm">
-<div class="form-grid">
-<div class="field span2"><label>Cliente *</label>
-<select name="contacto" required>
-<option value="">Selecionar cliente</option>
-${clients.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('')}
-</select></div>
-<div class="field"><label>Data *</label>
-<input name="data" type="date" required value="${new Date().toISOString().slice(0,10)}"></div>
-<div class="field"><label>Valor (€) *</label>
-<input name="valor" type="number" step=".01" min="0" required></div>
-<div class="field"><label>Estado</label>
-<select name="estado"><option>Registada</option><option>Confirmada</option><option>Expedida</option><option>Anulada</option></select></div>
-<div class="field"><label>Pagamento</label>
-<select name="pago"><option>Por pagar</option><option>Pago</option><option>Parcial</option></select></div>
-<div class="field span3"><label>Produtos / referências</label><textarea name="produtos"></textarea></div>
-<div class="field span3"><label>Notas</label><textarea name="notas"></textarea></div>
-</div>
-<button>Guardar encomenda</button>
-</form>`;
+  $('modalTitle').textContent = current ? 'Editar encomenda' : 'Nova encomenda';
 
-$('modal').classList.remove('hidden');
+  $('modalBody').innerHTML = `<form id="orderForm">
+  <div class="form-grid">
+  <div class="field span2">
+  <label>Cliente *</label>
+  <select name="contacto" required>
+  <option value="">Selecionar cliente</option>
+  ${clients.map(c=>`<option value="${c.id}" ${current?.contacto===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}
+  </select></div>
 
-$('orderForm').onsubmit=async e=>{
-e.preventDefault();
+  <div class="field">
+  <label>Data *</label>
+  <input name="data" type="date" required value="${esc(current?.data||new Date().toISOString().slice(0,10))}">
+  </div>
 
-let d=Object.fromEntries(new FormData(e.target).entries());
-let c=clients.find(x=>x.id===d.contacto);
+  <div class="field">
+  <label>Valor (€) *</label>
+  <input name="valor" type="number" step=".01" min="0" required value="${current?.valor??''}">
+  </div>
 
-Object.assign(d,{
-owner_id:user.id,
-nome:c?.nome||'',
-valor:Number(d.valor)
-});
+  <div class="field">
+  <label>Estado</label>
+  <select name="estado">
+  ${['Registada','Confirmada','Expedida','Anulada'].map(x=>`<option ${current?.estado===x?'selected':''}>${x}</option>`).join('')}
+  </select></div>
 
-let r=await db.from('encomendas').insert(d);
+  <div class="field">
+  <label>Pagamento</label>
+  <select name="pago">
+  ${['Por pagar','Pago','Parcial'].map(x=>`<option ${current?.pago===x?'selected':''}>${x}</option>`).join('')}
+  </select></div>
 
-if(r.error)return err(r.error);
+  <div class="field span3">
+  <label>Produtos / referências</label>
+  <textarea name="produtos">${esc(current?.produtos||'')}</textarea>
+  </div>
 
-close();
-await refresh();
-};
+  <div class="field span3">
+  <label>Notas</label>
+  <textarea name="notas">${esc(current?.notas||'')}</textarea>
+  </div>
+  </div>
+  <button type="submit">Guardar encomenda</button>
+  </form>`;
+
+  $('modal').classList.remove('hidden');
+
+  $('orderForm').onsubmit=async e=>{
+    e.preventDefault();
+
+    let d=Object.fromEntries(new FormData(e.target).entries());
+    let c=clients.find(x=>x.id===d.contacto);
+
+    Object.assign(d,{
+      owner_id:user.id,
+      nome:c?.nome||'',
+      valor:Number(d.valor)
+    });
+
+    let r=current
+      ? await db.from('encomendas').update(d).eq('id',current.id)
+      : await db.from('encomendas').insert(d);
+
+    if(r.error)return err(r.error);
+
+    close();
+    await refresh();
+  };
 }
+
+async function deleteOrder(id){
+  const o=orders.find(x=>x.id===id);
+  if(!o)return;
+
+  if(!confirm('Tens a certeza de que queres apagar esta encomenda?'))return;
+
+  const r=await db.from('encomendas').delete().eq('id',id);
+
+  if(r.error)return err(r.error);
+
+  await refresh();
+}});
 
 function productsPage(){
 return `<h1>Produtos</h1>
