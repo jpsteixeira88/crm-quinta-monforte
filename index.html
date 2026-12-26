@@ -111,7 +111,8 @@ main{padding:12px}
 <button data-page="dashboard" class="admin-only active">▦ Dashboard</button>
 <button data-page="clientes">♙ Clientes</button>
 <button data-page="visitas">◷ Visitas</button>
-<button data-page="vendas" class="admin-only">€ Encomendas / Vendas</button>
+<button data-page="vendas" class="admin-only">€ Vendas</button>
+<button data-page="distribuidores" class="admin-only">♧ Distribuidores</button>
 <button data-page="produtos" class="admin-only">◇ Produtos</button>
 <button data-page="relatorios" class="admin-only">▤ Relatórios</button>
 </nav>
@@ -156,7 +157,7 @@ const dt=x=>x?new Date(x+'T00:00:00').toLocaleDateString('pt-PT'):'—';
 
 const cname=id=>clients.find(c=>c.id===id)?.nome||'Cliente';
 
-function err(e){
+let distributors=[];function err(e){
 alert(e?.message||String(e));
 }
 
@@ -197,17 +198,20 @@ clients=a.data||[];
 visits=b.data||[];
 
 if(role==='admin'){
-let [o,w]=await Promise.all([
+let [o,w,d]=await Promise.all([
 db.from('encomendas').select('*').order('data',{ascending:false}),
-db.from('vinhos').select('id,nome,ano,preco,notas,created_at').order('nome')
+db.from('vinhos').select('id,nome,ano,preco,notas,created_at').order('nome'),
+db.from('distribuidores').select('*').order('nome')
 ]);
 
 if(o.error)throw o.error;
 if(w.error)throw w.error;
+if(d.error)throw d.error;
 
 orders=o.data||[];
 wines=w.data||[];
-}
+distributors=d.data||[];
+}}
 }
 
 function setupNav(){
@@ -616,6 +620,45 @@ ${wines.map(w=>`<tr>
 <td><button class="secondary" data-wine="${w.id}">Editar</button></td>
 </tr>`).join('')||'<tr><td colspan="5" class="empty">Sem produtos registados.</td></tr>'}
 </tbody></table></div></div>`;
+}
+
+
+function distributorsPage(){
+  return `<h1>Distribuidores</h1>
+  <p class="subtitle">Gestão da rede de distribuição da Quinta de Monforte</p>
+  <div class="toolbar">
+    <button id="addDistributor">+ Novo distribuidor</button>
+  </div>
+  <div class="panel">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Empresa</th>
+            <th>NIF</th>
+            <th>Cidade</th>
+            <th>Telefone</th>
+            <th>Email</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${distributors.map(d=>`<tr>
+            <td>${esc(d.nome)}</td>
+            <td>${esc(d.empresa||'')}</td>
+            <td>${esc(d.nif||'')}</td>
+            <td>${esc(d.cidade||'')}</td>
+            <td>${esc(d.telefone||'')}</td>
+            <td>${esc(d.email||'')}</td>
+            <td>${d.ativo?'Ativo':'Inativo'}</td>
+            <td><button class="secondary" data-distributor="${d.id}">Editar</button></td>
+          </tr>`).join('')||'<tr><td colspan="8" class="empty">Sem distribuidores registados.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
 }
 
 function openWine(id){
