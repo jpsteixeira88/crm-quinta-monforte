@@ -401,7 +401,7 @@ return `<h1>Visitas</h1>
 <div class="panel"><div class="table-wrap">
 <table>
 <thead><tr>
-<th>Data</th><th>Hora</th><th>Cliente</th><th>Tipo</th><th>Resultado</th><th>Próxima ação</th><th>Responsável</th>
+<th>Ações</th><th>Data</th><th>Hora</th><th>Cliente</th><th>Tipo</th><th>Resultado</th><th>Próxima ação</th><th>Responsável</th><th>Ações</th>
 </tr></thead>
 <tbody>
 ${visits.map(v=>`<tr>
@@ -412,65 +412,93 @@ ${visits.map(v=>`<tr>
 <td>${esc(v.resultado||'—')}</td>
 <td>${dt(v.seguinte)}</td>
 <td>${esc(v.resp||'—')}</td>
-</tr>`).join('')||'<tr><td colspan="7" class="empty">Ainda não existem visitas.</td></tr>'}
+<td>
+<button type="button" onclick="openVisit('${v.id}')">Editar</button>
+<button type="button" onclick="deleteVisit('${v.id}')">Apagar</button>
+</td>
+</tr>`).join('')||'<tr><td colspan="8" class="empty">Ainda não existem visitas.</td></tr>'}
 </tbody></table></div></div>`;
 }
 
-function openVisit(){
-$('modalTitle').textContent='Registar visita';
 
-$('modalBody').innerHTML=`<form id="visitForm">
-<div class="form-grid">
-<div class="field span2"><label>Cliente *</label>
-<select name="contacto" required>
-<option value="">Selecionar cliente</option>
-${clients.map(c=>`<option value="${c.id}">${esc(c.nome)} — ${esc(c.local||'')}</option>`).join('')}
-</select></div>
-<div class="field"><label>Data *</label>
-<input name="data" type="date" required value="${new Date().toISOString().slice(0,10)}"></div>
-<div class="field"><label>Hora</label><input name="hora" type="time"></div>
-<div class="field"><label>Tipo</label>
-<select name="tipo">
-<option>Comercial</option><option>Prospecção</option><option>Acompanhamento</option><option>Prova</option><option>Negociação</option>
-</select></div>
-<div class="field"><label>Estado</label>
-<select name="estado"><option>Realizada</option><option>Agendada</option><option>Cancelada</option></select></div>
-<div class="field"><label>Próximo contacto</label><input name="seguinte" type="date"></div>
-<div class="field"><label>Resultado</label><input name="resultado"></div>
-<div class="field span3"><label>Observações</label><textarea name="notas"></textarea></div>
-</div>
-<button>Guardar visita</button>
-</form>`;
+function openVisit(id=null){
+  const current = visits.find(v=>v.id===id) || null;
 
-$('modal').classList.remove('hidden');
+  $('modalTitle').textContent = current ? 'Editar visita' : 'Registar visita';
 
-$('visitForm').onsubmit=async e=>{
-e.preventDefault();
+  $('modalBody').innerHTML = `<form id="visitForm">
+  <div class="form-grid">
+  <div class="field span2"><label>Cliente *</label>
+  <select name="contacto" required>
+  <option value="">Selecionar cliente</option>
+  ${clients.map(c=>`<option value="${c.id}" ${current?.contacto===c.id?'selected':''}>${esc(c.nome)} — ${esc(c.local||'')}</option>`).join('')}
+  </select></div>
+  <div class="field"><label>Data *</label>
+  <input name="data" type="date" required value="${current?.data||new Date().toISOString().slice(0,10)}"></div>
+  <div class="field"><label>Hora</label>
+  <input name="hora" type="time" value="${current?.hora||''}"></div>
+  <div class="field"><label>Tipo</label>
+  <select name="tipo">
+  ${['Comercial','Prospecção','Acompanhamento','Prova','Negociação'].map(x=>`<option ${current?.tipo===x?'selected':''}>${x}</option>`).join('')}
+  </select></div>
+  <div class="field"><label>Estado</label>
+  <select name="estado">
+  ${['Realizada','Agendada','Cancelada'].map(x=>`<option ${current?.estado===x?'selected':''}>${x}</option>`).join('')}
+  </select></div>
+  <div class="field"><label>Próximo contacto</label>
+  <input name="seguinte" type="date" value="${current?.seguinte||''}"></div>
+  <div class="field"><label>Resultado</label>
+  <input name="resultado" value="${esc(current?.resultado||'')}"></div>
+  <div class="field span3"><label>Observações</label>
+  <textarea name="notas">${esc(current?.notas||'')}</textarea></div>
+  </div>
+  <button type="submit">${current?'Guardar alterações':'Guardar visita'}</button>
+  </form>`;
 
-let d=Object.fromEntries(new FormData(e.target).entries());
-let c=clients.find(x=>x.id===d.contacto);
+  $('modal').classList.remove('hidden');
 
-let obj={
-owner_id:user.id,
-contacto:d.contacto,
-nome:c.nome,
-data:d.data,
-hora:d.hora||null,
-tipo:d.tipo,
-estado:d.estado,
-seguinte:d.seguinte||null,
-resultado:d.resultado,
-resp:profile.nome||user.email,
-notas:d.notas
-};
+  $('visitForm').onsubmit = async e=>{
+    e.preventDefault();
 
-let r=await db.from('visitas').insert(obj);
+    let d=Object.fromEntries(new FormData(e.target).entries());
+    let c=clients.find(x=>x.id===d.contacto);
 
-if(r.error)return err(r.error);
+    let obj={
+      owner_id:user.id,
+      contacto:d.contacto,
+      nome:c?.nome||'',
+      data:d.data,
+      hora:d.hora||null,
+      tipo:d.tipo,
+      estado:d.estado,
+      seguinte:d.seguinte||null,
+      resultado:d.resultado,
+      resp:profile.nome||user.email,
+      notas:d.notas
+    };
 
-close();
-await refresh();
-};
+    let r=current
+      ? await db.from('visitas').update(obj).eq('id',current.id)
+      : await db.from('visitas').insert(obj);
+
+    if(r.error)return err(r.error);
+
+    close();
+    await refresh();
+  };
+}
+
+async function deleteVisit(id){
+  const v=visits.find(x=>x.id===id);
+  if(!v)return;
+
+  if(!confirm('Tens a certeza de que queres apagar esta visita?'))return;
+
+  const r=await db.from('visitas').delete().eq('id',id);
+
+  if(r.error)return err(r.error);
+
+  await refresh();
 }
 
 function salesPage(){
