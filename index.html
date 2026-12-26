@@ -198,20 +198,20 @@ clients=a.data||[];
 visits=b.data||[];
 
 if(role==='admin'){
-let [o,w,d]=await Promise.all([
-db.from('encomendas').select('*').order('data',{ascending:false}),
-db.from('vinhos').select('id,nome,ano,preco,notas,created_at').order('nome'),
-Promise.resolve({data:[],error:null})
-]);
+  let [o,w,d]=await Promise.all([
+    db.from('encomendas').select('*').order('data',{ascending:false}),
+    db.from('vinhos').select('id,nome,ano,preco,notas,created_at').order('nome'),
+    Promise.resolve({data:[],error:null})
+  ]);
 
-if(o.error)throw o.error;
-if(w.error)throw w.error;
-if(d.error)throw d.error;
+  if(o.error)throw o.error;
+  if(w.error)throw w.error;
+  if(d.error)throw d.error;
 
-orders=o.data||[];
-wines=w.data||[];
-distributors=d.data||[];
-}}
+  orders=o.data||[];
+  wines=w.data||[];
+  distributors=d.data||[];
+}
 }
 
 function setupNav(){
@@ -870,7 +870,7 @@ console.error(e);
 }
 
 $('logoutBtn').onclick=async()=>{
-await db.auth.signOut();
+ db.auth.signOut();
 location.reload();
 };
 
