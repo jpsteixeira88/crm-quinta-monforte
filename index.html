@@ -257,7 +257,7 @@ function ordersTable(rows){
   </tr>`).join('')||'<tr><td colspan="6" class="empty">Sem encomendas registadas.</td></tr>'}
   </tbody></table></div>`;
 }
-}function dashboard()
+function dashboard(){
 let total=orders.reduce((s,o)=>s+Number(o.valor||0),0);
 let yr=new Date().getFullYear();
 
