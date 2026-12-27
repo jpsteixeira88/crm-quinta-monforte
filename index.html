@@ -111,6 +111,7 @@ main{padding:12px}
 <button data-page="dashboard" class="admin-only active">▦ Dashboard</button>
 <button data-page="clientes">♙ Clientes</button>
 <button data-page="visitas">◷ Visitas</button>
+<button data-page="visitas">◷ Visitas</button>
 <button data-page="vendas" class="admin-only">€ Vendas</button>
 <button data-page="produtos" class="admin-only">◇ Produtos</button>
 <button data-page="relatorios" class="admin-only">▤ Relatórios</button>
@@ -448,33 +449,6 @@ return `<tr>
 </div>
 </div>`;
 }
-
-return `<h1>Visitas</h1>
-<p class="subtitle">Agenda e histórico de visitas comerciais</p>
-<div class="toolbar"><button id="addVisit">+ Registar visita</button></div>
-<div class="panel"><div class="table-wrap">
-<table>
-<thead><tr>
-<th>Ações</th><th>Data</th><th>Hora</th><th>Cliente</th><th>Tipo</th><th>Resultado</th><th>Próxima ação</th><th>Responsável</th><th>Ações</th>
-</tr></thead>
-<tbody>
-${visits.map(v=>`<tr>
-<td>${dt(v.data)}</td>
-<td>${esc(v.hora||'—')}</td>
-<td>${esc(v.nome||cname(v.contacto))}</td>
-<td>${esc(v.tipo||'—')}</td>
-<td>${esc(v.resultado||'—')}</td>
-<td>${dt(v.seguinte)}</td>
-<td>${esc(v.resp||'—')}</td>
-<td>
-<button type="button" onclick="openVisit('${v.id}')">Editar</button>
-<button type="button" onclick="deleteVisit('${v.id}')">Apagar</button>
-</td>
-</tr>`).join('')||'<tr><td colspan="8" class="empty">Ainda não existem visitas.</td></tr>'}
-</tbody></table></div></div>`;
-}
-
-
 function openVisit(id=null){
   const current = visits.find(v=>v.id===id) || null;
 
