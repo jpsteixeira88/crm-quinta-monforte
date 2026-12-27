@@ -402,7 +402,52 @@ ${cf.filter(([k])=>c[k]).map(([k,l])=>
 $('modal').classList.remove('hidden');
 }
 
+
 function visitsPage(){
+return `<h1>Visitas</h1>
+<p class="subtitle">Agenda e histórico de visitas comerciais</p>
+<div class="toolbar">
+<button id="addVisit">+ Registar visita</button>
+</div>
+<div class="panel">
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Data visita</th>
+<th>Cliente / Empresa</th>
+<th>Localidade</th>
+<th>Telefone</th>
+<th>Canal</th>
+<th>Cidade</th>
+<th>Ações</th>
+</tr>
+</thead>
+<tbody>
+${visits.map(v=>{
+const c=clients.find(x=>String(x.id)===String(v.contacto));
+return `<tr>
+<td>${dt(v.data)}</td>
+<td><b>${esc(c?.nome||v.nome||'—')}</b><br>
+<span class="muted">${esc(c?.empresa||'')}</span></td>
+<td>${esc(c?.local||'—')}</td>
+<td>${esc(c?.telefone||'—')}</td>
+<td>${esc(c?.tipo||'—')}</td>
+<td>${esc(c?.estado||'—')}</td>
+<td>
+<div class="actions">
+<button type="button" onclick="openVisit('${v.id}')">Editar</button>
+<button type="button" onclick="deleteVisit('${v.id}')">Apagar</button>
+</div>
+</td>
+</tr>`;
+}).join('')||'<tr><td colspan="7" class="empty">Ainda não existem visitas.</td></tr>'}
+</tbody>
+</table>
+</div>
+</div>`;
+}
+
 return `<h1>Visitas</h1>
 <p class="subtitle">Agenda e histórico de visitas comerciais</p>
 <div class="toolbar"><button id="addVisit">+ Registar visita</button></div>
