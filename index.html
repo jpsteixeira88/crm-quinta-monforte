@@ -1132,13 +1132,14 @@ ${ordersTable(orders.slice(0,6))}
 </div>`;
 }
 
+const clientChannelOptions=['Garrafeira','Restaurante','Minimercado','Particular'];
 const cf=[
 ['nome','Nome do cliente *'],
 ['classificacaoComercial','Classificação comercial','select'],
 ['empresa','Empresa'],
 ['nif','NIF'],
 ['estado','Cidade'],
-['tipo','Canal / Tipo'],
+['tipo','Canal / Tipo','select'],
 ['local','Localidade / Concelho'],
 ['telefone','Telefone'],
 ['email','Email'],
@@ -1295,6 +1296,15 @@ $('modalBody').innerHTML=`<form id="clientForm">
 ${cf.filter(([k])=>k!=='refs'&&k!=='potnotas').map(([k,l,t])=>{
 let val=editing[k]??'';
 if(k==='classificacaoComercial')return `<div class="field"><label for="clientClassification">Classificação comercial</label><select name="classificacaoComercial" id="clientClassification">${clientClassKeys.map(k=>`<option value="${k}" ${clientClassification(editing)===k?'selected':''}>${clientClassLabels[k]}</option>`).join('')}</select></div>`;
+if(k==='tipo'){
+  const current=String(val);
+  const known=clientChannelOptions.find(option=>dashNormalize(option)===dashNormalize(current));
+  return `<div class="field"><label for="clientChannel">Canal / Tipo</label><select name="tipo" id="clientChannel">
+    <option value="" ${!current?'selected':''}>Por definir</option>
+    ${current&&!known?`<option value="${esc(current)}" selected>${esc(current)} (registado anteriormente)</option>`:''}
+    ${clientChannelOptions.map(option=>`<option value="${option}" ${known===option?'selected':''}>${option}</option>`).join('')}
+  </select></div>`;
+}
 return t==='textarea'
 ?`<div class="field span3"><label>${l}</label><textarea name="${k}">${esc(val)}</textarea></div>`
 :`<div class="field"><label>${l}</label><input name="${k}" value="${esc(val)}"></div>`;
