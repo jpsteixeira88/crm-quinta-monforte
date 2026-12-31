@@ -110,6 +110,7 @@ main{padding:12px}
 <div class="nav-label">GESTÃO COMERCIAL</div>
 <button data-page="dashboard" class="admin-only active">▦ Dashboard</button>
 <button data-page="clientes">♙ Clientes</button>
+<button data-page="distribuidores" class="admin-only">◈ Distribuidores</button>
 <button data-page="vendas" class="admin-only">€ Vendas</button>
 <button data-page="produtos" class="admin-only">◇ Produtos</button>
 <button data-page="relatorios" class="admin-only">▤ Relatórios</button>
@@ -155,7 +156,21 @@ const dt=x=>x?new Date(x+'T00:00:00').toLocaleDateString('pt-PT'):'—';
 
 const cname=id=>clients.find(c=>c.id===id)?.nome||'Cliente';
 
-let distributors=[];function err(e){
+let distributors=[], distributorError=null;
+
+async function loadDistributors(){
+  distributors=[];
+  distributorError=null;
+  try{
+    const result=await db.from('distribuidores').select('*').order('nome');
+    if(result.error)throw result.error;
+    distributors=result.data||[];
+  }catch(error){
+    distributorError=error.message||'Erro na ligação ao Supabase';
+  }
+}
+
+function err(e){
 alert(e?.message||String(e));
 }
 
@@ -196,19 +211,18 @@ clients=a.data||[];
 visits=b.data||[];
 
 if(role==='admin'){
-  let [o,w,d]=await Promise.all([
+  let [o,w]=await Promise.all([
     db.from('encomendas').select('*').order('data',{ascending:false}),
     db.from('vinhos').select('id,nome,ano,preco,notas,created_at').order('nome'),
-    Promise.resolve({data:[],error:null})
+    loadDistributors()
   ]);
 
   if(o.error)throw o.error;
   if(w.error)throw w.error;
-  if(d.error)throw d.error;
 
   orders=o.data||[];
   wines=w.data||[];
-  distributors=d.data||[];
+
 }
 }
 
@@ -639,9 +653,14 @@ ${wines.map(w=>`<tr>
 
 
 function distributorsPage(){
+  if(distributorError)return `<h1>Distribuidores</h1>
+    <div class="panel" role="alert">Não foi possível carregar os distribuidores.
+    <p>${esc(distributorError)}</p><button id="retryDistributors">Tentar novamente</button></div>`;
   return `<h1>Distribuidores</h1>
   <p class="subtitle">Gestão da rede de distribuição da Quinta de Monforte</p>
   <div class="toolbar">
+    <input type="search" id="findDistributor" placeholder="Pesquisar distribuidor, NIF ou cidade" aria-label="Pesquisar distribuidores">
+    <select id="activeFilter" aria-label="Estado"><option value="">Todos os estados</option><option value="true">Ativos</option><option value="false">Inativos</option></select>
     <button id="addDistributor">+ Novo distribuidor</button>
   </div>
   <div class="panel">
@@ -660,7 +679,7 @@ function distributorsPage(){
           </tr>
         </thead>
         <tbody>
-          ${distributors.map(d=>`<tr>
+          ${distributors.map(d=>`<tr data-active="${!!d.ativo}">
             <td>${esc(d.nome)}</td>
             <td>${esc(d.empresa||'')}</td>
             <td>${esc(d.nif||'')}</td>
@@ -668,12 +687,98 @@ function distributorsPage(){
             <td>${esc(d.telefone||'')}</td>
             <td>${esc(d.email||'')}</td>
             <td>${d.ativo?'Ativo':'Inativo'}</td>
-            <td><button class="secondary" data-distributor="${d.id}">Editar</button></td>
+            <td><button class="secondary" data-distributor="${esc(d.id)}">Editar</button></td>
           </tr>`).join('')||'<tr><td colspan="8" class="empty">Sem distribuidores registados.</td></tr>'}
+          <tr id="noDistributor" hidden><td colspan="8">Sem resultados para esta pesquisa.</td></tr>
         </tbody>
       </table>
     </div>
   </div>`;
+}
+
+function bindDistributors(){
+  $('retryDistributors')?.addEventListener('click',async()=>{
+    await loadDistributors();
+    render();
+  });
+  if(!$('addDistributor'))return;
+  $('addDistributor').onclick=()=>openDistributor();
+  document.querySelectorAll('[data-distributor]').forEach(button=>{
+    button.onclick=()=>openDistributor(button.dataset.distributor);
+  });
+  const normalize=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  function filter(){
+    const query=normalize($('findDistributor').value);
+    const status=$('activeFilter').value;
+    const rows=document.querySelectorAll('#content tr[data-active]');
+    let matches=0;
+    rows.forEach(row=>{
+      row.hidden=!!((status&&row.dataset.active!==status)||!normalize(row.innerText||row.textContent).includes(query));
+      if(!row.hidden)matches++;
+    });
+    $('noDistributor').hidden=!rows.length||matches>0;
+  }
+  $('findDistributor').oninput=filter;
+  $('activeFilter').onchange=filter;
+}
+
+function openDistributor(id){
+  if(role!=='admin')return;
+  const item=id?distributors.find(d=>d.id===id):{ativo:true};
+  if(!item)return;
+  const fields=[
+    ['nome','Nome *'],['empresa','Empresa'],['nif','NIF'],
+    ['contacto','Pessoa de contacto'],['telefone','Telefone','tel'],['email','Email','email'],
+    ['morada','Morada'],['codigo_postal','Código postal'],['cidade','Cidade'],
+    ['distrito','Distrito'],['data_inicio','Data de início','date']
+  ];
+  $('modalTitle').textContent=id?'Editar distribuidor':'Novo distribuidor';
+  $('modalBody').innerHTML=`<form id="distributorForm">
+    <div class="form-grid">
+    ${fields.map(([key,label,type='text'])=>`<label class="field">${label}
+      <input name="${key}" type="${type}" value="${esc(item[key])}" ${key==='nome'?'required':''}>
+    </label>`).join('')}
+    <label class="field">Estado<select name="ativo">
+      <option value="true">Ativo</option><option value="false" ${item.ativo?'':'selected'}>Inativo</option>
+    </select></label>
+    <label class="field" style="grid-column:1/-1">Observações<textarea name="observacoes">${esc(item.observacoes)}</textarea></label>
+    </div>
+    <p role="alert" id="distributorMessage"></p>
+    <button type="submit">Guardar</button>
+    <button type="button" class="secondary" id="cancelDistributor">Cancelar</button>
+  </form>`;
+  $('modal').classList.remove('hidden');
+  $('cancelDistributor').onclick=close;
+  const form=$('distributorForm');
+  form.elements.nome.focus();
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const save=form.querySelector('[type=submit]');
+    if(save.disabled)return;
+    const message=form.querySelector('[role=alert]');
+    const data=Object.fromEntries(new FormData(form));
+    for(const key in data)data[key]=data[key].trim()||null;
+    if(!data.nome){
+      message.textContent='Indica o nome do distribuidor.';
+      return;
+    }
+    data.ativo=data.ativo==='true';
+    if(!id)data.owner_id=user.id;
+    save.disabled=true;
+    message.textContent='A guardar…';
+    try{
+      const table=db.from('distribuidores');
+      const request=id?table.update(data).eq('id',id):table.insert(data);
+      const result=await request.select('id').single();
+      if(result.error)throw result.error;
+      if(form.isConnected)close();
+      await loadDistributors();
+      render();
+    }catch(error){
+      message.textContent='Não foi possível guardar. '+error.message;
+      save.disabled=false;
+    }
+  };
 }
 
 function openWine(id){
@@ -790,6 +895,7 @@ let html=
 page==='dashboard'&&role==='admin'?dashboard():
 page==='clientes'?clientsPage():
 page==='visitas'?visitsPage():
+page==='distribuidores'&&role==='admin'?distributorsPage():
 page==='vendas'&&role==='admin'?salesPage():
 page==='produtos'&&role==='admin'?productsPage():
 page==='relatorios'&&role==='admin'?reports():'';
@@ -800,6 +906,7 @@ return render();
 }
 
 $('content').innerHTML=html;
+if(page==='distribuidores'&&role==='admin')bindDistributors();
 
 $('addClient')?.addEventListener('click',()=>openClient());
 
