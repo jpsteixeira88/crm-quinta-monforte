@@ -491,8 +491,8 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 @media(max-width:600px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.dashboard-kpis>.card{padding:10px}.client-class-panel .client-class-card strong{font-size:18px}}
 
 /* Distribuidores: aproveitar a largura disponível e preservar números completos. */
-#app.is-distributors .layout{display:block}
-#app.is-distributors main{max-width:none;width:100%;margin:0 auto;padding-inline:clamp(12px,2vw,36px)}
+#app:is(.is-distributors,.is-clients) .layout{display:block}
+#app:is(.is-distributors,.is-clients) main{max-width:none;width:100%;margin:0 auto;padding-inline:clamp(12px,2vw,36px)}
 .distributors-toolbar{gap:10px}
 .distributors-toolbar #findDistributor{width:min(360px,100%);min-width:0}
 .distributors-list-panel{width:100%;min-width:0;padding:14px}
@@ -509,12 +509,29 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .distributors-table td:nth-child(6){overflow-wrap:anywhere}
 .distributors-table tbody tr:not([hidden]):hover{background:var(--p2)}
 @media(min-width:1051px){
-  #app.is-distributors #navToggle{display:inline-flex;flex-shrink:0;align-items:center;gap:6px;padding:8px 10px;min-height:40px}
-  #app.is-distributors #nav{position:fixed;top:var(--header-height);left:0;right:auto;bottom:0;height:calc(100vh - var(--header-height));height:calc(100dvh - var(--header-height));z-index:5;width:min(310px,calc(100vw - 22px));padding:16px 14px 28px;visibility:hidden;transform:translateX(-102%);transition:transform .2s ease,visibility .2s;box-shadow:12px 0 36px #0007}
-  #app.is-distributors.nav-open #nav{visibility:visible;transform:translateX(0)}
-  #app.is-distributors.nav-open #navBackdrop{display:block;position:fixed;z-index:4;inset:var(--header-height) 0 0;width:100%;height:calc(100vh - var(--header-height));background:#0009;border:0;border-radius:0;padding:0;min-height:0}
+  #app:is(.is-distributors,.is-clients) #navToggle{display:inline-flex;flex-shrink:0;align-items:center;gap:6px;padding:8px 10px;min-height:40px}
+  #app:is(.is-distributors,.is-clients) #nav{position:fixed;top:var(--header-height);left:0;right:auto;bottom:0;height:calc(100vh - var(--header-height));height:calc(100dvh - var(--header-height));z-index:5;width:min(310px,calc(100vw - 22px));padding:16px 14px 28px;visibility:hidden;transform:translateX(-102%);transition:transform .2s ease,visibility .2s;box-shadow:12px 0 36px #0007}
+  #app:is(.is-distributors,.is-clients).nav-open #nav{visibility:visible;transform:translateX(0)}
+  #app:is(.is-distributors,.is-clients).nav-open #navBackdrop{display:block;position:fixed;z-index:4;inset:var(--header-height) 0 0;width:100%;height:calc(100vh - var(--header-height));background:#0009;border:0;border-radius:0;padding:0;min-height:0}
 }
 @media(max-width:600px){.distributors-list-panel{padding:8px}.distributors-toolbar #findDistributor{width:100%;flex-basis:100%}.distributors-table td{font-size:13px}}
+
+/* Clientes: mesma largura total e leitura confortável da lista comercial. */
+.clients-toolbar{gap:10px}
+.clients-toolbar #searchClient{flex:1 1 245px;min-width:190px;max-width:380px}
+.clients-toolbar select{max-width:100%;min-width:140px;padding-block:10px}
+.clients-list-panel{width:100%;min-width:0;padding:14px}
+.clients-table-wrap{width:100%;overflow-x:auto}
+.clients-table{width:100%;min-width:850px;table-layout:auto;font-variant-numeric:tabular-nums}
+.clients-table th,.clients-table td{padding:10px 12px;vertical-align:middle;line-height:1.35}
+.clients-table th{font-size:13px}
+.clients-table td{font-size:14px}
+.clients-table th:first-child{min-width:185px}
+.clients-table th:nth-child(3),.clients-table th:nth-child(6){min-width:100px}
+.clients-table td:nth-child(4),.clients-table td:nth-child(7){white-space:nowrap}
+.clients-table th:last-child{text-align:right}
+.clients-table tbody tr:not([hidden]):hover{background:var(--p2)}
+@media(max-width:600px){.clients-list-panel{padding:8px}.clients-toolbar #searchClient{width:100%;max-width:none;flex-basis:100%}.clients-toolbar select{flex:1 1 140px}.clients-table td{font-size:13px}}
 
 </style>
 </head>
@@ -1676,7 +1693,7 @@ c.nome,c.empresa,c.local,c.cidade,c.estado,c.telefone,c.email,c.tipo
 
 return `<h1>Clientes</h1>
 <p class="subtitle">Base de dados de clientes e acompanhamento comercial</p>
-<div class="toolbar">
+<div class="toolbar clients-toolbar">
 <input id="searchClient" placeholder="Pesquisar cliente, localidade..." value="${esc(s)}">
 <select id="clientCityFilter" aria-label="Filtrar clientes por cidade"><option value="">Todas as cidades</option>
 ${cities.map(c=>`<option value="${esc(c.key)}" ${clientCityFilter===c.key?'selected':''}>${esc(c.label)} (${c.count})</option>`).join('')}</select>
@@ -1687,8 +1704,8 @@ ${channels.map(c=>`<option value="${esc(c.key)}" ${clientChannelFilter===c.key?'
 <span class="muted">${list.length} ${list.length===1?'contacto':'contactos'}</span>
 ${role==='admin'?'<button id="addClient">+ Novo cliente</button>':''}
 </div>
-<div class="panel"><div class="table-wrap">
-<table>
+<div class="panel clients-list-panel"><div class="table-wrap clients-table-wrap">
+<table class="clients-table" aria-label="Lista de clientes">
 <thead><tr><th>Cliente / Empresa</th><th>Classificação</th><th>Localidade</th><th>Telefone</th><th>Canal</th><th>Cidade</th><th>Ações</th>
 </tr></thead>
 <tbody>
@@ -3549,6 +3566,7 @@ return render();
 
 $('app').classList.toggle('is-home',page==='inicio');
 $('app').classList.toggle('is-distributors',page==='distribuidores'&&role==='admin');
+$('app').classList.toggle('is-clients',page==='clientes');
 $('content').innerHTML=html;
 if(page==='inicio')bindHomePage();
 if(page==='rappel'&&role==='admin')bindRappelPage();
