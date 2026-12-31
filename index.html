@@ -97,6 +97,16 @@ main{padding:12px}
 .order-line output{text-align:left}
 .order-line button{justify-self:end}
 }
+.purchase-history{margin-top:22px;border-top:1px solid var(--b);padding-top:20px}
+.purchase-history h2{color:var(--gold);margin-bottom:10px}
+.purchase-history .cards{margin:12px 0}
+.purchase-history .card{padding:12px;margin:0}
+.purchase-history .metric{font-size:clamp(17px,2vw,24px)}
+.purchase-history table{min-width:560px}
+.purchase-history .numeric{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.purchase-history .legacy-items{white-space:pre-line;overflow-wrap:anywhere;max-width:400px}
+.purchase-history .legacy-table{min-width:420px}
+@media(max-width:600px){.purchase-history .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.purchase-history .card{padding:9px}.purchase-history .toolbar select{min-width:140px}}
 </style>
 </head>
 <body>
@@ -513,16 +523,112 @@ await refresh();
 };
 }
 
+// Histórico gerado a partir das encomendas associadas ao identificador do comprador.
+function buyerOrders(kind,id){
+  if(role!=='admin')return [];
+  return orders.filter(order=>{
+    if(String(order.estado||'').trim().toLowerCase()==='anulada')return false;
+    return kind==='distribuidor'?orderDistributor(order)?.id===id:order.contacto===id;
+  });
+}
+
+function purchasesSummary(rows,year=''){
+  const filtered=rows.filter(o=>!year||String(o.data||'').slice(0,4)===year);
+  const items=new Map(),legacy=[];
+  let total=0,units=0,last='';
+  filtered.forEach(order=>{
+    const value=Number(order.valor);
+    if(Number.isFinite(value))total+=Math.round(value*100);
+    const date=String(order.data||'').slice(0,10);
+    if(date>last)last=date;
+    const doc=readItems(order.produtos);
+    if(!doc||!doc.linhas.every(l=>lineCents(l)!==null)){
+      legacy.push(order);
+      return;
+    }
+    const seen=new Set();
+    for(const line of doc.linhas){
+      // A identificação do catálogo mantém o histórico mesmo após alterações do nome ou preço.
+      let item=items.get(line.id);
+      if(!item){
+        item={id:line.id,nome:line.nome,qtd:0,centimos:0,orders:0,last:''};
+        items.set(line.id,item);
+      }
+      item.qtd+=line.qtd;
+      units+=line.qtd;
+      item.centimos+=lineCents(line);
+      if(date>=item.last){item.last=date;item.nome=line.nome}
+      if(!seen.has(line.id)){item.orders++;seen.add(line.id)}
+    }
+  });
+  return {products:[...items.values()].sort((a,b)=>b.qtd-a.qtd||a.nome.localeCompare(b.nome,'pt')),
+    legacy:legacy.sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))),
+    total,units,last,count:filtered.length};
+}
+
+function purchaseHistoryResults(rows,year){
+  const stats=purchasesSummary(rows,year);
+  const n=x=>new Intl.NumberFormat('pt-PT').format(x);
+  return `<div class="cards">
+    ${metrics('Encomendas',n(stats.count))}
+    ${metrics('Valor encomendado',money(stats.total/100))}
+    ${metrics('Quantidade identificada',n(stats.units))}
+    ${metrics('Última encomenda',stats.last?dt(stats.last):'—')}
+    </div>
+    <div class="table-wrap">
+      <table aria-label="Produtos comprados"><thead><tr>
+        <th>Produto</th><th class="numeric">Quantidade</th><th class="numeric">Encomendas</th>
+        <th class="numeric">Valor</th><th class="numeric">Última encomenda</th>
+      </tr></thead><tbody>
+        ${stats.products.map(item=>`<tr>
+          <td><b>${esc(item.nome)}</b></td><td class="numeric">${n(item.qtd)}</td>
+          <td class="numeric">${n(item.orders)}</td><td class="numeric">${money(item.centimos/100)}</td>
+          <td class="numeric">${item.last?dt(item.last):'—'}</td>
+        </tr>`).join('')||'<tr><td class="empty" colspan="5">Sem produtos com quantidades registadas neste período.</td></tr>'}
+      </tbody></table>
+    </div>
+    ${stats.legacy.length?`<p class="muted">Existem ${n(stats.legacy.length)} encomendas sem discriminação dos produtos por quantidade e preço. Os seus valores entram no total acima.</p>
+    <details><summary>Consultar encomendas anteriores sem quantidades discriminadas</summary>
+      <div class="table-wrap"><table class="legacy-table"><thead><tr><th>Data</th><th>Produtos / referências</th><th class="numeric">Valor</th></tr></thead>
+      <tbody>${stats.legacy.map(o=>`<tr><td>${dt(o.data)}</td><td class="legacy-items">${esc(productSummary(o.produtos)||'Sem referências')}</td><td class="numeric">${money(o.valor)}</td></tr>`).join('')}</tbody></table></div>
+    </details>`:''}
+    <p class="muted">A quantidade utiliza a unidade registada na nota de encomenda. São excluídas as encomendas anuladas.</p>`;
+}
+
+function purchaseHistory(kind,id){
+  if(role!=='admin')return '';
+  const rows=buyerOrders(kind,id);
+  const years=[...new Set([
+    '2026','2027',...rows.map(o=>String(o.data||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y))
+  ])].sort((a,b)=>Number(b)-Number(a));
+  return `<section class="purchase-history">
+    <h2>Histórico de produtos comprados</h2>
+    <div class="toolbar"><label for="purchaseYear">Período</label>
+      <select id="purchaseYear"><option value="">Todo o histórico</option>
+      ${years.map(y=>`<option value="${y}">${y}</option>`).join('')}</select>
+    </div><div id="purchaseResults">${purchaseHistoryResults(rows,'')}</div>
+  </section>`;
+}
+
+function bindPurchaseHistory(kind,id){
+  const filter=$('purchaseYear');
+  if(role==='admin'&&filter)filter.onchange=()=>{
+    $('purchaseResults').innerHTML=purchaseHistoryResults(buyerOrders(kind,id),filter.value);
+  };
+}
+
 function viewClient(id){
 let c=clients.find(x=>x.id===id);
+if(!c)return;
 
-$('modalTitle').textContent='Ficha de cliente';
+$('modalTitle').textContent='Ficha de cliente · '+c.nome;
 
 $('modalBody').innerHTML=`<div class="form-grid">
 ${cf.filter(([k])=>c[k]).map(([k,l])=>
 `<div class="field"><label>${esc(l)}</label>${esc(c[k])}</div>`
 ).join('')}
-</div>`;
+</div>${purchaseHistory('cliente',id)}`;
+bindPurchaseHistory('cliente',id);
 
 $('modal').classList.remove('hidden');
 }
@@ -983,7 +1089,7 @@ function distributorsPage(){
             <td>${esc(d.telefone||'')}</td>
             <td>${esc(d.email||'')}</td>
             <td>${d.ativo?'Ativo':'Inativo'}</td>
-            <td><button class="secondary" data-distributor="${esc(d.id)}">Editar</button></td>
+            <td><div class="actions"><button class="ghost" data-view-distributor="${esc(d.id)}">Ficha</button><button class="secondary" data-distributor="${esc(d.id)}">Editar</button></div></td>
           </tr>`).join('')||'<tr><td colspan="8" class="empty">Sem distribuidores registados.</td></tr>'}
           <tr id="noDistributor" hidden><td colspan="8">Sem resultados para esta pesquisa.</td></tr>
         </tbody>
@@ -1002,6 +1108,9 @@ function bindDistributors(){
   document.querySelectorAll('[data-distributor]').forEach(button=>{
     button.onclick=()=>openDistributor(button.dataset.distributor);
   });
+  document.querySelectorAll('[data-view-distributor]').forEach(button=>{
+    button.onclick=()=>viewDistributor(button.dataset.viewDistributor);
+  });
   const normalize=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   function filter(){
     const query=normalize($('findDistributor').value);
@@ -1016,6 +1125,26 @@ function bindDistributors(){
   }
   $('findDistributor').oninput=filter;
   $('activeFilter').onchange=filter;
+}
+
+function viewDistributor(id){
+  if(role!=='admin')return;
+  const item=distributors.find(d=>d.id===id);
+  if(!item)return;
+  const fields=[
+    ['nome','Nome'],['empresa','Empresa'],['nif','NIF'],
+    ['contacto','Pessoa de contacto'],['telefone','Telefone'],['email','Email'],
+    ['morada','Morada'],['codigo_postal','Código postal'],['cidade','Cidade'],
+    ['distrito','Distrito'],['data_inicio','Data de início'],['observacoes','Observações']
+  ];
+  $('modalTitle').textContent='Ficha de distribuidor · '+item.nome;
+  $('modalBody').innerHTML=`<div class="form-grid">
+    ${fields.filter(([k])=>item[k]).map(([k,l])=>
+      `<div class="field"><label>${l}</label>${esc(item[k])}</div>`).join('')}
+    <div class="field"><label>Estado</label>${item.ativo?'Ativo':'Inativo'}</div>
+    </div>${purchaseHistory('distribuidor',id)}`;
+  bindPurchaseHistory('distribuidor',id);
+  $('modal').classList.remove('hidden');
 }
 
 function openDistributor(id){
