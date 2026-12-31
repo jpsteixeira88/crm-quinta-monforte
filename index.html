@@ -1196,7 +1196,7 @@ $('modalTitle').textContent=id?'Editar ficha de cliente':'Novo cliente';
 
 $('modalBody').innerHTML=`<form id="clientForm">
 <div class="form-grid">
-${cf.filter(([k])=>k!=='refs').map(([k,l,t])=>{
+${cf.filter(([k])=>k!=='refs'&&k!=='potnotas').map(([k,l,t])=>{
 let val=editing[k]??'';
 return t==='textarea'
 ?`<div class="field span3"><label>${l}</label><textarea name="${k}">${esc(val)}</textarea></div>`
