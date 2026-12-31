@@ -1715,7 +1715,6 @@ ${Object.entries(months).sort().map(([k,v])=>
 <div class="toolbar">
 <button class="secondary" id="csvClients">Exportar clientes CSV</button>
 <button class="secondary" id="csvOrders">Exportar encomendas CSV</button>
-<button class="secondary" id="csvVisits">Exportar visitas CSV</button>
 </div>
 </div>`;
 }
@@ -1807,7 +1806,6 @@ b.onclick=()=>openWine(b.dataset.wine)
 
 $('csvClients')?.addEventListener('click',()=>csv(clients.map(c=>({...c,refs:clientRefsSummary(c.refs)})),'clientes.csv'));
 $('csvOrders')?.addEventListener('click',()=>csv(orders.map(o=>({...o,produtos:productSummary(o.produtos)})),'encomendas.csv'));
-$('csvVisits')?.addEventListener('click',()=>csv(visits,'visitas.csv'));
 }
 
 $('closeModal').onclick=close;
