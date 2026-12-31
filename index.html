@@ -635,6 +635,30 @@ return `<div class="card">
 <div class="muted" style="font-size:12px">${detail}</div>
 </div>`;
 }
+// Condições comerciais guardadas na encomenda sem substituir o histórico de pagamentos.
+const orderPaymentOptions=['30 dias','60 dias','Pronto pagamento'];
+function normalizeOrderPayment(value){
+  const key=dashNormalize(value);
+  return orderPaymentOptions.find(option=>dashNormalize(option)===key)||'';
+}
+function orderPaymentData(notes){
+  const texto=String(notes??'');
+  if(texto.startsWith('{"crmPagamento":1,')){
+    try{
+      const data=JSON.parse(texto);
+      if(typeof data.texto==='string'&&(data.condicao===''||normalizeOrderPayment(data.condicao)))return {texto:data.texto,condicao:normalizeOrderPayment(data.condicao),hasCondition:true};
+    }catch{}
+  }
+  return {texto,condicao:'',hasCondition:false};
+}
+function orderPaymentCondition(order){
+  const data=orderPaymentData(order?.notas);
+  return data.hasCondition?data.condicao:normalizeOrderPayment(order?.pago);
+}
+function encodeOrderPaymentNotes(texto,condicao){
+  const term=normalizeOrderPayment(condicao);
+  return term?JSON.stringify({crmPagamento:1,texto:String(texto??''),condicao:term}):String(texto??'');
+}
 function ordersTable(rows){
   return `<div class="table-wrap">
   <table>
@@ -643,6 +667,7 @@ function ordersTable(rows){
   <th>Cliente / Distribuidor</th>
   <th>Produtos</th>
   <th>Valor</th>
+  <th>Condição de pagamento</th>
   <th>Estado</th>
   <th>Ações</th>
   </tr></thead>
@@ -652,12 +677,13 @@ function ordersTable(rows){
   <td>${esc(o.nome||orderDistributor(o)?.nome||cname(o.contacto))} ${isDistributorOrder(o)?'<span class="pill">Distribuidor</span>':''}</td>
   <td class="order-items">${esc(productSummary(o.produtos))}</td>
   <td>${money(o.valor)}</td>
+  <td>${esc(orderPaymentCondition(o)||'Por definir')}</td>
   <td>${esc(o.estado||'—')}</td>
   <td class="action-cell"><div class="actions">
   <button type="button" class="secondary" onclick="openOrder('${o.id}')">Editar</button>
   <button type="button" class="danger" onclick="deleteOrder('${o.id}')">Apagar</button>
   </div></td>
-  </tr>`).join('')||'<tr><td colspan="6" class="empty">Sem encomendas registadas.</td></tr>'}
+  </tr>`).join('')||'<tr><td colspan="7" class="empty">Sem encomendas registadas.</td></tr>'}
   </tbody></table></div>`;
 }
 function comparisonPage(){
@@ -1731,9 +1757,10 @@ function openOrder(id=null){
   </select></div>
 
   <div class="field">
-  <label>Pagamento</label>
-  <select name="pago">
-  ${['Por pagar','Pago','Parcial'].map(x=>`<option ${current?.pago===x?'selected':''}>${x}</option>`).join('')}
+  <label for="orderPaymentCondition">Condição de pagamento</label>
+  <select name="condicaoPagamento" id="orderPaymentCondition">
+  <option value="" ${!orderPaymentCondition(current)?'selected':''}>Por definir</option>
+  ${orderPaymentOptions.map(x=>`<option value="${x}" ${orderPaymentCondition(current)===x?'selected':''}>${x}</option>`).join('')}
   </select></div>
 
   ${legacy?`<div class="span3">
@@ -1759,7 +1786,7 @@ function openOrder(id=null){
 
   <div class="field span3">
   <label>Notas</label>
-  <textarea name="notas">${esc(current?.notas||'')}</textarea>
+  <textarea name="notas">${esc(orderPaymentData(current?.notas).texto)}</textarea>
   </div>
   </div>
   <button type="submit">Guardar encomenda</button>
@@ -1808,6 +1835,14 @@ function openOrder(id=null){
     const target=(direct?distributors:clients).find(item=>item.id===buyer.value);
     if(!target || (direct&&!target.ativo&&target!==original))return err('Seleciona um comprador válido.');
     const d=Object.fromEntries(new FormData(form).entries());
+    const rawTerm=d.condicaoPagamento??orderPaymentCondition(current);
+    const term=normalizeOrderPayment(rawTerm);
+    if(rawTerm&&!term)return err('Seleciona uma condição de pagamento válida.');
+    delete d.condicaoPagamento;
+    // Preserve the original payment status for existing orders; new orders retain the previous default.
+    if(!current)d.pago='Por pagar';else delete d.pago;
+    d.notas=term?encodeOrderPaymentNotes(d.notas,term):
+      normalizeOrderPayment(current?.pago)?JSON.stringify({crmPagamento:1,texto:String(d.notas??''),condicao:''}):String(d.notas??'');
     if(!writeItems(d))return;
     Object.assign(d,{
       contacto:direct?null:target.id,
@@ -3033,7 +3068,7 @@ b.onclick=()=>openWine(b.dataset.wine)
 );
 
 $('csvClients')?.addEventListener('click',()=>csv(clients.map(c=>({...c,refs:clientRefsSummary(c.refs),'Classificação comercial':clientClassLabels[clientClassification(c)]})),'clientes.csv'));
-$('csvOrders')?.addEventListener('click',()=>csv(orders.map(o=>({...o,produtos:productSummary(o.produtos)})),'encomendas.csv'));
+$('csvOrders')?.addEventListener('click',()=>csv(orders.map(o=>({...o,produtos:productSummary(o.produtos),notas:orderPaymentData(o.notas).texto,'Condição de pagamento':orderPaymentCondition(o)})),'encomendas.csv'));
 $('csvStock')?.addEventListener('click',()=>{if(role==='admin')csv(stockExportRows(),'stock_2027.csv')});
 }
 
