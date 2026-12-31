@@ -474,6 +474,15 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .history-confirm{display:flex;align-items:flex-start;gap:8px;line-height:1.5;color:var(--t);margin:12px 0}
 .history-confirm input{margin-top:3px}
 
+
+.excel-import-table{min-width:1320px;font-variant-numeric:tabular-nums}
+.excel-import-table td,.excel-import-table th{vertical-align:middle;white-space:nowrap}
+.excel-import-table th[scope="row"]{white-space:normal;min-width:165px}
+.excel-import-table select{min-width:220px;max-width:250px}
+.excel-import-summary{margin:14px 0}
+.excel-import-alert{border:1px solid #a68a4e;border-radius:9px;padding:12px;margin:12px 0}
+.excel-import-alert ul{margin:8px 0 0;padding-left:22px}
+.excel-import-alert li{padding:3px 0}
 </style>
 </head>
 <body>
@@ -774,12 +783,12 @@ function historyMonthStats(rows,identity,month){
 function historyCents(value){
   if(value===null||value===undefined||String(value).trim()==='')return null;
   const n=Number(value),cents=Math.round(n*100);
-  return Number.isFinite(n)&&n>=0&&n<=1000000000&&Number.isSafeInteger(cents)&&Math.abs(n*100-cents)<0.00001?cents:NaN;
+  return Number.isFinite(n)&&Math.abs(n)<=1000000000&&Number.isSafeInteger(cents)&&Math.abs(n*100-cents)<0.00001?cents:NaN;
 }
 function historyPayload(identity,month,cents,existing=null){
   const buyer=identity.scope==='distribuidor'?distributors.find(d=>d.id===identity.buyerId):identity.scope==='cliente'?clients.find(c=>c.id===identity.buyerId):null;
   if(!Object.prototype.hasOwnProperty.call(historyScopes,identity.scope)||(['cliente','distribuidor'].includes(identity.scope)&&!buyer))throw Error('Seleciona um comprador válido.');
-  if(!Number.isInteger(month)||month<1||month>12||!Number.isSafeInteger(cents)||cents<0)throw Error('Valor ou mês inválido.');
+  if(!Number.isInteger(month)||month<1||month>12||!Number.isSafeInteger(cents)||Math.abs(cents)>100000000000)throw Error('Valor ou mês inválido.');
   const d={nome:buyer?.nome||historyScopes[identity.scope]+' · 2026',data:historyMonthDate(month),valor:cents/100,
     contacto:identity.scope==='cliente'?buyer.id:null,
     produtos:JSON.stringify({crmHistorico2026:1,scope:identity.scope,buyerId:identity.buyerId}),
@@ -798,7 +807,7 @@ function historyScopeOptions(){
 }
 let history2026Saving=false;
 function openHistory2026(existingId=null){
-  if(role!=='admin'||history2026Saving)return;
+  if(role!=='admin'||history2026Saving||excelImportActive)return;
   const existing=existingId?orders.find(o=>o.id===existingId&&isHistory2026(o)):null;
   if(existingId&&!existing)return;
   const initial=existing?history2026Meta(existing.produtos):historyIdentity('global');
@@ -824,7 +833,7 @@ function openHistory2026(existingId=null){
     const entries=dashMonths.map((label,i)=>{
       const stat=historyMonthStats(orders,id,i+1),current=stat.same[0];
       const blocked=stat.overlap.length>0||stat.same.length>1;
-      return `<tr><th scope="row">${label}</th><td><input type="number" inputmode="decimal" min="0" max="1000000000" step="0.01" id="history2026Month${i+1}" aria-label="Valor histórico de ${label}" placeholder="—" value="${current?esc(Number(current.valor).toFixed(2)):''}" ${blocked?'disabled':''}></td><td>${money(stat.ordinary)}</td><td>${blocked?'<span class="error">Conflito com outro histórico</span>':current?'<span class="rise">Guardado</span>':'—'}</td></tr>`;
+      return `<tr><th scope="row">${label}</th><td><input type="number" inputmode="decimal" min="-1000000000" max="1000000000" step="0.01" id="history2026Month${i+1}" aria-label="Valor histórico de ${label}" placeholder="—" value="${current?esc(Number(current.valor).toFixed(2)):''}" ${blocked?'disabled':''}></td><td>${money(stat.ordinary)}</td><td>${blocked?'<span class="error">Conflito com outro histórico</span>':current?'<span class="rise">Guardado</span>':'—'}</td></tr>`;
     }).join('');
     $('history2026Table').innerHTML=`<div class="table-wrap"><table class="history-2026-table"><thead><tr><th>Mês</th><th>Valor histórico (€)</th><th>Vendas já registadas</th><th>Estado</th></tr></thead><tbody>${entries}</tbody></table></div><div class="history-2026-total">Total histórico: <output id="history2026Total"></output></div>`;
     $('history2026ConfirmField').classList.toggle('hidden',!dashMonths.some((_,i)=>historyMonthStats(orders,id,i+1).ordinaryCount));
@@ -884,6 +893,276 @@ function openHistory2026(existingId=null){
       $('history2026ConfirmField').classList.remove('hidden');
       save.disabled=false;scope.disabled=!!existing;buyer.disabled=!!existing;
     }finally{history2026Saving=false;}
+  };
+}
+
+// Importação local de totais mensais XLSX. Não envia o ficheiro nem executa fórmulas.
+const excelImportLimits={file:15*1024*1024,part:20*1024*1024,expanded:60*1024*1024,rows:1000};
+function excelXml(source){
+  const doc=new DOMParser().parseFromString(source,'application/xml');
+  if(doc.getElementsByTagName('parsererror').length||doc.doctype)throw Error('O ficheiro contém XML inválido ou não suportado.');
+  return doc;
+}
+function excelTags(doc,name){return [...doc.getElementsByTagNameNS('*',name)]}
+function excelFirst(doc,name){return excelTags(doc,name)[0]}
+function excelZip(buffer){
+  const bytes=new Uint8Array(buffer),view=new DataView(buffer);
+  if(bytes.length<22||bytes.length>excelImportLimits.file)throw Error('Utiliza um ficheiro .xlsx de até 15 MB.');
+  let end=-1;
+  for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(view.getUint32(i,true)===0x06054b50&&i+22+view.getUint16(i+20,true)===bytes.length){end=i;break;}
+  if(end<0||view.getUint16(end+4,true)||view.getUint16(end+6,true))throw Error('Ficheiro Excel inválido ou protegido.');
+  const count=view.getUint16(end+10,true),start=view.getUint32(end+16,true),size=view.getUint32(end+12,true),entries=new Map(),decoder=new TextDecoder();
+  if(count>3000||start+size>end)throw Error('Estrutura Excel não suportada.');
+  let offset=start;
+  for(let i=0;i<count;i++){
+    if(offset+46>end||view.getUint32(offset,true)!==0x02014b50)throw Error('Estrutura Excel inválida.');
+    const flag=view.getUint16(offset+8,true),method=view.getUint16(offset+10,true),packed=view.getUint32(offset+20,true),unpacked=view.getUint32(offset+24,true);
+    const n=view.getUint16(offset+28,true),extra=view.getUint16(offset+30,true),comment=view.getUint16(offset+32,true),local=view.getUint32(offset+42,true);
+    if(offset+46+n+extra+comment>end||local+30>end)throw Error('Estrutura Excel inválida.');
+    const name=decoder.decode(bytes.subarray(offset+46,offset+46+n));entries.set(name,{flag,method,packed,unpacked,local});
+    offset+=46+n+extra+comment;
+  }
+  let expanded=0;
+  return {has:name=>entries.has(name),async text(name){
+    const e=entries.get(name);
+    if(!e||e.flag&1||e.unpacked>excelImportLimits.part||expanded+e.unpacked>excelImportLimits.expanded)throw Error('Não foi possível ler uma folha Excel ou o ficheiro é demasiado grande.');
+    if(view.getUint32(e.local,true)!==0x04034b50)throw Error('Estrutura Excel inválida.');
+    const from=e.local+30+view.getUint16(e.local+26,true)+view.getUint16(e.local+28,true);
+    if(from+e.packed>end)throw Error('Estrutura Excel inválida.');
+    const part=bytes.subarray(from,from+e.packed);
+    if(e.method===0){if(part.length!==e.unpacked)throw Error('Ficheiro Excel inválido.');expanded+=part.length;return decoder.decode(part)}
+    if(e.method!==8||typeof DecompressionStream==='undefined')throw Error('Este browser não suporta a leitura de Excel. Atualiza o Safari ou utiliza o Chrome.');
+    let reader;
+    try{reader=new Blob([part]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()}catch{throw Error('Este browser não suporta a leitura de Excel. Atualiza o Safari ou utiliza o Chrome.')}
+    const pieces=[];let total=0;
+    try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>e.unpacked||total>excelImportLimits.part)throw Error('O ficheiro Excel excede o limite de leitura.');pieces.push(value)}}finally{await reader.cancel().catch(()=>{})}
+    if(total!==e.unpacked)throw Error('Ficheiro Excel truncado.');
+    expanded+=total;return decoder.decode(await new Blob(pieces).arrayBuffer());
+  }};
+}
+function excelPart(target){
+  if(!target||target.includes('\\')||target.includes('://'))return '';
+  const parts=(target.startsWith('/')?target.slice(1):'xl/'+target).split('/'),normalized=[];
+  for(const p of parts){if(p==='..')normalized.pop();else if(p&&p!=='.')normalized.push(p)}
+  return normalized.join('/');
+}
+function excelColumn(ref){
+  const col=String(ref||'').match(/^[A-Z]+/i)?.[0];if(!col)return -1;
+  return [...col.toUpperCase()].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;
+}
+function excelRowCells(doc,strings){
+  const rows=[];
+  for(const row of excelTags(doc,'row')){
+    const cells=[];let next=0;
+    for(const c of excelTags(row,'c')){
+      const col=c.hasAttribute('r')?excelColumn(c.getAttribute('r')):next;next=col+1;
+      if(col<0||col>255)continue;
+      const type=c.getAttribute('t'),v=excelFirst(c,'v'),f=excelFirst(c,'f'),raw=v?.textContent;
+      let value=null;
+      if(type==='inlineStr')value=excelTags(c,'t').map(t=>t.textContent).join('');
+      else if(type==='s')value=strings[Number(raw)]??{error:'texto inválido'};
+      else if(type==='e'||type==='b'||type==='d')value={error:'valor não monetário'};
+      else if(type==='str')value=raw??null;
+      else if(raw!==undefined&&raw!=='')value=Number.isFinite(Number(raw))?Number(raw):{error:'valor inválido'};
+      else if(f)value={error:'fórmula sem valor guardado'};
+      cells[col]=value;
+    }
+    const number=Number(row.getAttribute('r'))||rows.length+1;
+    rows.push({number,cells});
+    if(rows.length>excelImportLimits.rows+250)throw Error('A folha tem demasiadas linhas. Usa uma tabela com até 1 000 distribuidores.');
+  }
+  return rows;
+}
+async function excelWorkbook(file){
+  if(!/\.xlsx$/i.test(file.name)||file.size>excelImportLimits.file)throw Error('Seleciona um ficheiro Excel .xlsx de até 15 MB.');
+  const zip=excelZip(await file.arrayBuffer()),workbook=excelXml(await zip.text('xl/workbook.xml')),relations=excelXml(await zip.text('xl/_rels/workbook.xml.rels'));
+  const rels=new Map(excelTags(relations,'Relationship').filter(r=>r.getAttribute('TargetMode')!=='External').map(r=>[r.getAttribute('Id'),excelPart(r.getAttribute('Target'))]));
+  let strings=[];
+  const shared=[...rels.values()].find(p=>p.endsWith('/sharedStrings.xml'))||'xl/sharedStrings.xml';
+  if(zip.has(shared))strings=excelTags(excelXml(await zip.text(shared)),'si').map(si=>excelTags(si,'t').map(t=>t.textContent).join(''));
+  const sheets=excelTags(workbook,'sheet').map(s=>({name:s.getAttribute('name'),part:rels.get(s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')),hidden:s.getAttribute('state')&&s.getAttribute('state')!=='visible'})).filter(s=>!s.hidden&&s.part&&zip.has(s.part));
+  if(!sheets.length)throw Error('O ficheiro não contém folhas visíveis.');
+  return {sheets,async read(index){return excelRowCells(excelXml(await zip.text(sheets[index].part)),strings)}};
+}
+function excelKey(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+function excelMonth(value){
+  const k=excelKey(value);
+  let name=k.replace(/2026$/,'').replace(/^2026/,'');
+  const monthNames=['jan janeiro january','fev fevereiro feb february','mar marco march','abr abril apr april','mai maio may','jun junho june','jul julho july','ago agosto aug august','set setembro sep sept september','out outubro oct october','nov novembro november','dez dezembro dec december'];
+  return monthNames.findIndex(s=>s.split(' ').includes(name))+1;
+}
+function excelMoney(value){
+  if(value===null||value===undefined||typeof value==='string'&&!value.trim())return null;
+  let n=value;
+  if(typeof value==='string'){
+    let s=value.trim().replace(/\s|€|EUR/gi,'').replace(/[−–]/g,'-');
+    if(/^\(.*\)$/.test(s))s='-'+s.slice(1,-1);
+    if(!/^[+-]?\d+(?:[.,]\d+)*$/.test(s))return NaN;
+    const comma=s.lastIndexOf(','),dot=s.lastIndexOf('.');
+    if(comma>=0&&dot>=0){const decimal=comma>dot?',':'.',group=decimal===','?'.':',';s=s.split(group).join('').replace(decimal,'.')}
+    else if(comma>=0||dot>=0){
+      const sep=comma>=0?',':'.',parts=s.split(sep);
+      if(parts.length>2||parts[1].length===3){if(!parts.slice(1).every(p=>p.length===3))return NaN;s=parts.join('')}
+      else s=parts.join('.');
+    }
+    n=Number(s);
+  }
+  if(typeof n!=='number'||!Number.isFinite(n)||Math.abs(n)>1e9)return NaN;
+  return Math.round((n+Math.sign(n)*Number.EPSILON)*100);
+}
+function excelHeader(rows){
+  const labels=new Set(['distribuidor','distribuidores','nome','nomedodistribuidor','empresa','entidade','comprador','parceiro','cliente']);
+  for(let i=0;i<Math.min(rows.length,100);i++){
+    const cells=rows[i].cells,name=cells.findIndex(v=>labels.has(excelKey(v))),months={};
+    if(name<0)continue;
+    let dup=false;
+    cells.forEach((v,col)=>{const month=excelMonth(v);if(month){if(months[month]!==undefined)dup=true;months[month]=col}});
+    if(!dup&&Object.keys(months).length>=1)return {i,name,months,total:cells.findIndex(v=>['total','totalanual','total2026','totalano'].includes(excelKey(v)))};
+  }
+  throw Error('Não encontrei uma tabela com a coluna Distribuidor e os meses (Jan, Fev, Mar…).');
+}
+function excelIsTotal(k){return /^(total|totais|subtotal|mediames|mediamensal|mediaanual|media|totalgeral|totaldistribuidores|totalvendas|grandtotal|total2026|totalanual)$/.test(k)}
+function excelExtract(rows){
+  const header=excelHeader(rows),result=[],warnings=[],sourceTotals=[];
+  for(const {number,cells} of rows.slice(header.i+1)){
+    const raw=cells[header.name],name=typeof raw==='string'?raw.trim():typeof raw==='number'?String(raw):'',key=excelKey(name);
+    const vals=Array.from({length:12},(_,i)=>header.months[i+1]===undefined?null:excelMoney(cells[header.months[i+1]]));
+    if(excelIsTotal(key)){if(key==='total'||key==='totalgeral'||key==='totalvendas'||key==='totaldistribuidores')sourceTotals.push({number,vals,total:header.total<0?null:excelMoney(cells[header.total])});continue;}
+    if(!name){
+      if(vals.some(v=>v!==null&&v!==0))warnings.push('Linha '+number+': valores sem nome de distribuidor. Não serão importados.');
+      continue;
+    }
+    if(vals.every(v=>v===null))continue;
+    const bad=vals.flatMap((v,i)=>Number.isNaN(v)?[dashMonths[i]]:[]);
+    const total=vals.reduce((s,v)=>s+(Number.isFinite(v)?v:0),0),declared=header.total<0?null:excelMoney(cells[header.total]);
+    if(Number.isFinite(declared)&&declared!==total&&!bad.length)warnings.push(name+': soma dos meses '+money(total/100)+'; coluna Total '+money(declared/100)+'.');
+    result.push({number,name,values:vals,total,bad,mapping:''});
+    if(result.length>excelImportLimits.rows)throw Error('A tabela excede 1 000 distribuidores.');
+  }
+  if(!result.length)throw Error('Não existem valores mensais na tabela encontrada.');
+  if(sourceTotals.length===1){
+    const row=sourceTotals[0],diff=row.vals.flatMap((v,i)=>Number.isFinite(v)&&v!==result.reduce((s,r)=>s+(Number.isFinite(r.values[i])?r.values[i]:0),0)?[dashMonths[i]]:[]);
+    if(diff.length)warnings.push('A linha TOTAL do Excel difere da soma das linhas em: '+diff.join(', ')+'. Serão usados os valores mensais de cada linha.');
+    const sum=result.reduce((s,r)=>s+r.total,0);
+    if(Number.isFinite(row.total)&&row.total!==sum)warnings.push('Total geral da tabela: '+money(row.total/100)+'; soma dos valores mensais: '+money(sum/100)+'.');
+  }
+  return {rows:result,warnings,months:header.months};
+}
+function excelMatch(row){
+  const key=excelKey(row.name);
+  if(['vendasdiretas','vendadireta','clientesdiretos','totalclientes','vendasaclientes'].includes(key))return '__skip';
+  const matches=distributors.filter(d=>[d.nome,d.empresa,d.nif].some(v=>v&&excelKey(v)===key));
+  return matches.length===1?String(matches[0].id):'';
+}
+function excelIdentity(mapping){return mapping==='__clients'?historyIdentity('total_clientes'):historyIdentity('distribuidor',mapping)}
+function excelPlan(rows,ordersList){
+  const issues=[],changes=[],reconciliations=[],mapped=new Set();let source=0,ordinary=0,history=0,skip=0,selected=0,countOrdinary=0,countExisting=0;
+  for(const row of rows){
+    if(row.mapping==='__skip'){skip++;continue}
+    if(!row.mapping){issues.push(row.name+': associa a um distribuidor ou seleciona Ignorar.');continue}
+    if(row.mapping!=='__clients'&&!distributors.some(d=>String(d.id)===row.mapping)){issues.push(row.name+': distribuidor já não existe.');continue}
+    if(mapped.has(row.mapping)){issues.push(row.name+': o mesmo destino aparece em duas linhas.');continue}
+    mapped.add(row.mapping);selected++;source+=row.total;
+    if(row.bad.length){issues.push(row.name+': valores inválidos em '+row.bad.join(', ')+'. Corrige o Excel ou ignora esta linha.');continue}
+    const id=excelIdentity(row.mapping);
+    for(let i=0;i<12;i++){
+      const target=row.values[i];if(target===null)continue;
+      const stat=historyMonthStats(ordersList,id,i+1);
+      if(stat.overlap.length||stat.same.length>1){issues.push(row.name+' / '+dashMonths[i]+': existe histórico sobreposto. Revê os registos existentes.');continue}
+      const old=stat.same[0],ordinaryCents=Math.round(stat.ordinary*100),cents=target-ordinaryCents;
+      const prev=old?Math.round(Number(old.valor)*100):null;
+      ordinary+=ordinaryCents;history+=cents;
+      if(stat.ordinaryCount)countOrdinary++;
+      if(old)countExisting++;
+      if(stat.ordinaryCount||old&&prev!==cents)reconciliations.push({name:row.name,month:i+1,target,ordinaryCents,cents,prev});
+      if(Math.abs(cents)>1e11){issues.push(row.name+' / '+dashMonths[i]+': valor fora do limite permitido.');continue}
+      if(prev!==cents)changes.push({id,month:i+1,cents,old,previous:prev,ordinaryCents,target});
+    }
+  }
+  return {issues,changes,reconciliations,source,ordinary,history,skip,selected,countOrdinary,countExisting};
+}
+function excelPlanSignature(p){return JSON.stringify([p.issues,p.source,p.ordinary,p.history,p.countExisting,p.countOrdinary,p.changes.map(c=>[c.id,c.month,c.cents,c.old?.id,c.previous,c.ordinaryCents])])}
+let excelImportActive=false;
+function openHistoryExcel(){
+  if(role!=='admin'||excelImportActive||history2026Saving)return;
+  $('modalTitle').textContent='Importar Excel · Vendas 2026';
+  $('modalBody').innerHTML=`<div class="field"><label for="excelHistoryFile">Ficheiro Excel (.xlsx)</label><input id="excelHistoryFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div>
+  <p class="muted">Uma linha por distribuidor, com os meses nas colunas (Jan a Dez). A coluna Total é apenas usada para verificação. Os valores devem corresponder à faturação mensal total de 2026. Não é necessário indicar produtos.</p>
+  <div class="field hidden" id="excelSheetField"><label for="excelSheet">Folha de faturação em euros</label><select id="excelSheet"></select></div>
+  <div id="excelHistoryPreview"></div><p id="excelHistoryMessage" class="error" role="alert"></p>
+  <div class="actions"><button id="excelHistorySave" disabled>Importar valores</button><button type="button" class="ghost" id="excelHistoryCancel">Cancelar</button></div>`;
+  $('modal').classList.remove('hidden');
+  const input=$('excelHistoryFile'),sheet=$('excelSheet'),preview=$('excelHistoryPreview'),msg=$('excelHistoryMessage'),save=$('excelHistorySave');
+  let workbook=null,parsed=null,currentPlan=null,token=0;const cache=new Map();
+  const moneyTotal=n=>money(n/100);
+  const locked=state=>{input.disabled=state;sheet.disabled=state;$('excelHistoryCancel').disabled=state;$('closeModal').disabled=state;};
+  function showPlan(){
+    if(!parsed)return;
+    const plan=excelPlan(parsed.rows,orders);currentPlan=plan;
+    const summary=$('excelHistorySummary');
+    const warnings=parsed.warnings;
+    summary.innerHTML=`<div class="cards excel-import-summary">${metrics('Total selecionado',moneyTotal(plan.source))}${metrics('Já registado em encomendas',moneyTotal(plan.ordinary))}${metrics('Histórico após importação',moneyTotal(plan.history))}${metrics('Meses a gravar',plan.changes.length)}</div>
+      <p class="muted">${plan.selected} linhas selecionadas · ${plan.skip} ignoradas · ${plan.countExisting} meses com histórico existente. Os valores de encomendas existentes serão deduzidos do total do Excel; não serão alteradas. Um histórico existente será atualizado, não somado.</p>
+      ${warnings.length?`<details class="excel-import-alert" open><summary>Conferir totais do Excel (${warnings.length})</summary><ul>${warnings.slice(0,25).map(w=>'<li>'+esc(w)+'</li>').join('')}</ul></details>`:''}
+      ${plan.reconciliations.length?`<details class="excel-import-alert"><summary>Rever meses com vendas ou histórico existentes (${plan.reconciliations.length})</summary><div class="table-wrap"><table class="history-2026-table"><thead><tr><th>Distribuidor / mês</th><th>Total Excel</th><th>Encomendas</th><th>Histórico anterior</th><th>Novo histórico</th></tr></thead><tbody>${plan.reconciliations.map(r=>`<tr><td>${esc(r.name)} · ${dashMonths[r.month-1]}</td><td>${moneyTotal(r.target)}</td><td>${moneyTotal(r.ordinaryCents)}</td><td>${r.prev===null?'—':moneyTotal(r.prev)}</td><td><b>${moneyTotal(r.cents)}</b></td></tr>`).join('')}</tbody></table></div></details>`:''}
+      ${plan.issues.length?`<div class="excel-import-alert"><b>Resolve antes de importar (${plan.issues.length})</b><ul>${plan.issues.slice(0,20).map(w=>'<li>'+esc(w)+'</li>').join('')}</ul></div>`:''}
+      <label class="history-confirm"><input type="checkbox" id="excelHistoryConfirm"> Confirmo os distribuidores associados e os valores mensais líquidos apresentados, incluindo eventuais diferenças face aos totais do Excel e substituição de históricos anteriores.</label>`;
+    const check=$('excelHistoryConfirm');save.disabled=true;
+    check.onchange=()=>{save.disabled=!check.checked||!!plan.issues.length||!plan.changes.length};
+  }
+  function draw(){
+    const options='<option value="">Associar distribuidor…</option><option value="__skip">Ignorar linha</option><option value="__clients">Total de clientes (vendas diretas)</option>'+distributors.map(d=>`<option value="${esc(d.id)}">${esc(d.nome)}${d.ativo===false?' (inativo)':''}</option>`).join('');
+    preview.innerHTML=`<h3>Confirmar associação dos distribuidores</h3><div class="table-wrap"><table class="excel-import-table"><thead><tr><th>Nome no Excel</th><th>Destino no CRM</th>${dashMonthShort.map(m=>'<th>'+m+'</th>').join('')}<th>Total 2026</th></tr></thead><tbody>${parsed.rows.map((r,i)=>`<tr><th scope="row">${esc(r.name)}<span class="muted label-sub">Linha ${r.number}</span></th><td><select id="excelMap${i}" aria-label="Associar ${esc(r.name)}">${options}</select></td>${r.values.map(v=>'<td>'+(v===null?'—':Number.isNaN(v)?'<span class="error">Inválido</span>':moneyTotal(v))+'</td>').join('')}<td><b>${moneyTotal(r.total)}</b></td></tr>`).join('')}</tbody></table></div><div id="excelHistorySummary"></div>`;
+    parsed.rows.forEach((r,i)=>{const select=$('excelMap'+i);select.value=r.mapping;select.onchange=()=>{r.mapping=select.value;showPlan()}});
+    showPlan();
+  }
+  async function choose(index){
+    const seq=++token;parsed=null;currentPlan=null;save.disabled=true;preview.innerHTML='';msg.textContent='A ler a folha Excel…';
+    try{
+      if(/garrafas|quantidades|unidades|volumes/i.test(workbook.sheets[index].name))throw Error('Esta folha parece conter quantidades. Seleciona a folha de vendas em euros.');
+      if(!cache.has(index))cache.set(index,await workbook.read(index));
+      const data=excelExtract(cache.get(index));if(seq!==token)return;
+      data.rows.forEach(row=>row.mapping=excelMatch(row));parsed=data;msg.textContent='';draw();
+    }catch(error){if(seq===token)msg.textContent=error.message||String(error)}
+  }
+  input.onchange=async()=>{
+    const file=input.files?.[0],seq=++token;parsed=null;currentPlan=null;workbook=null;cache.clear();save.disabled=true;preview.innerHTML='';$('excelSheetField').classList.add('hidden');
+    if(!file){msg.textContent='';return}
+    msg.textContent='A abrir o ficheiro Excel…';
+    try{
+      const data=await excelWorkbook(file);if(seq!==token)return;
+      workbook=data;sheet.innerHTML=data.sheets.map((s,i)=>`<option value="${i}">${esc(s.name)}</option>`).join('');
+      const preferred=data.sheets.findIndex(s=>/vendas|fatura|receita|valor|€|eur/i.test(s.name)&&!/garrafas|quantidades|unidades|volumes/i.test(s.name));
+      const first=preferred>=0?preferred:data.sheets.findIndex(s=>!/garrafas|quantidades|unidades|volumes/i.test(s.name));
+      $('excelSheetField').classList.remove('hidden');sheet.value=String(Math.max(0,first));await choose(Number(sheet.value));
+    }catch(error){if(seq===token)msg.textContent=error.message||String(error)}
+  };
+  sheet.onchange=()=>choose(Number(sheet.value));$('excelHistoryCancel').onclick=close;
+  save.onclick=async()=>{
+    if(!parsed||!currentPlan||save.disabled||excelImportActive||!$('excelHistoryConfirm').checked)return;
+    excelImportActive=true;save.disabled=true;locked(true);let saved=0;
+    parsed.rows.forEach((_,i)=>$('excelMap'+i).disabled=true);
+    try{
+      msg.textContent='A validar os registos atuais…';
+      const fresh=await loadOrderPages();if(fresh.error)throw fresh.error;orders=fresh.data||[];
+      const plan=excelPlan(parsed.rows,orders);
+      if(excelPlanSignature(plan)!==excelPlanSignature(currentPlan)){showPlan();throw Error('Os dados do CRM mudaram. Confirma novamente a pré-visualização.');}
+      if(plan.issues.length)throw Error('Existem conflitos. Revê a pré-visualização.');
+      const inserts=plan.changes.filter(c=>!c.old).map(c=>historyPayload(c.id,c.month,c.cents));
+      for(let i=0;i<inserts.length;i+=200){
+        msg.textContent='A guardar os valores mensais…';
+        const batch=inserts.slice(i,i+200),res=await db.from('encomendas').insert(batch).select('id');
+        if(res.error)throw res.error;saved+=batch.length;
+      }
+      for(const change of plan.changes.filter(c=>c.old)){
+        const res=await db.from('encomendas').update(historyPayload(change.id,change.month,change.cents,change.old)).eq('id',change.old.id).select('id').single();
+        if(res.error)throw res.error;saved++;
+      }
+      await refresh();close();alert('Importação concluída: '+saved+' registos mensais guardados.');
+    }catch(error){
+      msg.textContent=(saved?saved+' registos guardados. ': '')+(error.message||String(error));
+      try{const r=await loadOrderPages();if(!r.error){orders=r.data||[];showPlan()}}catch{}
+    }finally{excelImportActive=false;locked(false);parsed?.rows.forEach((_,i)=>$('excelMap'+i).disabled=false);}
   };
 }
 
@@ -2023,7 +2302,7 @@ function salesPage(){
 return `<h1>Encomendas / Vendas</h1>
 <p class="subtitle">Encomendas de clientes e distribuidores</p>
 <div class="toolbar">
-<button id="addOrder">+ Nova encomenda</button><button class="secondary" id="openHistory2026">Histórico de vendas 2026</button><button class="ghost" id="openRappelFromSales">Rappel de distribuidores</button>
+<button id="addOrder">+ Nova encomenda</button><button class="secondary" id="openHistory2026">Histórico de vendas 2026</button><button class="secondary" id="importHistoryExcel">Importar Excel 2026</button><button class="ghost" id="openRappelFromSales">Rappel de distribuidores</button>
 <select id="orderFilter" aria-label="Filtrar encomendas">
 <option value="">Todas as encomendas</option>
 <option value="cliente">Clientes</option>
@@ -3491,6 +3770,7 @@ $('compareChannel')?.addEventListener('change',e=>{
 });
 $('addOrder')?.addEventListener('click',()=>openOrder());
 $('openHistory2026')?.addEventListener('click',()=>openHistory2026());
+$('importHistoryExcel')?.addEventListener('click',openHistoryExcel);
 $('openRappelFromSales')?.addEventListener('click',()=>goToModule('rappel'));
 $('orderFilter')?.addEventListener('change',e=>{
   const filter=e.target.value;
