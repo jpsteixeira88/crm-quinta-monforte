@@ -482,6 +482,14 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .history-confirm input{margin-top:3px}
 
 
+/* Indicadores do dashboard: números legíveis dentro de cada cartão. */
+.dashboard-kpis{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:9px}
+.dashboard-kpis>.card{padding:12px;min-width:0}
+.dashboard-kpis>.card,.dashboard-rappel .rappel-cards>.card,.dash-compare .cards>.card{container-type:inline-size;min-width:0}
+.dashboard-kpis>.card .metric,.dashboard-rappel .rappel-cards>.card .metric,.dash-compare .cards>.card .metric{font-size:16px;font-size:clamp(12px,11cqi,18px);line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;white-space:normal;margin:8px 0}
+.client-class-panel .client-class-card strong{font-size:20px;line-height:1.2;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:600px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.dashboard-kpis>.card{padding:10px}.client-class-panel .client-class-card strong{font-size:18px}}
+
 </style>
 </head>
 <body>
@@ -1584,7 +1592,7 @@ let up=visits.filter(v=>v.data>=today).length;
 
 return `<h1>Dashboard comercial</h1>
 <p class="subtitle">Visão global da atividade comercial da Quinta de Monforte</p>
-<div class="cards">
+<div class="cards dashboard-kpis">
 ${metrics('Contactos registados',clients.length)}
 ${metrics('Encomendas',sales.filter(o=>!isHistory2026(o)).length,sales.some(isHistory2026)?'Histórico mensal separado':'')}
 ${metrics('Faturação total',money(total))}
