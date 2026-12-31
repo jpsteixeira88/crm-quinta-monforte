@@ -204,7 +204,7 @@ main{padding:12px}
 .stock-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .stock-actions button:disabled{opacity:.5;cursor:default}
 @media(max-width:600px){.stock-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.stock-summary .card{padding:10px}.stock-toolbar .field{flex:1;min-width:125px}.stock-toolbar input,.stock-toolbar select{width:100%;min-width:0}.stock-actions{width:100%}.stock-scroll{max-height:68vh}}
-/* Menu comercial à direita e botões */
+/* Menu comercial à esquerda e botões */
 :root{--header-height:68px;--nav-width:252px}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 button{border:1px solid transparent;border-radius:9px;min-height:38px;letter-spacing:.01em;font-weight:600;transition:background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease}
@@ -218,16 +218,16 @@ button.danger{background:transparent;color:#ffa59b;border-color:#704741}
 button.danger:not(:disabled):hover{background:#51322f;color:#ffd2cd;border-color:#ad655d}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 header{height:var(--header-height);padding:0 24px;z-index:6;background:#171f19;border-bottom:1px solid #3c493f;gap:14px}
-header .brand{font-size:clamp(16px,1.8vw,22px);font-weight:650;letter-spacing:.045em;line-height:1.15}
-.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0}
+header .brand{flex:1;min-width:0;font-size:clamp(16px,1.8vw,22px);font-weight:650;letter-spacing:.045em;line-height:1.15}
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0;flex-shrink:0}
 .account-info{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0}
 #userEmail{font-size:13px;font-weight:600;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rolePill{font-size:10px;letter-spacing:.045em;color:#e5ca91;padding:3px 8px;background:#283d2f;border:1px solid #405744}
 #logoutBtn{padding:9px 14px;min-height:38px}
 #navToggle,#navBackdrop{display:none}
 .layout{display:flex;align-items:flex-start;min-height:calc(100vh - var(--header-height))}
-main{order:0;flex:1;min-width:0;margin:0 auto;padding:26px 26px 34px;width:100%;max-width:1600px;outline:none}
-#nav{order:1;display:flex;flex-direction:column;flex-shrink:0;width:var(--nav-width);height:calc(100vh - var(--header-height));height:calc(100dvh - var(--header-height));position:sticky;top:var(--header-height);align-self:flex-start;border:0;border-left:1px solid #3c493f;background:#18231c;padding:18px 12px;gap:2px;overflow:auto;overscroll-behavior:contain}
+main{order:1;flex:1;min-width:0;margin:0 auto;padding:26px 26px 34px;width:100%;max-width:1600px;outline:none}
+#nav{order:0;display:flex;flex-direction:column;flex-shrink:0;width:var(--nav-width);height:calc(100vh - var(--header-height));height:calc(100dvh - var(--header-height));position:sticky;top:var(--header-height);align-self:flex-start;border:0;border-right:1px solid #3c493f;background:#18231c;padding:18px 12px;gap:2px;overflow:auto;overscroll-behavior:contain}
 #nav .nav-heading{padding:2px 12px 8px;color:var(--t);font-weight:650;letter-spacing:.01em;font-size:16px}
 #nav .nav-label{display:block;color:#9eb0a3;font-size:10px;font-weight:650;letter-spacing:.085em;padding:19px 12px 8px;white-space:normal}
 #nav .nav-button{display:flex;align-items:center;gap:10px;position:relative;width:100%;text-align:left;background:transparent;color:#e0e8df;border:1px solid transparent;border-radius:9px;min-height:46px;padding:11px 10px 11px 12px;margin:0;white-space:normal;font-size:13px;font-weight:550;line-height:1.2}
@@ -253,8 +253,8 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 @media(max-width:1050px){
   .layout{display:block}
   main{padding:20px;width:100%}
-  #navToggle{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;min-height:40px}
-  #nav{position:fixed;top:var(--header-height);right:0;bottom:0;height:calc(100dvh - var(--header-height));z-index:5;width:min(310px,calc(100vw - 22px));padding:16px 14px 28px;visibility:hidden;transform:translateX(102%);transition:transform .2s ease,visibility .2s;box-shadow:-12px 0 36px #0007}
+  #navToggle{display:inline-flex;flex-shrink:0;align-items:center;gap:6px;padding:8px 10px;min-height:40px}
+  #nav{position:fixed;top:var(--header-height);left:0;right:auto;bottom:0;height:calc(100dvh - var(--header-height));z-index:5;width:min(310px,calc(100vw - 22px));padding:16px 14px 28px;visibility:hidden;transform:translateX(-102%);transition:transform .2s ease,visibility .2s;box-shadow:12px 0 36px #0007}
   #app.nav-open #nav{visibility:visible;transform:translateX(0)}
   #app.nav-open #navBackdrop{display:block;position:fixed;z-index:4;inset:var(--header-height) 0 0;width:100%;height:calc(100dvh - var(--header-height));background:#0009;border:0;border-radius:0;padding:0;min-height:0}
   #app.nav-open #navBackdrop:hover{background:#0009}
@@ -284,6 +284,21 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .avg-table th[scope="row"]{color:var(--t);vertical-align:middle;white-space:nowrap}
 .avg-table td b{font-size:17px}
 .avg-table .avg-sub{display:block;color:var(--m);font-size:11px;white-space:normal;margin-top:3px}
+.pt-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pt-heading h2{margin:0}
+.pt-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.pt-message{font-size:12px;min-height:18px;margin:12px 0}
+.price-table-editable{min-width:770px;font-variant-numeric:tabular-nums}
+.price-table-editable th{white-space:nowrap}
+.pt-number,.pt-notes{font:inherit;background:var(--bg);color:var(--t);border:1px solid #526454;border-radius:7px;padding:8px;line-height:1.35}
+.pt-number{width:100px;text-align:right}
+.pt-number.pt-year{width:80px;text-align:center}
+.pt-notes-cell{min-width:185px;max-width:280px}
+.pt-notes{display:block;width:100%;min-height:48px;resize:vertical;max-height:160px}
+.pt-number:invalid{border-color:#ffa59b}
+.pt-dirty{background:#c9a45b0e}
+.pt-dirty .pt-number,.pt-dirty .pt-notes{border-color:var(--gold)}
+@media(max-width:600px){.pt-actions button{font-size:12px;padding:8px 10px}.pt-notes-cell{min-width:165px}}
 </style>
 </head>
 <body>
@@ -309,11 +324,11 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 
 <div id="app" class="hidden">
 <header>
+<button type="button" class="ghost" id="navToggle" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
 <div class="brand">QUINTA DE <span>MONFORTE</span> | CRM</div>
 <div class="header-actions">
 <div class="account-info"><span id="userEmail"></span><span id="rolePill" class="pill"></span></div>
 <button type="button" class="ghost" id="logoutBtn">Sair</button>
-<button type="button" class="ghost" id="navToggle" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
 </div>
 </header>
 <div class="layout">
@@ -1957,26 +1972,174 @@ function priceTableForBuyer(type,buyer){
   if(channel.includes('restaur')||channel.includes('horeca')||channel.includes('hotel'))return 'restauracao';
   return 'base';
 }
-function displayCatalogPrice(value){return value===null||value===undefined||value===''?'—':money(value)}
+// Edição direta no catálogo, com rascunhos partilhados pelas quatro vistas de preços.
+const productTableDrafts=new Map();
+let productTableSaving=false,productTableMessage='',productTableError=false;
+const channelField=key=>'canal_'+key;
+function tableProductOriginal(w,field){
+  if(field==='notas')return wineNotes(w);
+  if(field.startsWith('canal_'))return wineChannelPrice(w,field.slice(6));
+  return w[field];
+}
+function tableProductValue(w,field){
+  const draft=productTableDrafts.get(w.id);
+  return draft&&Object.prototype.hasOwnProperty.call(draft.values,field)?draft.values[field]:tableProductOriginal(w,field);
+}
+function tableProductParse(field,value){
+  return stockFieldChange(field.startsWith('canal_')?'preco':field,value);
+}
+function tableProductLabel(field){
+  if(field==='ano')return 'Ano de colheita';
+  if(field==='preco')return 'Preço base';
+  if(field==='notas')return 'Notas';
+  return priceChannels[field.slice(6)]||'Preço';
+}
+function setTableProductDraft(w,field,value){
+  let draft=productTableDrafts.get(w.id);
+  if(!draft)draft={base:{ano:w.ano,preco:w.preco,notas:w.notas},values:{}};
+  const old=tableProductOriginal(draft.base,field);
+  const before=tableProductParse(field,old),after=tableProductParse(field,value);
+  if((before.valid&&after.valid&&before.value===after.value)||stockInputValue(old)===value)delete draft.values[field];
+  else draft.values[field]=value;
+  if(Object.keys(draft.values).length)productTableDrafts.set(w.id,draft);
+  else productTableDrafts.delete(w.id);
+}
+function productTableInput(w,i,field){
+  const value=esc(stockInputValue(tableProductValue(w,field))),label=esc(tableProductLabel(field)+' · '+w.nome);
+  const disabled=productTableSaving?'disabled':'';
+  if(field==='notas')return `<textarea id="pt-${field}-${i}" class="pt-notes" rows="2" placeholder="Notas" aria-label="${label}" ${disabled}>${value}</textarea>`;
+  return `<input id="pt-${field}-${i}" class="pt-number ${field==='ano'?'pt-year':''}" type="number" inputmode="${field==='ano'?'numeric':'decimal'}" min="${field==='ano'?1:0}" max="${field==='ano'?9999:9999999999.99}" step="${field==='ano'?'1':'0.01'}" placeholder="—" value="${value}" aria-label="${label}" ${disabled}>`;
+}
+function productTableColumns(){
+  return productPriceTab==='todos'?Object.entries(priceChannels):Object.entries(priceChannels).filter(([key])=>key===productPriceTab);
+}
 function productsPage(){
   const tabs=[['todos','Todos os preços'],...Object.entries(priceChannels)];
-  const columns=productPriceTab==='todos'?Object.entries(priceChannels):Object.entries(priceChannels).filter(([key])=>key===productPriceTab);
+  const columns=productTableColumns();
   const heading=productPriceTab==='todos'?'Tabelas de preços do catálogo':'Tabela de preços · '+priceChannels[productPriceTab];
+  const pending=productTableDrafts.size;
   return `<h1>Produtos</h1>
     <p class="subtitle">Catálogo e preços comerciais por canal</p>
-    <div class="toolbar"><button id="addWine">+ Novo produto</button><button id="openStock" class="ghost">Stock 2027</button></div>
+    <div class="toolbar"><button id="addWine" ${productTableSaving?'disabled':''}>+ Novo produto</button><button id="openStock" class="ghost">Stock 2027</button></div>
     <div class="price-tabs" role="group" aria-label="Tabela de preços">
       ${tabs.map(([key,label])=>`<button type="button" class="${key===productPriceTab?'selected':'ghost'}" data-price-tab="${key}" aria-pressed="${key===productPriceTab}">${label}</button>`).join('')}
     </div>
-    <div class="panel"><h2>${heading}</h2><div class="table-wrap">
-      <table class="price-table"><thead><tr><th>Produto</th><th>Ano</th><th class="num">Preço base</th>${columns.map(([,label])=>`<th class="num">${label}</th>`).join('')}<th>Notas</th><th class="action-cell">Ações</th></tr></thead>
-      <tbody>${wines.map(w=>`<tr>
-        <td><b>${esc(w.nome)}</b></td><td>${esc(w.ano??'—')}</td><td class="num muted">${displayCatalogPrice(w.preco)}</td>
-        ${columns.map(([key])=>`<td class="num"><b>${displayCatalogPrice(wineChannelPrice(w,key))}</b></td>`).join('')}
-        <td style="white-space:pre-line">${esc(wineNotes(w))}</td>
-        <td class="action-cell"><button type="button" class="secondary" data-wine="${esc(w.id)}">Editar</button></td>
+    <div class="panel"><div class="pt-heading">
+      <h2>${heading}</h2>
+      <div class="pt-actions">
+        <button id="saveProductTable" type="button" ${productTableSaving||!pending?'disabled':''}>Guardar alterações</button>
+        <button id="resetProductTable" type="button" class="ghost" ${productTableSaving||!pending?'disabled':''}>Repor valores guardados</button>
+        <button id="reloadProductTable" type="button" class="ghost" ${productTableSaving?'disabled':''}>Atualizar dados</button>
+      </div>
+    </div><p id="ptMessage" class="${productTableError?'error':'muted'} pt-message" role="status">${esc(productTableMessage||(pending?pending+' referências com alterações por guardar.':'Edita os campos diretamente na tabela.'))}</p>
+    <div class="table-wrap">
+      <table class="price-table price-table-editable"><thead><tr><th>Produto</th><th>Ano</th><th class="num">Preço base (€)</th>${columns.map(([,label])=>`<th class="num">${label} (€)</th>`).join('')}<th>Notas</th><th class="action-cell">Ações</th></tr></thead>
+      <tbody>${wines.map((w,i)=>`<tr id="pt-row-${i}" class="${productTableDrafts.has(w.id)?'pt-dirty':''}">
+        <td><b>${esc(w.nome)}</b></td><td>${productTableInput(w,i,'ano')}</td><td class="num">${productTableInput(w,i,'preco')}</td>
+        ${columns.map(([key])=>`<td class="num">${productTableInput(w,i,channelField(key))}</td>`).join('')}
+        <td class="pt-notes-cell">${productTableInput(w,i,'notas')}</td>
+        <td class="action-cell"><button type="button" class="secondary" id="pt-edit-${i}" data-wine="${esc(w.id)}" ${productTableSaving||productTableDrafts.has(w.id)?'disabled':''}>Editar ficha</button></td>
       </tr>`).join('')||`<tr><td colspan="${5+columns.length}" class="empty">Sem produtos registados.</td></tr>`}</tbody></table>
-      </div><p class="muted" style="font-size:12px">O preço base anterior é mantido. Um preço de canal em branco utiliza o preço base nas novas encomendas.</p></div>`;
+      </div><p class="muted" style="font-size:12px">O ano, o preço base e as notas são comuns às tabelas. Os preços dos canais são independentes; em branco utiliza-se o preço base nas novas encomendas. Guardar alterações inclui as edições feitas nas restantes tabelas.</p></div>`;
+}
+function productTableSetMessage(message,error=false){
+  productTableMessage=message;productTableError=error;
+  const el=$('ptMessage');
+  if(el){el.textContent=message;el.classList.toggle('error',error);el.classList.toggle('muted',!error)}
+}
+function productTablePending(){
+  const changes=[];
+  for(const [id,draft] of productTableDrafts){
+    const wine=wines.find(w=>w.id===id);
+    if(!wine)return {error:'Uma referência já não se encontra no catálogo. Atualiza os dados.'};
+    const values={},meta=winePricingData(draft.base.notas);
+    let metaChanged=false;
+    for(const [field,raw] of Object.entries(draft.values)){
+      const parsed=tableProductParse(field,raw);
+      if(!parsed.valid)return {error:'Verifica '+tableProductLabel(field)+' de '+wine.nome+'.'};
+      if(field==='notas'){
+        meta.texto=parsed.value;metaChanged=true;
+      }else if(field.startsWith('canal_')){
+        const key=field.slice(6);
+        if(parsed.value===null)delete meta.precos[key];
+        else meta.precos[key]=parsed.value;
+        metaChanged=true;
+      }else values[field]=parsed.value;
+    }
+    if(metaChanged)values.notas=encodeWineNotes(meta.texto,meta.precos);
+    changes.push({wine,base:draft.base,values});
+  }
+  return {changes};
+}
+async function saveProductTableChanges(){
+  if(role!=='admin'||productTableSaving||!productTableDrafts.size)return;
+  const {changes,error}=productTablePending();
+  if(error){productTableSetMessage(error,true);return}
+  productTableSaving=true;
+  productTableSetMessage('A guardar alterações…');
+  render();
+  const errors=[];
+  let saved=0;
+  for(const {wine,base,values} of changes){
+    try{
+      let req=db.from('vinhos').update(values).eq('id',wine.id);
+      for(const field of Object.keys(values)){
+        req=base[field]===null||base[field]===undefined?req.is(field,null):req.eq(field,base[field]);
+      }
+      const result=await req.select('id,ano,preco,notas').maybeSingle();
+      if(result.error)throw result.error;
+      if(!result.data)throw Error('Produto alterado noutra sessão. Atualiza os dados e confirma o valor antes de editar novamente.');
+      Object.assign(wine,result.data);
+      const current=wines.find(w=>w.id===wine.id);
+      if(current&&current!==wine)Object.assign(current,result.data);
+      productTableDrafts.delete(wine.id);
+      saved++;
+    }catch(error){errors.push(wine.nome+' · '+(error.message||String(error)))}
+  }
+  productTableSaving=false;
+  productTableSetMessage(errors.length?saved+' guardadas. Não foi possível atualizar '+errors.join(' | '):
+    saved+' '+(saved===1?'referência atualizada.':'referências atualizadas.')+' Os preços e dados estão sincronizados com o catálogo.',errors.length>0);
+  render();
+}
+function bindProductTable(){
+  const save=$('saveProductTable'),reset=$('resetProductTable');
+  if(!save)return;
+  function update(){
+    const count=productTableDrafts.size;
+    save.disabled=productTableSaving||!count;
+    reset.disabled=productTableSaving||!count;
+    productTableSetMessage(count?count+' '+(count===1?'referência com alterações por guardar.':'referências com alterações por guardar.'):'Edita os campos diretamente na tabela.');
+  }
+  const fields=['ano','preco','notas',...productTableColumns().map(([key])=>channelField(key))];
+  wines.forEach((w,i)=>{
+    for(const field of fields){
+      const input=$('pt-'+field+'-'+i);
+      if(!input)continue;
+      input.oninput=()=>{
+        if(productTableSaving)return;
+        setTableProductDraft(w,field,input.value);
+        $('pt-row-'+i).classList.toggle('pt-dirty',productTableDrafts.has(w.id));
+        $('pt-edit-'+i).disabled=productTableDrafts.has(w.id);
+        update();
+      };
+    }
+  });
+  save.onclick=saveProductTableChanges;
+  reset.onclick=()=>{
+    if(productTableSaving)return;
+    productTableDrafts.clear();productTableSetMessage('Foram repostos os valores guardados.');render();
+  };
+  $('reloadProductTable').onclick=async()=>{
+    if(productTableSaving)return;
+    if(productTableDrafts.size&&!confirm('Atualizar os dados descarta as alterações das tabelas ainda não guardadas. Continuar?'))return;
+    productTableSaving=true;productTableSetMessage('A atualizar dados…');render();
+    try{
+      const r=await db.from('vinhos').select('*').order('nome');
+      if(r.error)throw r.error;
+      wines=r.data||[];productTableDrafts.clear();productTableSetMessage('Catálogo atualizado.');
+    }catch(error){productTableSetMessage('Não foi possível atualizar: '+error.message,true)}
+    finally{productTableSaving=false;render()}
+  };
 }
 
 function distributorsPage(){
@@ -2132,7 +2295,8 @@ function openDistributor(id){
 }
 
 function openWine(id){
-  if(role!=='admin')return;
+  if(role!=='admin'||productTableSaving)return;
+  if(id&&productTableDrafts.has(id))return err('Guarda ou repõe as alterações da tabela antes de editar a ficha.');
   const w=id?wines.find(x=>x.id===id):{};
   if(!w)return;
   const meta=winePricingData(w.notas);
@@ -2276,6 +2440,7 @@ $('content').innerHTML=html;
 if(page==='distribuidores'&&role==='admin')bindDistributors();
 if(page==='dashboard'&&role==='admin'){bindDashboardComparison();bindCityClients()}
 if(page==='stock2027'&&role==='admin')bindStockPage();
+if(page==='produtos'&&role==='admin')bindProductTable();
 
 $('addClient')?.addEventListener('click',()=>openClient());
 $('clientCityFilter')?.addEventListener('change',e=>{clientCityFilter=e.target.value;render()});
