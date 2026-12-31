@@ -1,0 +1,1075 @@
+
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101713">
+<title>Quinta de Monforte | CRM</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#101713;--p:#19231d;--p2:#202d24;--g:#315d40;--gold:#c9a45b;--t:#f4f1e8;--m:#a6afa7;--b:#344239;--red:#b94a48}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:14px Arial}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:8px;padding:10px 14px;background:var(--gold);color:#171a14;font-weight:bold}
+button.secondary{background:var(--g);color:white}
+button.ghost{background:transparent;color:var(--t);border:1px solid var(--b)}
+.hidden{display:none!important}
+.muted{color:var(--m)}
+.brand{font-size:20px;font-weight:bold}
+.brand span,.metric{color:var(--gold)}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-card{width:min(420px,100%);background:var(--p);border:1px solid var(--b);border-radius:18px;padding:30px}
+.field{margin-bottom:12px}
+.field label{display:block;color:var(--m);font-size:12px;margin-bottom:6px}
+.field input,.field select,.field textarea,.toolbar input,.toolbar select{width:100%;padding:11px;background:var(--bg);color:var(--t);border:1px solid #526454;border-radius:8px}
+.field textarea{min-height:75px}
+header{height:68px;background:var(--p);border-bottom:1px solid var(--b);display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:3}
+.layout{display:flex;min-height:calc(100vh - 68px)}
+nav{width:225px;flex-shrink:0;background:var(--p);border-right:1px solid var(--b);padding:16px 12px}
+nav button{display:block;width:100%;text-align:left;background:transparent;color:var(--t);margin:3px 0;font-weight:normal}
+nav button.active,nav button:hover{background:var(--g)}
+.nav-label{color:var(--gold);font-size:10px;letter-spacing:1px;padding:18px 12px 8px}
+main{flex:1;min-width:0;padding:25px;max-width:1600px;margin:auto;width:100%}
+h1{font-size:26px;margin:0 0 7px}
+h2{font-size:18px;margin:0 0 16px}
+.subtitle{color:var(--m);margin:0 0 22px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:18px 0}
+.card,.panel{background:var(--p);border:1px solid var(--b);border-radius:13px;padding:18px;margin-bottom:16px}
+.metric{font-size:27px;font-weight:bold;margin:10px 0}
+.metric-label{color:var(--m);font-size:12px}
+.toolbar,.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:15px 0}
+.toolbar input,.toolbar select{width:auto;min-width:180px}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--b);vertical-align:top}
+th{color:var(--gold);font-size:12px}
+td{font-size:13px}
+.actions button{padding:7px 9px;font-size:12px}
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.span2{grid-column:span 2}
+.span3{grid-column:1/-1}
+.modal{position:fixed;inset:0;background:#000b;z-index:9;display:grid;place-items:center;padding:16px}
+.modal-box{background:var(--p);border:1px solid var(--b);border-radius:15px;padding:22px;width:min(950px,100%);max-height:92vh;overflow:auto}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.empty{text-align:center;padding:28px;color:var(--m)}
+.pill{background:#294432;padding:5px 9px;border-radius:20px;font-size:11px}
+.bar{height:9px;background:var(--b);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+.error{color:#ffaaa5}
+@media(max-width:850px){
+.layout{display:block}
+nav{width:100%;display:flex;overflow:auto;padding:8px}
+nav button{white-space:nowrap;width:auto}
+nav .nav-label{display:none}
+main{padding:15px}
+.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+.form-grid{grid-template-columns:1fr}
+.span2,.span3{grid-column:auto}
+header{padding:0 12px}
+.brand{font-size:16px}
+main{padding:12px}
+}
+/* Distribuidores: comparação comercial 2026/2027 */
+main:has(.dist-page){margin:0 auto}
+.dist-table{min-width:1000px}
+.dist-month-table{min-width:610px}
+.dist-actions{white-space:nowrap}
+.dist-up{color:#93d5a5}
+.dist-down{color:#ffaaa5}
+.dist-input-table{min-width:390px}
+.dist-input-table input{width:100%;padding:10px;background:var(--bg);color:var(--t);border:1px solid #526454;border-radius:8px;font-size:15px}
+.modal-box:has(#distSalesForm){width:min(1200px,100%);max-height:calc(100dvh - 32px)}
+.dist-table tfoot th{border-top:2px solid var(--b);font-size:13px}
+</style>
+</head>
+<body>
+
+<section id="login">
+<div class="login-card">
+<div class="brand">QUINTA DE <span>MONFORTE</span><br>CRM COMERCIAL</div>
+<p class="muted">Gestão comercial e relacionamento com clientes</p>
+<form id="loginForm">
+<div class="field">
+<label>Email</label>
+<input id="email" type="email" required>
+</div>
+<div class="field">
+<label>Palavra-passe</label>
+<input id="password" type="password" required>
+</div>
+<button style="width:100%">Entrar</button>
+<p id="loginError" class="error"></p>
+</form>
+</div>
+</section>
+
+<div id="app" class="hidden">
+<header>
+<div class="brand">QUINTA DE <span>MONFORTE</span> | CRM</div>
+<div>
+<span id="userEmail" class="muted"></span>
+<span id="rolePill" class="pill"></span>
+<button class="ghost" id="logoutBtn">Sair</button>
+</div>
+</header>
+<div class="layout">
+<nav id="nav">
+<div class="nav-label">GESTÃO COMERCIAL</div>
+<button data-page="dashboard" class="admin-only active">▦ Dashboard</button>
+<button data-page="clientes">♙ Clientes</button>
+<button data-page="vendas" class="admin-only">€ Vendas</button>
+<button data-page="distribuidores" class="admin-only">▥ Distribuidores</button>
+<button data-page="produtos" class="admin-only">◇ Produtos</button>
+<button data-page="relatorios" class="admin-only">▤ Relatórios</button>
+</nav>
+<main id="content"><div class="empty">A carregar...</div></main>
+</div>
+</div>
+
+<div id="modal" class="modal hidden">
+<div class="modal-box">
+<div class="modal-head">
+<h2 id="modalTitle">Editar</h2>
+<button class="ghost" id="closeModal">Fechar</button>
+</div>
+<div id="modalBody"></div>
+</div>
+</div>
+
+<script>
+// Configuração do Supabase
+// Coloca a tua chave publishable na linha seguinte.
+// Nunca coloques aqui a chave service_role.
+const SUPABASE_URL='https://glrwobcasypdssbfxgze.supabase.co';
+const SUPABASE_KEY='sb_publishable_Kw1zmfH-A8wf2wrGT-4W9Q_yoIxFgN4';
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let user=null,profile=null,role='';
+let clients=[],visits=[],orders=[],wines=[];
+let page='dashboard',editing=null;
+
+const $=id=>document.getElementById(id);
+
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+
+const money=x=>new Intl.NumberFormat('pt-PT',{
+style:'currency',currency:'EUR'
+}).format(Number(x)||0);
+
+const dt=x=>x?new Date(x+'T00:00:00').toLocaleDateString('pt-PT'):'—';
+
+const cname=id=>clients.find(c=>c.id===id)?.nome||'Cliente';
+
+let distributors=[];function err(e){
+alert(e?.message||String(e));
+}
+
+async function profileLoad(){
+let r=await db.from('perfis')
+.select('id,nome,funcao')
+.eq('id',user.id)
+.maybeSingle();
+
+if(r.error)throw r.error;
+
+if(!r.data){
+throw Error('Não existe perfil associado a este utilizador na tabela perfis.');
+}
+
+profile=r.data;
+role=String(profile.funcao||'').toLowerCase();
+
+if(!['admin','comercial'].includes(role)){
+throw Error('A função do utilizador deve ser admin ou comercial.');
+}
+}
+
+async function load(){
+let q=db.from('contactos').select('*').order('nome');
+let v=db.from('visitas').select('*').order('data',{ascending:false});
+
+if(role==='comercial'){
+q=q.eq('atribuido_a',user.id);
+}
+
+let [a,b]=await Promise.all([q,v]);
+
+if(a.error)throw a.error;
+if(b.error)throw b.error;
+
+clients=a.data||[];
+visits=b.data||[];
+
+if(role==='admin'){
+  let [o,w]=await Promise.all([
+    db.from('encomendas').select('*').order('data',{ascending:false}),
+    db.from('vinhos').select('id,nome,ano,preco,notas,created_at').order('nome')
+  ]);
+
+  if(o.error)throw o.error;
+  if(w.error)throw w.error;
+
+  orders=o.data||[];
+  wines=w.data||[];
+}
+}
+
+function setupNav(){
+document.querySelectorAll('.admin-only').forEach(x=>{
+x.classList.toggle('hidden',role!=='admin');
+});
+
+if(role==='comercial')page='clientes';
+
+document.querySelectorAll('#nav button').forEach(b=>{
+b.onclick=()=>{
+page=b.dataset.page;
+if(page==='distribuidores'&&role==='admin')loadDistributorData();
+else render();
+};
+});
+}
+
+function metrics(label,value,detail=''){
+return `<div class="card">
+<div class="metric-label">${label}</div>
+<div class="metric">${value}</div>
+<div class="muted" style="font-size:12px">${detail}</div>
+</div>`;
+}
+function ordersTable(rows){
+  return `<div class="table-wrap">
+  <table>
+  <thead><tr>
+  <th>Data</th>
+  <th>Cliente</th>
+  <th>Produtos</th>
+  <th>Valor</th>
+  <th>Cidade</th>
+  <th>Ações</th>
+  </tr></thead>
+  <tbody>
+  ${rows.map(o=>`<tr>
+  <td>${dt(o.data)}</td>
+  <td>${esc(o.nome||cname(o.contacto))}</td>
+  <td>${esc(o.produtos)}</td>
+  <td>${money(o.valor)}</td>
+  <td>${esc(o.estado||'—')}</td>
+  <td>
+  <button type="button" onclick="openOrder('${o.id}')">Editar</button>
+  <button type="button" onclick="deleteOrder('${o.id}')">Apagar</button>
+  </td>
+  </tr>`).join('')||'<tr><td colspan="6" class="empty">Sem encomendas registadas.</td></tr>'}
+  </tbody></table></div>`;
+}
+function dashboard(){
+let total=orders.reduce((s,o)=>s+Number(o.valor||0),0);
+let yr=new Date().getFullYear();
+
+let annual=orders.filter(o=>(o.data||'').startsWith(String(yr)))
+.reduce((s,o)=>s+Number(o.valor||0),0);
+
+let mo=new Date().toISOString().slice(0,7);
+
+let monthly=orders.filter(o=>(o.data||'').startsWith(mo))
+.reduce((s,o)=>s+Number(o.valor||0),0);
+
+let up=visits.filter(v=>v.data>=new Date().toISOString().slice(0,10)).length;
+
+return `<h1>Dashboard comercial</h1>
+<p class="subtitle">Visão global da atividade comercial da Quinta de Monforte</p>
+<div class="cards">
+${metrics('Clientes registados',clients.length)}
+${metrics('Encomendas',orders.length)}
+${metrics('Faturação total',money(total))}
+${metrics('Faturação '+yr,money(annual))}
+${metrics('Faturação este mês',money(monthly))}
+${metrics('Visitas futuras',up)}
+</div>
+<div class="panel">
+<h2>Objetivo anual de referência — 250.000 €</h2>
+<div class="metric">${Math.min(100,annual/250000*100).toFixed(1)}%</div>
+<div class="bar"><i style="width:${Math.min(100,annual/250000*100)}%"></i></div>
+<p class="muted">${money(annual)} realizados de 250.000 €. Objetivo de referência.</p>
+</div>
+<div class="panel">
+<h2>Últimas encomendas</h2>
+${ordersTable(orders.slice(0,6))}
+</div>`;
+}
+
+const cf=[
+['nome','Nome do cliente *'],
+['empresa','Empresa'],
+['nif','NIF'],
+['estado','Cidade'],
+['tipo','Canal / Tipo'],
+['local','Localidade / Concelho'],
+['telefone','Telefone'],
+['email','Email'],
+['refs','Referências de interesse'],
+['potencial','Potencial'],
+['potnotas','Notas de potencial','textarea'],
+['resp','Responsável'],
+['notas','Observações','textarea']
+];
+
+function clientsPage(){
+let s=window.cs||'';
+
+let list=clients.filter(c=>[
+c.nome,c.empresa,c.local,c.telefone,c.email
+].join(' ').toLowerCase().includes(s.toLowerCase()));
+
+return `<h1>Clientes</h1>
+<p class="subtitle">Base de dados de clientes e acompanhamento comercial</p>
+<div class="toolbar">
+<input id="searchClient" placeholder="Pesquisar cliente, localidade..." value="${esc(s)}">
+${role==='admin'?'<button id="addClient">+ Novo cliente</button>':''}
+</div>
+<div class="panel"><div class="table-wrap">
+<table>
+<thead><tr><th>Cliente / Empresa</th><th>Localidade</th><th>Telefone</th><th>Canal</th><th>Cidade</th><th>Ações</th>
+</tr></thead>
+<tbody>
+${list.map(c=>`<tr>
+<td><b>${esc(c.nome)}</b><br><span class="muted">${esc(c.empresa||'')}</span></td>
+<td>${esc(c.local||'—')}</td>
+<td>${esc(c.telefone||'—')}</td>
+<td>${esc(c.tipo||'—')}</td>
+<td>${esc(c.estado||'—')}</td>
+<td><div class="actions">
+<button class="ghost" data-view="${c.id}">Ficha</button>
+${role==='admin'?`<button class="secondary" data-edit="${c.id}">Editar</button>`:''}
+</div></td>
+</tr>`).join('')||'<tr><td colspan="6" class="empty">Sem clientes encontrados.</td></tr>'}
+</tbody></table></div></div>`;
+}
+
+function close(){
+$('modal').classList.add('hidden');
+}
+
+function openClient(id){
+editing=id?clients.find(c=>c.id===id):{};
+
+$('modalTitle').textContent=id?'Editar ficha de cliente':'Novo cliente';
+
+$('modalBody').innerHTML=`<form id="clientForm">
+<div class="form-grid">
+${cf.map(([k,l,t])=>{
+let val=editing[k]??'';
+return t==='textarea'
+?`<div class="field span3"><label>${l}</label><textarea name="${k}">${esc(val)}</textarea></div>`
+:`<div class="field"><label>${l}</label><input name="${k}" value="${esc(val)}"></div>`;
+}).join('')}
+</div>
+<button>Guardar cliente</button>
+</form>`;
+
+$('modal').classList.remove('hidden');
+
+$('clientForm').onsubmit=async e=>{
+e.preventDefault();
+
+let d=Object.fromEntries(new FormData(e.target).entries());
+
+if(!d.nome.trim())return alert('Indica o nome do cliente.');
+
+d.updated_at=new Date().toISOString();
+
+if(role==='admin'&&!id)d.owner_id=user.id;
+
+let r=id
+?await db.from('contactos').update(d).eq('id',id)
+:await db.from('contactos').insert(d);
+
+if(r.error)return err(r.error);
+
+close();
+await refresh();
+};
+}
+
+function viewClient(id){
+let c=clients.find(x=>x.id===id);
+
+$('modalTitle').textContent='Ficha de cliente';
+
+$('modalBody').innerHTML=`<div class="form-grid">
+${cf.filter(([k])=>c[k]).map(([k,l])=>
+`<div class="field"><label>${esc(l)}</label>${esc(c[k])}</div>`
+).join('')}
+</div>`;
+
+$('modal').classList.remove('hidden');
+}
+
+
+function visitsPage(){
+return `<h1>Visitas</h1>
+<p class="subtitle">Agenda e histórico de visitas comerciais</p>
+<div class="toolbar">
+<button id="addVisit">+ Registar visita</button>
+</div>
+<div class="panel">
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Data visita</th>
+<th>Cliente / Empresa</th>
+<th>Localidade</th>
+<th>Telefone</th>
+<th>Canal</th>
+<th>Cidade</th>
+<th>Ações</th>
+</tr>
+</thead>
+<tbody>
+${visits.map(v=>{
+const c=clients.find(x=>String(x.id)===String(v.contacto));
+return `<tr>
+<td>${dt(v.data)}</td>
+<td><b>${esc(c?.nome||v.nome||'—')}</b><br>
+<span class="muted">${esc(c?.empresa||'')}</span></td>
+<td>${esc(c?.local||'—')}</td>
+<td>${esc(c?.telefone||'—')}</td>
+<td>${esc(c?.tipo||'—')}</td>
+<td>${esc(c?.estado||'—')}</td>
+<td>
+<div class="actions">
+<button type="button" onclick="openVisit('${v.id}')">Editar</button>
+<button type="button" onclick="deleteVisit('${v.id}')">Apagar</button>
+</div>
+</td>
+</tr>`;
+}).join('')||'<tr><td colspan="7" class="empty">Ainda não existem visitas.</td></tr>'}
+</tbody>
+</table>
+</div>
+</div>`;
+}
+function openVisit(id=null){
+  const current = visits.find(v=>v.id===id) || null;
+
+  $('modalTitle').textContent = current ? 'Editar visita' : 'Registar visita';
+
+  $('modalBody').innerHTML = `<form id="visitForm">
+  <div class="form-grid">
+  <div class="field span2"><label>Cliente *</label>
+  <select name="contacto" required>
+  <option value="">Selecionar cliente</option>
+  ${clients.map(c=>`<option value="${c.id}" ${current?.contacto===c.id?'selected':''}>${esc(c.nome)} — ${esc(c.local||'')}</option>`).join('')}
+  </select></div>
+  <div class="field"><label>Data *</label>
+  <input name="data" type="date" required value="${current?.data||new Date().toISOString().slice(0,10)}"></div>
+  <div class="field"><label>Hora</label>
+  <input name="hora" type="time" value="${current?.hora||''}"></div>
+  <div class="field"><label>Tipo</label>
+  <select name="tipo">
+  ${['Comercial','Prospecção','Acompanhamento','Prova','Negociação'].map(x=>`<option ${current?.tipo===x?'selected':''}>${x}</option>`).join('')}
+  </select></div>
+  <div class="field"><label>Estado</label>
+  <select name="estado">
+  ${['Realizada','Agendada','Cancelada'].map(x=>`<option ${current?.estado===x?'selected':''}>${x}</option>`).join('')}
+  </select></div>
+  <div class="field"><label>Próximo contacto</label>
+  <input name="seguinte" type="date" value="${current?.seguinte||''}"></div>
+  <div class="field"><label>Resultado</label>
+  <input name="resultado" value="${esc(current?.resultado||'')}"></div>
+  <div class="field span3"><label>Observações</label>
+  <textarea name="notas">${esc(current?.notas||'')}</textarea></div>
+  </div>
+  <button type="submit">${current?'Guardar alterações':'Guardar visita'}</button>
+  </form>`;
+
+  $('modal').classList.remove('hidden');
+
+  $('visitForm').onsubmit = async e=>{
+    e.preventDefault();
+
+    let d=Object.fromEntries(new FormData(e.target).entries());
+    let c=clients.find(x=>x.id===d.contacto);
+
+    let obj={
+      owner_id:user.id,
+      contacto:d.contacto,
+      nome:c?.nome||'',
+      data:d.data,
+      hora:d.hora||null,
+      tipo:d.tipo,
+      estado:d.estado,
+      seguinte:d.seguinte||null,
+      resultado:d.resultado,
+      resp:profile.nome||user.email,
+      notas:d.notas
+    };
+
+    let r=current
+      ? await db.from('visitas').update(obj).eq('id',current.id)
+      : await db.from('visitas').insert(obj);
+
+    if(r.error)return err(r.error);
+
+    close();
+    await refresh();
+  };
+}
+
+async function deleteVisit(id){
+  const v=visits.find(x=>x.id===id);
+  if(!v)return;
+
+  if(!confirm('Tens a certeza de que queres apagar esta visita?'))return;
+
+  const r=await db.from('visitas').delete().eq('id',id);
+
+  if(r.error)return err(r.error);
+
+  await refresh();
+}
+
+function salesPage(){
+return `<h1>Encomendas / Vendas</h1>
+<p class="subtitle">Registo comercial de encomendas — apenas administrador</p>
+<div class="toolbar"><button id="addOrder">+ Nova encomenda</button></div>
+<div class="panel">${ordersTable(orders)}</div>`;
+}
+
+function openOrder(id=null){
+  const current = orders.find(o=>o.id===id) || null;
+
+  $('modalTitle').textContent = current ? 'Editar encomenda' : 'Nova encomenda';
+
+  $('modalBody').innerHTML = `<form id="orderForm">
+  <div class="form-grid">
+  <div class="field span2">
+  <label>Cliente *</label>
+  <select name="contacto" required>
+  <option value="">Selecionar cliente</option>
+  ${clients.map(c=>`<option value="${c.id}" ${current?.contacto===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}
+  </select></div>
+
+  <div class="field">
+  <label>Data *</label>
+  <input name="data" type="date" required value="${esc(current?.data||new Date().toISOString().slice(0,10))}">
+  </div>
+
+  <div class="field">
+  <label>Valor (€) *</label>
+  <input name="valor" type="number" step=".01" min="0" required value="${current?.valor??''}">
+  </div>
+
+  <div class="field">
+  <label>Estado</label>
+  <select name="estado">
+  ${['Registada','Confirmada','Expedida','Anulada'].map(x=>`<option ${current?.estado===x?'selected':''}>${x}</option>`).join('')}
+  </select></div>
+
+  <div class="field">
+  <label>Pagamento</label>
+  <select name="pago">
+  ${['Por pagar','Pago','Parcial'].map(x=>`<option ${current?.pago===x?'selected':''}>${x}</option>`).join('')}
+  </select></div>
+
+  <div class="field span3">
+  <label>Produtos / referências</label>
+  <textarea name="produtos">${esc(current?.produtos||'')}</textarea>
+  </div>
+
+  <div class="field span3">
+  <label>Notas</label>
+  <textarea name="notas">${esc(current?.notas||'')}</textarea>
+  </div>
+  </div>
+  <button type="submit">Guardar encomenda</button>
+  </form>`;
+
+  $('modal').classList.remove('hidden');
+
+  $('orderForm').onsubmit=async e=>{
+    e.preventDefault();
+
+    let d=Object.fromEntries(new FormData(e.target).entries());
+    let c=clients.find(x=>x.id===d.contacto);
+
+    Object.assign(d,{
+      owner_id:user.id,
+      nome:c?.nome||'',
+      valor:Number(d.valor)
+    });
+
+    let r=current
+      ? await db.from('encomendas').update(d).eq('id',current.id)
+      : await db.from('encomendas').insert(d);
+
+    if(r.error)return err(r.error);
+
+    close();
+    await refresh();
+  };
+}
+
+async function deleteOrder(id){
+  const o=orders.find(x=>x.id===id);
+  if(!o)return;
+
+  if(!confirm('Tens a certeza de que queres apagar esta encomenda?'))return;
+
+  const r=await db.from('encomendas').delete().eq('id',id);
+
+  if(r.error)return err(r.error);
+
+  await refresh();
+}
+
+function productsPage(){
+return `<h1>Produtos</h1>
+<p class="subtitle">Catálogo de referências comerciais, sem gestão de stock</p>
+<div class="toolbar"><button id="addWine">+ Novo produto</button></div>
+<div class="panel"><div class="table-wrap">
+<table>
+<thead><tr><th>Produto</th><th>Ano</th><th>Preço</th><th>Notas</th><th></th></tr></thead>
+<tbody>
+${wines.map(w=>`<tr>
+<td>${esc(w.nome)}</td><td>${esc(w.ano||'—')}</td>
+<td>${money(w.preco)}</td><td>${esc(w.notas||'')}</td>
+<td><button class="secondary" data-wine="${w.id}">Editar</button></td>
+</tr>`).join('')||'<tr><td colspan="5" class="empty">Sem produtos registados.</td></tr>'}
+</tbody></table></div></div>`;
+}
+
+
+let distributorSales=[],distLoading=false,distError='',distPeriod='ano';
+const distNames=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+function distMonths(){
+  if(distPeriod==='ano')return Array.from({length:12},(_,i)=>i+1);
+  if(distPeriod==='acumulado'){
+    const last=Math.max(0,...distributorSales.filter(r=>Number(r.ano)===2027).map(r=>Number(r.mes)));
+    return Array.from({length:last},(_,i)=>i+1);
+  }
+  return [Number(distPeriod)];
+}
+
+function distSum(id,year,months){
+  const rows=distributorSales.filter(r=>(id===null||r.distribuidor_id===id)&&Number(r.ano)===year&&months.includes(Number(r.mes)));
+  if(!rows.length)return null;
+  return Math.round(rows.reduce((total,row)=>total+Number(row.valor),0)*100)/100;
+}
+
+function distMoney(v){return v===null?'—':money(v)}
+
+function distComparison(a,b){
+  if(a===null||b===null)return {delta:null,pct:null};
+  return {delta:Math.round((b-a)*100)/100,pct:a>0?(b-a)/a*100:null};
+}
+
+function distDelta(v){
+  if(v===null)return '—';
+  return `<span class="${v>0?'dist-up':v<0?'dist-down':''}">${v>0?'+':''}${money(v)}</span>`;
+}
+
+function distPct(v){
+  if(v===null)return '—';
+  return `<span class="${v>0?'dist-up':v<0?'dist-down':''}">${v>0?'+':''}${new Intl.NumberFormat('pt-PT',{minimumFractionDigits:1,maximumFractionDigits:1}).format(v)}%</span>`;
+}
+
+async function distFetch(makeQuery){
+  const rows=[];
+  for(let offset=0;;offset+=500){
+    const r=await makeQuery().range(offset,offset+499);
+    if(r.error)throw r.error;
+    const batch=r.data||[];
+    rows.push(...batch);
+    if(batch.length<500)return rows;
+  }
+}
+
+async function loadDistributorData(){
+  if(role!=='admin')return;
+  if(distLoading){if(page==='distribuidores')render();return;}
+  distLoading=true;distError='';
+  if(page==='distribuidores')render();
+  try{
+    const [d,s]=await Promise.all([
+      distFetch(()=>db.from('distribuidores').select('id,nome,empresa,nif,cidade,telefone,email,ativo').order('nome').order('id')),
+      distFetch(()=>db.from('vendas_distribuidores').select('distribuidor_id,ano,mes,valor').in('ano',[2026,2027]).order('distribuidor_id').order('ano').order('mes'))
+    ]);
+    distributors=d;distributorSales=s;
+  }catch(e){distError=e.message||String(e);}
+  finally{
+    distLoading=false;
+    if(page==='distribuidores')render();
+  }
+}
+
+function distributorsPage(){
+  if(distLoading)return `<div class="dist-page"><h1>Distribuidores</h1><p class="subtitle">A carregar distribuidores e vendas...</p></div>`;
+  if(distError)return `<div class="dist-page"><h1>Distribuidores</h1><div class="panel"><h2>Não foi possível carregar os dados</h2><p class="error">${esc(distError)}</p><p class="muted">Confirme a configuração das tabelas no Supabase e tente novamente.</p><button id="distRefresh">Voltar a tentar</button></div></div>`;
+  const months=distMonths(),a=distSum(null,2026,months),b=distSum(null,2027,months),cmp=distComparison(a,b);
+  const rows=[...distributors].map(d=>{
+    const v26=distSum(d.id,2026,months),v27=distSum(d.id,2027,months),c=distComparison(v26,v27);
+    return {d,v26,v27,...c};
+  }).sort((x,y)=>(y.v27??-1)-(x.v27??-1)||(y.v26??-1)-(x.v26??-1)||x.d.nome.localeCompare(y.d.nome,'pt'));
+  const annual=distPeriod==='ano'?'Ano completo':distPeriod==='acumulado'?(months.length?`Até ${distNames[months.length-1]}`:'Sem vendas registadas de 2027'):distNames[Number(distPeriod)-1];
+  return `<div class="dist-page">
+  <h1>Distribuidores</h1>
+  <p class="subtitle">Análise da rede de distribuição · Vendas 2026 vs. 2027 · Valores sem IVA</p>
+  <div class="toolbar">
+    <button id="addDistributor">+ Novo distribuidor</button>
+    <button class="ghost" id="distRefresh">Atualizar</button>
+    <label for="distPeriod" class="muted">Período de comparação</label>
+    <select id="distPeriod">
+      <option value="ano" ${distPeriod==='ano'?'selected':''}>Ano completo</option>
+      <option value="acumulado" ${distPeriod==='acumulado'?'selected':''}>Acumulado até ao último mês registado em 2027</option>
+      ${distNames.map((name,i)=>`<option value="${i+1}" ${distPeriod===String(i+1)?'selected':''}>${name}</option>`).join('')}
+    </select>
+  </div>
+  <div class="cards">
+    ${metrics('Distribuidores ativos',distributors.filter(d=>d.ativo!==false).length)}
+    ${metrics('Vendas 2026',distMoney(a),annual)}
+    ${metrics('Vendas 2027',distMoney(b),annual)}
+    ${metrics('Diferença em euros',distDelta(cmp.delta),'2027 − 2026')}
+    ${metrics('Variação %',distPct(cmp.pct),'Face a 2026')}
+  </div>
+  <div class="panel">
+    <h2>Vendas por distribuidor</h2>
+    <p class="muted">Os totais incluem apenas os meses registados. Quando não há dados, é apresentado «—»; a variação percentual exige uma base de 2026 superior a zero.</p>
+    <div class="table-wrap">
+      <table class="dist-table">
+        <thead><tr><th>Distribuidor / Empresa</th><th>Cidade</th><th>Vendas 2026</th><th>Vendas 2027</th><th>Diferença €</th><th>Variação %</th><th>Estado</th><th>Ações</th></tr></thead>
+        <tbody>${rows.map(({d,v26,v27,delta,pct})=>`<tr>
+           <td><b>${esc(d.nome)}</b>${d.empresa?`<div class="muted">${esc(d.empresa)}</div>`:''}</td>
+           <td>${esc(d.cidade||'—')}</td><td>${distMoney(v26)}</td><td>${distMoney(v27)}</td>
+           <td>${distDelta(delta)}</td><td>${distPct(pct)}</td><td>${d.ativo!==false?'Ativo':'Inativo'}</td>
+           <td class="dist-actions"><button class="secondary" data-distributor="${esc(d.id)}">Editar</button> <button data-dist-sales="${esc(d.id)}">Vendas</button></td>
+        </tr>`).join('')||'<tr><td colspan="8" class="empty">Adicione o primeiro distribuidor para começar.</td></tr>'}</tbody>
+        <tfoot><tr><th colspan="2">Total da rede</th><th>${distMoney(a)}</th><th>${distMoney(b)}</th><th>${distDelta(cmp.delta)}</th><th>${distPct(cmp.pct)}</th><th colspan="2"></th></tr></tfoot>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Comparação mensal da rede</h2>
+    <div class="table-wrap"><table class="dist-month-table"><thead><tr><th>Mês</th><th>2026</th><th>2027</th><th>Diferença €</th><th>Variação %</th></tr></thead><tbody>
+    ${distNames.map((n,i)=>{const a=distSum(null,2026,[i+1]),b=distSum(null,2027,[i+1]),c=distComparison(a,b);return `<tr><td>${n}</td><td>${distMoney(a)}</td><td>${distMoney(b)}</td><td>${distDelta(c.delta)}</td><td>${distPct(c.pct)}</td></tr>`}).join('')}
+    </tbody></table></div>
+  </div>
+  </div>`;
+}
+
+function openDistributor(id){
+  if(role!=='admin')return;
+  const d=id?distributors.find(x=>x.id===id):{};
+  if(!d)return;
+  $('modalTitle').textContent=id?'Editar distribuidor':'Novo distribuidor';
+  $('modalBody').innerHTML=`<form id="distributorForm">
+    <div class="form-grid">
+    ${[['nome','Nome do distribuidor *'],['empresa','Empresa'],['nif','NIF'],['cidade','Cidade'],['telefone','Telefone'],['email','Email']].map(([key,label])=>`<div class="field"><label for="dist-field-${key}">${label}</label><input id="dist-field-${key}" name="${key}" ${key==='nome'?'required':''} ${key==='email'?'type="email"':''} value="${esc(d[key]??'')}"></div>`).join('')}
+    <div class="field"><label for="dist-active">Estado</label><select name="ativo" id="dist-active"><option value="true" ${d.ativo!==false?'selected':''}>Ativo</option><option value="false" ${d.ativo===false?'selected':''}>Inativo</option></select></div>
+    </div>
+    <p class="error" id="distFormError" role="alert"></p>
+    <button type="submit">Guardar distribuidor</button></form>`;
+  $('modal').classList.remove('hidden');
+  $('distributorForm').onsubmit=async e=>{
+    e.preventDefault();
+    const form=e.target,save=form.querySelector('button[type="submit"]');
+    const data=Object.fromEntries(new FormData(form).entries());
+    Object.keys(data).forEach(k=>{if(k!=='ativo')data[k]=String(data[k]).trim()||null;});
+    if(!data.nome){$('distFormError').textContent='O nome é obrigatório.';return;}
+    data.ativo=data.ativo==='true';
+    save.disabled=true;$('distFormError').textContent='';
+    try{
+      const result=id?await db.from('distribuidores').update(data).eq('id',id).select('id').single():await db.from('distribuidores').insert({...data,owner_id:user.id}).select('id').single();
+      if(result.error)throw result.error;
+      close();await loadDistributorData();
+    }catch(error){const el=$('distFormError');if(el)el.textContent=error.message||String(error);}
+    finally{save.disabled=false;}
+  };
+}
+
+function openDistributorSales(id){
+  if(role!=='admin')return;
+  const d=distributors.find(x=>x.id===id);
+  if(!d)return;
+  const vals=new Map(distributorSales.filter(r=>r.distribuidor_id===id).map(r=>[`${r.ano}-${r.mes}`,Number(r.valor)]));
+  $('modalTitle').textContent='Vendas — '+d.nome;
+  $('modalBody').innerHTML=`<form id="distSalesForm">
+    <p class="muted">Introduza a faturação mensal sem IVA. Vazio = sem registo; 0 = faturação zero. Os valores podem ser corrigidos posteriormente.</p>
+    <div class="table-wrap"><table class="dist-input-table"><thead><tr><th>Mês</th><th>Vendas 2026 (€)</th><th>Vendas 2027 (€)</th></tr></thead><tbody>
+    ${distNames.map((n,i)=>`<tr><td>${n}</td>${[2026,2027].map(y=>{const key=`${y}-${i+1}`;return `<td><input aria-label="${n} ${y}, euros sem IVA" type="number" step="0.01" min="0" max="999999999999.99" inputmode="decimal" name="${key}" value="${vals.has(key)?vals.get(key).toFixed(2):''}" placeholder="—"></td>`}).join('')}</tr>`).join('')}
+    </tbody></table></div>
+    <p class="error" id="distSalesError" role="alert"></p>
+    <button type="submit">Guardar vendas</button>
+    </form>`;
+  $('modal').classList.remove('hidden');
+  $('distSalesForm').onsubmit=async e=>{
+    e.preventDefault();
+    const form=e.target,save=form.querySelector('button[type="submit"]'),data=new FormData(form),records=[];
+    $('distSalesError').textContent='';
+    for(const [key,raw] of data.entries()){
+      if(raw===''){
+        if(vals.has(key)){$('distSalesError').textContent='Para corrigir um valor já registado para zero, escreva 0,00. Não deixe o campo vazio.';return;}
+        continue;
+      }
+      const [ano,mes]=key.split('-').map(Number),valor=Number(raw);
+      if(!Number.isFinite(valor)||valor<0||valor>999999999999.99){$('distSalesError').textContent='Verifique os valores registados.';return;}
+      if(!vals.has(key)||vals.get(key)!==valor)records.push({distribuidor_id:id,ano,mes,valor});
+    }
+    if(!records.length){close();return;}
+    save.disabled=true;
+    try{
+      const r=await db.from('vendas_distribuidores').upsert(records,{onConflict:'distribuidor_id,ano,mes'});
+      if(r.error)throw r.error;
+      close();await loadDistributorData();
+    }catch(error){const el=$('distSalesError');if(el)el.textContent=error.message||String(error);}
+    finally{save.disabled=false;}
+  };
+}
+
+function bindDistributorPage(){
+  $('addDistributor')?.addEventListener('click',()=>openDistributor());
+  $('distRefresh')?.addEventListener('click',()=>loadDistributorData());
+  $('distPeriod')?.addEventListener('change',e=>{distPeriod=e.target.value;render();});
+  document.querySelectorAll('[data-distributor]').forEach(b=>b.onclick=()=>openDistributor(b.dataset.distributor));
+  document.querySelectorAll('[data-dist-sales]').forEach(b=>b.onclick=()=>openDistributorSales(b.dataset.distSales));
+}
+
+function openWine(id){
+let w=id?wines.find(x=>x.id===id):{};
+
+$('modalTitle').textContent=id?'Editar produto':'Novo produto';
+
+$('modalBody').innerHTML=`<form id="wineForm">
+<div class="form-grid">
+<div class="field"><label>Nome *</label><input name="nome" required value="${esc(w.nome||'')}"></div>
+<div class="field"><label>Ano</label><input name="ano" type="number" value="${esc(w.ano||'')}"></div>
+<div class="field"><label>Preço (€)</label><input name="preco" type="number" step=".01" value="${esc(w.preco||'')}"></div>
+<div class="field span3"><label>Notas</label><textarea name="notas">${esc(w.notas||'')}</textarea></div>
+</div>
+<button>Guardar produto</button>
+</form>`;
+
+$('modal').classList.remove('hidden');
+
+$('wineForm').onsubmit=async e=>{
+e.preventDefault();
+
+let d=Object.fromEntries(new FormData(e.target).entries());
+
+d.ano=d.ano?Number(d.ano):null;
+d.preco=d.preco?Number(d.preco):null;
+
+if(!id)d.owner_id=user.id;
+
+let r=id
+?await db.from('vinhos').update(d).eq('id',id)
+:await db.from('vinhos').insert(d);
+
+if(r.error)return err(r.error);
+
+close();
+await refresh();
+};
+}
+
+function reports(){
+let cities={};
+
+clients.forEach(c=>{
+let k=c.local||'Sem localidade';
+cities[k]=(cities[k]||0)+1;
+});
+
+let months={};
+
+orders.forEach(o=>{
+let k=(o.data||'').slice(0,7)||'Sem data';
+months[k]=(months[k]||0)+Number(o.valor||0);
+});
+
+return `<h1>Relatórios</h1>
+<p class="subtitle">Análise dos dados comerciais registados</p>
+<div class="cards">
+${metrics('Clientes',clients.length)}
+${metrics('Visitas',visits.length)}
+${metrics('Encomendas',orders.length)}
+${metrics('Faturação',money(orders.reduce((s,o)=>s+Number(o.valor||0),0)))}
+</div>
+<div class="panel">
+<h2>Clientes por localidade</h2>
+${Object.entries(cities).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+`<p>${esc(k)} <b style="float:right">${v}</b></p>
+<div class="bar"><i style="width:${Math.max(3,v/Math.max(1,clients.length)*100)}%"></i></div>`
+).join('')||'Sem dados de localização.'}
+</div>
+<div class="panel">
+<h2>Faturação por mês</h2>
+${Object.entries(months).sort().map(([k,v])=>
+`<p>${esc(k)} <b style="float:right">${money(v)}</b></p>`
+).join('')||'Sem encomendas.'}
+<div class="toolbar">
+<button class="secondary" id="csvClients">Exportar clientes CSV</button>
+<button class="secondary" id="csvOrders">Exportar encomendas CSV</button>
+<button class="secondary" id="csvVisits">Exportar visitas CSV</button>
+</div>
+</div>`;
+}
+
+function csv(rows,name){
+if(!rows.length)return alert('Não existem dados.');
+
+let keys=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+
+let s=[
+keys.join(';'),
+...rows.map(r=>keys.map(k=>
+'"'+String(r[k]??'').replace(/"/g,'""')+'"'
+).join(';'))
+].join('\n');
+
+let a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob(['\ufeff'+s],{type:'text/csv;charset=utf-8'}));
+a.download=name;
+a.click();
+URL.revokeObjectURL(a.href);
+}
+
+async function refresh(){
+await load();
+render();
+}
+
+function render(){
+document.querySelectorAll('#nav button').forEach(b=>
+b.classList.toggle('active',b.dataset.page===page)
+);
+
+let html=
+page==='dashboard'&&role==='admin'?dashboard():
+page==='clientes'?clientsPage():
+page==='visitas'?visitsPage():
+page==='vendas'&&role==='admin'?salesPage():
+page==='distribuidores'&&role==='admin'?distributorsPage():
+page==='produtos'&&role==='admin'?productsPage():
+page==='relatorios'&&role==='admin'?reports():'';
+
+if(!html){
+page=role==='admin'?'dashboard':'clientes';
+return render();
+}
+
+$('content').innerHTML=html;
+if(page==='distribuidores'&&role==='admin')bindDistributorPage();
+
+$('addClient')?.addEventListener('click',()=>openClient());
+
+$('searchClient')?.addEventListener('input',e=>{
+window.cs=e.target.value;
+let p=e.target.selectionStart;
+render();
+$('searchClient').focus();
+$('searchClient').setSelectionRange(p,p);
+});
+
+document.querySelectorAll('[data-edit]').forEach(b=>
+b.onclick=()=>openClient(b.dataset.edit)
+);
+
+document.querySelectorAll('[data-view]').forEach(b=>
+b.onclick=()=>viewClient(b.dataset.view)
+);
+
+$('addVisit')?.addEventListener('click',openVisit);
+$('addOrder')?.addEventListener('click',openOrder);
+$('addWine')?.addEventListener('click',()=>openWine());
+
+document.querySelectorAll('[data-wine]').forEach(b=>
+b.onclick=()=>openWine(b.dataset.wine)
+);
+
+$('csvClients')?.addEventListener('click',()=>csv(clients,'clientes.csv'));
+$('csvOrders')?.addEventListener('click',()=>csv(orders,'encomendas.csv'));
+$('csvVisits')?.addEventListener('click',()=>csv(visits,'visitas.csv'));
+}
+
+$('closeModal').onclick=close;
+
+$('loginForm').onsubmit=async e=>{
+e.preventDefault();
+
+$('loginError').textContent='A iniciar sessão...';
+
+let r=await db.auth.signInWithPassword({
+email:$('email').value,
+password:$('password').value
+});
+
+if(r.error){
+$('loginError').textContent=r.error.message;
+return;
+}
+
+await start();
+};
+
+async function start(){
+let s=await db.auth.getSession();
+
+if(!s.data.session){
+$('login').classList.remove('hidden');
+$('app').classList.add('hidden');
+return;
+}
+
+user=s.data.session.user;
+
+try{
+await profileLoad();
+await load();
+
+$('login').classList.add('hidden');
+$('app').classList.remove('hidden');
+
+$('userEmail').textContent=profile.nome||user.email;
+$('rolePill').textContent=role==='admin'?'ADMINISTRADOR':'COMERCIAL';
+
+setupNav();
+render();
+
+}catch(e){
+$('loginError').textContent=e.message;
+$('login').classList.remove('hidden');
+$('app').classList.add('hidden');
+console.error(e);
+}
+}
+
+$('logoutBtn').onclick=async()=>{
+ db.auth.signOut();
+location.reload();
+};
+
+db.auth.onAuthStateChange((_e,s)=>{
+if(!s){
+$('app').classList.add('hidden');
+$('login').classList.remove('hidden');
+}
+});
+
+if(SUPABASE_KEY==='COLOCA_AQUI_A_TUA_CHAVE_PUBLISHABLE'){
+$('loginError').textContent='Falta inserir a chave publishable do Supabase no ficheiro.';
+}else{
+start();
+}
+</script>
+</body>
+</html>
