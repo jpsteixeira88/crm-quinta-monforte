@@ -355,6 +355,33 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
   .email-toolbar .field input,.email-toolbar .field select{min-width:0;width:100%}
 }
 @media(max-width:360px){#homeBtn .home-short{display:none}header .app-brand .brand-caption{font-size:9px}.qdm-header-logo{width:72px;height:49px}.home-grid{gap:8px}}
+
+/* Rappel comercial */
+.rappel-toolbar{align-items:flex-end}
+.rappel-toolbar .field{margin:0;min-width:145px;flex:1}
+.rappel-toolbar .field select{min-width:0;width:100%}
+.rappel-cards .card{margin:0}
+.rappel-cards .metric{font-size:clamp(18px,2.1vw,27px);font-variant-numeric:tabular-nums}
+.rappel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.rappel-heading h2{margin:0}
+.rappel-table{min-width:930px;font-variant-numeric:tabular-nums}
+.rappel-table td,.rappel-table th{vertical-align:middle;white-space:nowrap}
+.rappel-table th[scope="row"]{color:var(--t);white-space:normal;min-width:155px}
+.rappel-table th small{display:block;color:var(--m);font-weight:400;margin-top:4px}
+.rappel-bar{height:5px;margin-top:7px;min-width:76px}
+.rappel-amount{color:var(--gold);font-weight:bold}
+.rappel-table button{white-space:nowrap;font-size:12px;padding:8px 10px}
+.rappel-note,.rappel-warning{font-size:12px;line-height:1.55}
+.rappel-warning{color:#f3d9a1;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:12px}
+.rappel-edit-table{min-width:560px;margin:12px 0}
+.rappel-tier-table{min-width:420px}
+.rappel-edit-table td,.rappel-edit-table th,.rappel-tier-table td,.rappel-tier-table th{vertical-align:middle}
+.rappel-edit-table input,.rappel-tier-table input{font:inherit;background:var(--bg);color:var(--t);border:1px solid #526454;border-radius:7px;padding:8px;width:135px}
+.rappel-tier-table input{width:100px}
+.rappel-edit-table th[scope="row"],.rappel-tier-table th[scope="row"]{color:var(--t)}
+#rappelConsistency{font-size:12px;color:var(--gold);min-height:16px;margin:8px 0 20px}
+@media(max-width:600px){.rappel-toolbar .field{min-width:130px}.rappel-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rappel-cards .card{padding:10px}.rappel-heading button{font-size:12px}}
+
 </style>
 </head>
 <body>
@@ -400,6 +427,7 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 <button type="button" data-page="clientes" class="nav-button" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M3 20v-2.5a6 6 0 0 1 12 0V20M16.5 5.2a3.3 3.3 0 0 1 0 6.4M17 14a5 5 0 0 1 4 5v1"/></svg><span class="nav-text">Clientes</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="distribuidores" class="nav-button admin-only" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h11v12H3zM14 9h4l3 4v4.5h-7"/><circle cx="7" cy="18.2" r="2"/><circle cx="18" cy="18.2" r="2"/></svg><span class="nav-text">Distribuidores</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="vendas" class="nav-button admin-only" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2"/><rect x="9" y="2.8" width="6" height="3.5" rx="1.2"/><path d="M8.5 11h7M8.5 15h7"/></svg><span class="nav-text">Vendas</span><span class="nav-indicator" aria-hidden="true"></span></button>
+<button type="button" data-page="rappel" class="nav-button admin-only"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="17" r="3"/><path d="M5 19 19 5"/></svg><span class="nav-text">Rappel</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <div class="nav-label admin-only">CATÁLOGO E INVENTÁRIO</div>
 <button type="button" data-page="produtos" class="nav-button admin-only" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4v5c0 1.7 3 2.5 3 5v6.5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V13c0-2.5 3-3.3 3-5zM10 5h4M7 14.5h10M7 18h10"/></svg><span class="nav-text">Produtos</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="stock2027" class="nav-button admin-only" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4.5L21 8v9l-9 4.5L3 17zM3 8l9 4.5L21 8M12 12.5v9M7.5 5.8l9 4.5"/></svg><span class="nav-text">Stock 2027</span><span class="nav-indicator" aria-hidden="true"></span></button>
@@ -1459,7 +1487,7 @@ function salesPage(){
 return `<h1>Encomendas / Vendas</h1>
 <p class="subtitle">Encomendas de clientes e distribuidores</p>
 <div class="toolbar">
-<button id="addOrder">+ Nova encomenda</button>
+<button id="addOrder">+ Nova encomenda</button><button class="ghost" id="openRappelFromSales">Rappel de distribuidores</button>
 <select id="orderFilter" aria-label="Filtrar encomendas">
 <option value="">Todas as encomendas</option>
 <option value="cliente">Clientes</option>
@@ -2199,6 +2227,212 @@ function bindProductTable(){
   };
 }
 
+// Rappel por distribuidor e ano. Metas em cêntimos; taxas e limiares em pontos percentuais.
+const rappelMonths=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const rappelDefaultTiers=()=>[60,70,80,90,100].map((threshold,i)=>({threshold,rate:i+1}));
+const rappelEmptyPlan=()=>({annual:null,half:[null,null],months:Array(12).fill(null),tiers:rappelDefaultTiers()});
+const rappelMoneyValid=v=>v===null||(Number.isSafeInteger(v)&&v>=0&&v<=100000000000);
+function rappelPlanValid(p){
+  return p && rappelMoneyValid(p.annual)&&Array.isArray(p.half)&&p.half.length===2&&p.half.every(rappelMoneyValid)&&
+    Array.isArray(p.months)&&p.months.length===12&&p.months.every(rappelMoneyValid)&&Array.isArray(p.tiers)&&p.tiers.length===5&&
+    p.tiers.every((t,i,arr)=>t&&Number.isFinite(t.threshold)&&t.threshold>0&&t.threshold<=1000&&Number.isFinite(t.rate)&&t.rate>0&&t.rate<=5&&
+      (!i||(t.threshold>arr[i-1].threshold&&t.rate>arr[i-1].rate)));
+}
+function distributorRappelData(value){
+  const texto=String(value??'');
+  if(texto.startsWith('{"crmRappel":1,')){
+    try{
+      const data=JSON.parse(texto);
+      if(typeof data.texto==='string'&&data.planos&&typeof data.planos==='object'&&!Array.isArray(data.planos)&&
+        Object.entries(data.planos).every(([y,p])=>/^20\d{2}$/.test(y)&&rappelPlanValid(p)))return {texto:data.texto,planos:data.planos};
+    }catch{}
+  }
+  return {texto,planos:{}};
+}
+function distributorNotes(d){return distributorRappelData(d.observacoes).texto}
+function encodeDistributorNotes(texto,planos){
+  return Object.keys(planos).length?JSON.stringify({crmRappel:1,texto:String(texto??''),planos}):(texto??null);
+}
+let rappelYear=2027,rappelPeriod='half',rappelMonth=1,rappelHalf=1,rappelSelected='';
+function rappelPeriodList(){
+  return [{type:'annual',index:0,label:'Ano completo'},...Array.from({length:2},(_,i)=>({type:'half',index:i,label:(i+1)+'.º semestre'})),
+    ...rappelMonths.map((label,index)=>({type:'months',index,label}))];
+}
+function rappelTarget(plan,type,index){return type==='annual'?plan.annual:plan[type][index]}
+function rappelEligibleSales(rows,year,today=lisbonDate()){
+  const byDistributor=new Map();
+  let unlinked=0,unlinkedCount=0;
+  for(const order of rows){
+    if(!isDistributorOrder(order)||dashNormalize(order.estado)==='anulada')continue;
+    const date=String(order.data||'').slice(0,10);
+    if(!/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(date)||date.slice(0,4)!==String(year)||date>today)continue;
+    if(order.valor===null||order.valor===undefined||order.valor==='')continue;
+    const cents=Math.round(Number(order.valor)*100);
+    if(!Number.isSafeInteger(cents))continue;
+    const d=orderDistributor(order);
+    if(!d){unlinked+=cents;unlinkedCount++;continue;}
+    const current=byDistributor.get(d.id)||Array(12).fill(0);
+    current[Number(date.slice(5,7))-1]+=cents;
+    byDistributor.set(d.id,current);
+  }
+  return {byDistributor,unlinked,unlinkedCount};
+}
+function rappelCalculate(months,plan,type,index){
+  const sales=type==='annual'?months.reduce((a,b)=>a+b,0):type==='half'?months.slice(index*6,index*6+6).reduce((a,b)=>a+b,0):months[index]||0;
+  const target=rappelTarget(plan,type,index);
+  const progress=target>0?sales*100/target:null;
+  let rate=0;
+  if(progress!==null)for(const tier of plan.tiers)if(progress>=tier.threshold)rate=tier.rate;
+  const next=progress===null?null:plan.tiers.find(t=>progress<t.threshold);
+  return {sales,target,progress,rate,amount:progress===null?null:Math.round(Math.max(sales,0)*rate/100),
+    remaining:target>0?Math.max(0,target-sales):null,next:next?Math.max(0,Math.ceil(target*next.threshold/100-sales)):null};
+}
+const rappelPct=v=>v===null?'—':new Intl.NumberFormat('pt-PT',{maximumFractionDigits:2}).format(v)+'%';
+const rappelEuro=v=>v===null?'—':money(v/100);
+function rappelProgress(v){
+  return v===null?'<span class="muted">Sem objetivo</span>':`<b class="${v>=100?'rise':''}">${rappelPct(v)}</b><div class="bar rappel-bar" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,v))}%"></i></div>`;
+}
+function rappelRows(year,type,index,selected=''){
+  const facts=rappelEligibleSales(orders,year);
+  const rows=distributors.filter(d=>!selected||d.id===selected).map(d=>{
+    const saved=distributorRappelData(d.observacoes).planos[year];
+    const plan=saved||rappelEmptyPlan();
+    return {d,configured:!!saved,plan,...rappelCalculate(facts.byDistributor.get(d.id)||Array(12).fill(0),plan,type,index)};
+  }).sort((a,b)=>b.sales-a.sales||a.d.nome.localeCompare(b.d.nome,'pt'));
+  return {rows,facts};
+}
+function rappelResults(){
+  const type=rappelPeriod,index=type==='annual'?0:type==='half'?rappelHalf-1:rappelMonth-1;
+  const label=rappelPeriodList().find(p=>p.type===type&&p.index===index)?.label;
+  const {rows,facts}=rappelRows(rappelYear,type,index,rappelSelected);
+  const sum=(arr,key)=>arr.reduce((s,r)=>s+(r[key]||0),0);
+  const set=rows.filter(r=>r.target>0);
+  const sales=sum(rows,'sales'),goal=sum(set,'target'),eligibleSales=sum(set,'sales');
+  const achieved=set.filter(r=>r.progress>=100).length;
+  return `<div class="cards rappel-cards">
+    ${metrics('Vendas registadas',rappelEuro(sales),label+' · '+rappelYear)}
+    ${metrics('Objetivos definidos',set.length?rappelEuro(goal):'—',set.length+' de '+rows.length+' distribuidores')}
+    ${metrics('Cumprimento global',goal?rappelPct(eligibleSales*100/goal):'—',achieved+' objetivos atingidos')}
+    ${metrics(type==='half'?'Rappel semestral estimado':'Rappel indicativo',set.length?rappelEuro(sum(set,'amount')):'—','Máximo de 5% · em produto')}
+  </div>
+  ${facts.unlinkedCount?`<p class="rappel-warning" role="status">${facts.unlinkedCount} encomenda(s) de distribuidor sem ficha associada neste ano (${rappelEuro(facts.unlinked)}). Não incluídas nos cálculos.</p>`:''}
+  <section class="panel"><div class="rappel-heading"><h2>${esc(label)} · ${rappelYear}</h2><span class="muted">${rows.length} distribuidores</span></div>
+    <div class="table-wrap"><table class="rappel-table"><thead><tr><th>Distribuidor</th><th>Objetivo</th><th>Vendas</th><th>Realização</th><th>Falta para objetivo</th><th>Taxa</th><th>Rappel estimado</th><th></th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><th scope="row">${esc(r.d.nome)}<small>${esc(r.d.cidade||'')}${r.d.ativo===false?' · Inativo':''}</small></th><td>${r.target>0?rappelEuro(r.target):'—'}</td><td><b>${rappelEuro(r.sales)}</b></td><td>${rappelProgress(r.progress)}</td><td>${rappelEuro(r.remaining)}</td><td>${r.progress===null?'—':rappelPct(r.rate)}</td><td class="rappel-amount">${rappelEuro(r.amount)}</td><td><button type="button" class="secondary" data-rappel-edit="${esc(r.d.id)}">${r.configured?'Editar plano':'Definir plano'}</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Sem distribuidores.</td></tr>'}</tbody></table></div>
+    <p class="muted rappel-note">A taxa atingida aplica-se ao total de vendas do período. São consideradas encomendas diretas a distribuidores até hoje, excluindo anuladas. O valor apresentado é uma estimativa em produto, não um pagamento automático. O acompanhamento mensal e anual não acumula com o rappel semestral.</p>
+  </section>`;
+}
+function rappelPage(){
+  if(distributorError)return `<h1>Rappel</h1><div class="panel" role="alert">Não foi possível carregar os distribuidores.<p>${esc(distributorError)}</p><button id="retryRappel">Tentar novamente</button></div>`;
+  const years=new Set([2026,2027,2028,rappelYear,Number(lisbonDate().slice(0,4))]);
+  orders.forEach(o=>{const y=Number(String(o.data||'').slice(0,4));if(y>=2000&&y<=2099)years.add(y)});
+  distributors.forEach(d=>Object.keys(distributorRappelData(d.observacoes).planos).forEach(y=>years.add(Number(y))));
+  return `<h1>Rappel</h1><p class="subtitle">Objetivos comerciais e prémios da rede de distribuição</p>
+  <div class="toolbar rappel-toolbar">
+    <label class="field">Ano<select id="rappelYear">${[...years].sort((a,b)=>b-a).map(y=>`<option value="${y}" ${y===rappelYear?'selected':''}>${y}</option>`).join('')}</select></label>
+    <label class="field">Período<select id="rappelPeriod"><option value="months" ${rappelPeriod==='months'?'selected':''}>Mensal</option><option value="half" ${rappelPeriod==='half'?'selected':''}>Semestral</option><option value="annual" ${rappelPeriod==='annual'?'selected':''}>Anual</option></select></label>
+    <label class="field ${rappelPeriod!=='months'?'hidden':''}" id="rappelMonthField">Mês<select id="rappelMonth">${rappelMonths.map((m,i)=>`<option value="${i+1}" ${i+1===rappelMonth?'selected':''}>${m}</option>`).join('')}</select></label>
+    <label class="field ${rappelPeriod!=='half'?'hidden':''}" id="rappelHalfField">Semestre<select id="rappelHalf"><option value="1" ${rappelHalf===1?'selected':''}>1.º semestre (jan–jun)</option><option value="2" ${rappelHalf===2?'selected':''}>2.º semestre (jul–dez)</option></select></label>
+    <label class="field">Distribuidor<select id="rappelDistributor"><option value="">Todos os distribuidores</option>${distributors.map(d=>`<option value="${esc(d.id)}" ${d.id===rappelSelected?'selected':''}>${esc(d.nome)}</option>`).join('')}</select></label>
+  </div><div id="rappelResults">${rappelResults()}</div>`;
+}
+function bindRappelPage(){
+  $('retryRappel')?.addEventListener('click',async()=>{await loadDistributors();render()});
+  if(!$('rappelYear'))return;
+  $('rappelYear').onchange=e=>{rappelYear=Number(e.target.value);render()};
+  $('rappelPeriod').onchange=e=>{rappelPeriod=e.target.value;render()};
+  $('rappelMonth').onchange=e=>{rappelMonth=Number(e.target.value);render()};
+  $('rappelHalf').onchange=e=>{rappelHalf=Number(e.target.value);render()};
+  $('rappelDistributor').onchange=e=>{rappelSelected=e.target.value;render()};
+  document.querySelectorAll('[data-rappel-edit]').forEach(b=>b.onclick=()=>openRappelPlan(b.dataset.rappelEdit));
+}
+function rappelInputValue(v){return v===null?'':(v/100).toFixed(2)}
+function rappelParseMoney(v){
+  if(v==='')return null;
+  const n=Number(v);
+  if(!Number.isFinite(n)||n<0||Math.abs(n*100-Math.round(n*100))>0.00001)return NaN;
+  return Math.round(n*100);
+}
+function rappelReadForm(form){
+  const read=(name)=>form.elements[name].value;
+  return {annual:rappelParseMoney(read('annual')),half:[0,1].map(i=>rappelParseMoney(read('half'+i))),
+    months:rappelMonths.map((_,i)=>rappelParseMoney(read('month'+i))),
+    tiers:Array.from({length:5},(_,i)=>({threshold:Number(read('threshold'+i)),rate:Number(read('rate'+i))}))};
+}
+function rappelSplit(cents,count){return Array.from({length:count},(_,i)=>Math.floor(cents/count)+(i<cents%count?1:0))}
+async function saveRappelPlan(d,year,plan){
+  if(role!=='admin'||!rappelPlanValid(plan)||!/^20\d{2}$/.test(year))throw Error('Plano inválido.');
+  const original=d.observacoes??null;
+  const {texto,planos}=distributorRappelData(original);
+  const updated=encodeDistributorNotes(texto,{...planos,[year]:plan});
+  let q=db.from('distribuidores').update({observacoes:updated}).eq('id',d.id);
+  q=original===null?q.is('observacoes',null):q.eq('observacoes',original);
+  const result=await q.select('id,observacoes').single();
+  if(result.error||!result.data)throw Error('Não foi possível guardar. Atualiza o CRM e tenta novamente. '+(result.error?.message||''));
+  d.observacoes=result.data.observacoes??updated;
+}
+function openRappelPlan(id){
+  if(role!=='admin')return;
+  const d=distributors.find(item=>item.id===id);
+  if(!d)return;
+  const year=rappelYear,plan=distributorRappelData(d.observacoes).planos[year]||rappelEmptyPlan();
+  const sales=rappelEligibleSales(orders,year).byDistributor.get(id)||Array(12).fill(0);
+  const targetInput=(name,value,label)=>`<input type="number" aria-label="Objetivo ${esc(label)}" name="${name}" min="0" max="1000000000" step="0.01" placeholder="Sem objetivo" value="${rappelInputValue(value)}">`;
+  const line=(p)=>{const r=rappelCalculate(sales,plan,p.type,p.index),name=p.type==='annual'?'annual':p.type==='half'?'half'+p.index:'month'+p.index;return `<tr><th scope="row">${p.label}</th><td>${targetInput(name,r.target,p.label)}</td><td>${rappelEuro(r.sales)}</td><td data-rappel-result="${name}">${r.progress===null?'—':rappelPct(r.progress)}</td><td data-rappel-value="${name}">${rappelEuro(r.amount)}</td></tr>`};
+  $('modalTitle').textContent='Plano Rappel · '+d.nome+' · '+year;
+  $('modalBody').innerHTML=`<form id="rappelForm">
+  <div class="rappel-heading"><h2>Objetivos de faturação (€)</h2><button class="ghost" type="button" id="rappelSplit">Distribuir objetivo anual</button></div>
+  <p class="muted">Define os valores de cada período ou distribui igualmente a meta anual pelos meses e semestres. Podes ajustar cada valor depois.</p>
+  <div class="table-wrap"><table class="rappel-edit-table"><thead><tr><th>Período</th><th>Objetivo (€)</th><th>Vendas</th><th>Realização</th><th>Rappel estimado</th></tr></thead>
+    <tbody>${rappelPeriodList().map(line).join('')}</tbody></table></div>
+  <p class="muted" id="rappelConsistency" role="status"></p>
+  <h2>Cinco escalões de rappel</h2><p class="muted">Percentagem de realização do objetivo que desbloqueia cada taxa. Os escalões iniciais são uma sugestão editável; a taxa máxima não pode exceder 5%.</p>
+  <div class="table-wrap"><table class="rappel-tier-table"><thead><tr><th>Escalão</th><th>Realização mínima (%)</th><th>Taxa de rappel (%)</th></tr></thead><tbody>
+  ${plan.tiers.map((t,i)=>`<tr><th scope="row">${i+1}</th><td><input aria-label="Realização mínima do escalão ${i+1}" name="threshold${i}" type="number" min="0.01" max="1000" step="0.01" required value="${t.threshold}"></td><td><input aria-label="Taxa do escalão ${i+1}" name="rate${i}" type="number" min="0.01" max="5" step="0.01" required value="${t.rate}"></td></tr>`).join('')}
+  </tbody></table></div><p id="rappelMessage" role="alert" class="error"></p>
+  <div class="actions"><button type="submit">Guardar plano</button><button type="button" class="ghost" id="cancelRappel">Cancelar</button></div></form>`;
+  $('modal').classList.remove('hidden');
+  const form=$('rappelForm'),message=$('rappelMessage');
+  function preview(){
+    const next=rappelReadForm(form);
+    const ok=rappelPlanValid(next);
+    for(const p of rappelPeriodList()){
+      const name=p.type==='annual'?'annual':p.type==='half'?'half'+p.index:'month'+p.index;
+      const r=ok?rappelCalculate(sales,next,p.type,p.index):null;
+      const result=form.querySelector('[data-rappel-result="'+name+'"]'),value=form.querySelector('[data-rappel-value="'+name+'"]');
+      if(result)result.textContent=r?rappelPct(r.progress):'—';
+      if(value)value.textContent=r?rappelEuro(r.amount):'—';
+    }
+    const warnings=[];
+    if(ok&&next.annual>0){
+      if(next.months.every(x=>x!==null)&&next.months.reduce((a,b)=>a+b,0)!==next.annual)warnings.push('A soma dos objetivos mensais é diferente do anual.');
+      if(next.half.every(x=>x!==null)&&next.half.reduce((a,b)=>a+b,0)!==next.annual)warnings.push('A soma dos objetivos semestrais é diferente do anual.');
+    }
+    $('rappelConsistency').textContent=warnings.join(' ');
+  }
+  form.oninput=preview;
+  $('rappelSplit').onclick=()=>{
+    const annual=rappelParseMoney(form.elements.annual.value);
+    if(!rappelMoneyValid(annual)||!(annual>0)){message.textContent='Indica primeiro um objetivo anual superior a zero.';return;}
+    const halves=rappelSplit(annual,2);
+    const months=halves.flatMap(v=>rappelSplit(v,6));
+    months.forEach((v,i)=>form.elements['month'+i].value=rappelInputValue(v));
+    halves.forEach((v,i)=>form.elements['half'+i].value=rappelInputValue(v));
+    message.textContent='';preview();
+  };
+  $('cancelRappel').onclick=close;
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const next=rappelReadForm(form),save=form.querySelector('[type=submit]');
+    if(save.disabled)return;
+    if(!rappelPlanValid(next)){message.textContent='Revê os objetivos e os cinco escalões: limiares e taxas devem aumentar, com taxa máxima de 5%.';return;}
+    save.disabled=true;message.textContent='';
+    try{await saveRappelPlan(d,year,next)}catch(error){message.textContent=error.message;save.disabled=false;return;}
+    close();render();
+  };
+  preview();
+}
+
 function distributorsPage(){
   if(distributorError)return `<h1>Distribuidores</h1>
     <div class="panel" role="alert">Não foi possível carregar os distribuidores.
@@ -2284,8 +2518,8 @@ function viewDistributor(id){
   ];
   $('modalTitle').textContent='Ficha de distribuidor · '+item.nome;
   $('modalBody').innerHTML=`<div class="form-grid">
-    ${fields.filter(([k])=>item[k]).map(([k,l])=>
-      `<div class="field"><label>${l}</label>${esc(item[k])}</div>`).join('')}
+    ${fields.filter(([k])=>k==='observacoes'?distributorNotes(item):item[k]).map(([k,l])=>
+      `<div class="field"><label>${l}</label>${esc(k==='observacoes'?distributorNotes(item):item[k])}</div>`).join('')}
     <div class="field"><label>Estado</label>${item.ativo?'Ativo':'Inativo'}</div>
     </div>${purchaseHistory('distribuidor',id)}`;
   bindPurchaseHistory('distribuidor',id);
@@ -2311,7 +2545,7 @@ function openDistributor(id){
     <label class="field">Estado<select name="ativo">
       <option value="true">Ativo</option><option value="false" ${item.ativo?'':'selected'}>Inativo</option>
     </select></label>
-    <label class="field" style="grid-column:1/-1">Observações<textarea name="observacoes">${esc(item.observacoes)}</textarea></label>
+    <label class="field" style="grid-column:1/-1">Observações<textarea name="observacoes">${esc(distributorNotes(item))}</textarea></label>
     </div>
     <p role="alert" id="distributorMessage"></p>
     <button type="submit">Guardar</button>
@@ -2333,12 +2567,14 @@ function openDistributor(id){
       return;
     }
     data.ativo=data.ativo==='true';
+    if(id&&Object.keys(distributorRappelData(item.observacoes).planos).length)data.observacoes=encodeDistributorNotes(data.observacoes,distributorRappelData(item.observacoes).planos);
     if(!id)data.owner_id=user.id;
     save.disabled=true;
     message.textContent='A guardar…';
     try{
       const table=db.from('distribuidores');
-      const request=id?table.update(data).eq('id',id):table.insert(data);
+      let request=id?table.update(data).eq('id',id):table.insert(data);
+      if(id&&'observacoes' in item)request=item.observacoes==null?request.is('observacoes',null):request.eq('observacoes',item.observacoes);
       const result=await request.select('id').single();
       if(result.error)throw result.error;
       if(form.isConnected)close();
@@ -2470,6 +2706,7 @@ render();
 }
 
 const homeModules=[{"page":"dashboard","admin":true,"label":"Dashboard","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/></svg>"},{"page":"comparador","admin":true,"label":"Comparador de vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20V4m0 16h16M8 16l4-5 4 2 4-7\"/><path d=\"M16 6h4v4\"/></svg>"},{"page":"relatorios","admin":true,"label":"Relatórios","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.5 3.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.5z\"/><path d=\"M13 3.5V10h7M8 16v-3m4 3v-5m4 5v-2\"/></svg>"},{"page":"clientes","admin":false,"label":"Clientes","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.3\"/><path d=\"M3 20v-2.5a6 6 0 0 1 12 0V20M16.5 5.2a3.3 3.3 0 0 1 0 6.4M17 14a5 5 0 0 1 4 5v1\"/></svg>"},{"page":"distribuidores","admin":true,"label":"Distribuidores","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h11v12H3zM14 9h4l3 4v4.5h-7\"/><circle cx=\"7\" cy=\"18.2\" r=\"2\"/><circle cx=\"18\" cy=\"18.2\" r=\"2\"/></svg>"},{"page":"vendas","admin":true,"label":"Vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"4.5\" width=\"14\" height=\"16\" rx=\"2\"/><rect x=\"9\" y=\"2.8\" width=\"6\" height=\"3.5\" rx=\"1.2\"/><path d=\"M8.5 11h7M8.5 15h7\"/></svg>"},{"page":"produtos","admin":true,"label":"Produtos","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3h4v5c0 1.7 3 2.5 3 5v6.5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V13c0-2.5 3-3.3 3-5zM10 5h4M7 14.5h10M7 18h10\"/></svg>"},{"page":"stock2027","admin":true,"label":"Stock 2027","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 8l9-4.5L21 8v9l-9 4.5L3 17zM3 8l9 4.5L21 8M12 12.5v9M7.5 5.8l9 4.5\"/></svg>"},{"page":"emails","admin":true,"label":"Emails de clientes","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"m3.5 6.5 8.5 6.7 8.5-6.7\"/></svg>"}];
+homeModules.splice(homeModules.findIndex(m=>m.page==='vendas')+1,0,{"page": "rappel", "admin": true, "label": "Rappel", "icon": "<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"3\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/><path d=\"M5 19 19 5\"/></svg>"});
 function goToModule(target){
   if(target!=='inicio'&&!homeModules.some(m=>m.page===target&&(!m.admin||role==='admin')))return;
   page=target;
@@ -2599,6 +2836,7 @@ page==='clientes'?clientsPage():
 page==='visitas'?visitsPage():
 page==='distribuidores'&&role==='admin'?distributorsPage():
 page==='vendas'&&role==='admin'?salesPage():
+page==='rappel'&&role==='admin'?rappelPage():
 page==='comparador'&&role==='admin'?comparisonPage():
 page==='produtos'&&role==='admin'?productsPage():
 page==='stock2027'&&role==='admin'?stockPage():
@@ -2614,6 +2852,7 @@ $('app').classList.toggle('is-home',page==='inicio');
 $('content').innerHTML=html;
 if(page==='inicio')bindHomePage();
 if(page==='emails'&&role==='admin')bindEmailsPage();
+if(page==='rappel'&&role==='admin')bindRappelPage();
 if(page==='distribuidores'&&role==='admin')bindDistributors();
 if(page==='dashboard'&&role==='admin'){bindDashboardComparison();bindCityClients()}
 if(page==='stock2027'&&role==='admin')bindStockPage();
@@ -2644,6 +2883,7 @@ $('compareChannel')?.addEventListener('change',e=>{
   $('compareResults').innerHTML=comparisonResults(e.target.value);
 });
 $('addOrder')?.addEventListener('click',()=>openOrder());
+$('openRappelFromSales')?.addEventListener('click',()=>goToModule('rappel'));
 $('orderFilter')?.addEventListener('change',e=>{
   const filter=e.target.value;
   $('orderList').innerHTML=ordersTable(orders.filter(o=>
@@ -2736,3 +2976,4 @@ start();
 </script>
 </body>
 </html>
+
