@@ -73,6 +73,17 @@ header{padding:0 12px}
 .brand{font-size:16px}
 main{padding:12px}
 }
+.compare{font-variant-numeric:tabular-nums}
+.compare th,.compare td{text-align:right;white-space:nowrap;vertical-align:middle}
+.compare tr>:first-child{text-align:left;position:sticky;left:0;background:var(--p);color:var(--t)}
+.compare tfoot tr>*{font-weight:bold;background:var(--p2)!important}
+.compare tbody tr:hover{background:var(--p2)}
+.compare i{display:block;height:4px;margin:5px 0 0 auto;border-radius:4px;background:var(--gold)}
+.compare td:nth-child(3) i{background:#87d3a6}
+.rise{color:#87d3a6}.fall{color:#ffa59b}
+.compare-summary .metric{font-size:clamp(16px,1.6vw,24px)}
+.compare-summary .card{margin:0}
+@media(max-width:600px){.compare-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.compare-summary .card{padding:10px}.compare{min-width:540px}.compare th,.compare td{padding:10px 6px}}
 </style>
 </head>
 <body>
@@ -112,6 +123,7 @@ main{padding:12px}
 <button data-page="clientes">♙ Clientes</button>
 <button data-page="distribuidores" class="admin-only">◈ Distribuidores</button>
 <button data-page="vendas" class="admin-only">€ Vendas</button>
+<button data-page="comparador" class="admin-only">↗ Comparador de vendas</button>
 <button data-page="produtos" class="admin-only">◇ Produtos</button>
 <button data-page="relatorios" class="admin-only">▤ Relatórios</button>
 </nav>
@@ -194,6 +206,19 @@ throw Error('A função do utilizador deve ser admin ou comercial.');
 }
 }
 
+async function loadOrderPages(){
+  const data=[];
+  const size=1000;
+  while(true){
+    const from=data.length;
+    const result=await db.from('encomendas').select('*',{count:'exact'})
+      .order('data',{ascending:false}).order('id').range(from,from+size-1);
+    if(result.error)return result;
+    data.push(...result.data);
+    if(!result.data.length||data.length>=result.count||result.count==null)return {data};
+  }
+}
+
 async function load(){
 let q=db.from('contactos').select('*').order('nome');
 let v=db.from('visitas').select('*').order('data',{ascending:false});
@@ -212,7 +237,7 @@ visits=b.data||[];
 
 if(role==='admin'){
   let [o,w]=await Promise.all([
-    db.from('encomendas').select('*').order('data',{ascending:false}),
+    loadOrderPages(),
     db.from('vinhos').select('id,nome,ano,preco,notas,created_at').order('nome'),
     loadDistributors()
   ]);
@@ -273,6 +298,78 @@ function ordersTable(rows){
   </tr>`).join('')||'<tr><td colspan="6" class="empty">Sem encomendas registadas.</td></tr>'}
   </tbody></table></div>`;
 }
+function comparisonPage(){
+  return `<h1>Comparador de vendas</h1>
+    <p class="subtitle">2026 e 2027 · Vendas por mês e variação face ao ano anterior</p>
+    <div class="toolbar"><label for="compareChannel">Comprador</label>
+      <select id="compareChannel"><option value="">Todos</option><option value="cliente">Clientes</option>
+      <option value="distribuidor">Distribuidores</option></select>
+    </div><div id="compareResults">${comparisonResults('')}</div>`;
+}
+
+function compareSales(rows,channel,today){
+  const months=Array.from({length:12},(_,i)=>[2026,2027].map(year=>
+    year+'-'+String(i+1).padStart(2,'0')<=today.slice(0,7)?0:null));
+  const totals=[0,0];
+  const cutoff=today<'2027-01-01'?null:today>'2027-12-31'?'12-31':today.slice(5);
+  for(const order of rows){
+    const date=String(order.data||'').slice(0,10);
+    if(!/^202[67]-(0[1-9]|1[0-2])-\d{2}$/.test(date)||date>today)continue;
+    if(String(order.estado||'').trim().toLowerCase()==='anulada')continue;
+    if(channel&&isDistributorOrder(order)!==(channel==='distribuidor'))continue;
+    const value=Math.round(Number(order.valor)*100);
+    if(!Number.isFinite(value))continue;
+    const year=Number(date.slice(0,4))-2026;
+    months[Number(date.slice(5,7))-1][year]+=value;
+    if(cutoff&&date.slice(5)<=cutoff)totals[year]+=value;
+  }
+  return {months,totals,cutoff};
+}
+
+function comparisonResults(channel){
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Lisbon',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const {months,totals,cutoff}=compareSales(orders,channel,today);
+  const names=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  let peak;
+  const euro=n=>n===null?'—':money(n/100);
+  const percent=new Intl.NumberFormat('pt-PT',{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
+  function change(a,b){
+    if(a===null||b===null)return ['—','—'];
+    const delta=b-a;
+    const color=delta>0?'rise':delta<0?'fall':'';
+    const mark=text=>`<span class="${color}">${text}</span>`;
+    return [mark((delta>0?'+':'')+euro(delta)),a>0?mark(percent.format(delta/a)):'—'];
+  }
+  const cell=n=>`<td>${euro(n)}${n?'<i style="width:'+Math.abs(n)*100/peak+'%"></i>':''}</td>`;
+  const row=(label,[a,b],bars=true)=>{
+    const [diff,rate]=change(a,b);
+    return `<tr><th scope="row">${label}</th>${bars?cell(a)+cell(b):'<td>'+euro(a)+'</td><td>'+euro(b)+'</td>'}
+      <td>${diff}</td><td>${rate}</td></tr>`;
+  };
+  const full=months[0].map((_,y)=>months.every(m=>m[y]===null)?null:months.reduce((sum,m)=>sum+(m[y]||0),0));
+  const [diff,rate]=cutoff?change(...totals):['—','—'];
+  const period=cutoff?'Até '+cutoff.split('-').reverse().join('/')+' de cada ano':'A comparação começa em janeiro de 2027';
+  const partial=today.startsWith('2027')&&today<'2027-12-31';
+  if(partial){
+    const index=Number(today.slice(5,7))-1;
+    months[index][0]=totals[0]-months.slice(0,index).reduce((sum,m)=>sum+m[0],0);
+    names[index]+=' · até '+today.slice(8);
+  }
+  peak=Math.max(1,...months.flat().map(n=>Math.abs(n)));
+  return `<h2>${period}</h2><div class="cards compare-summary">
+    ${metrics('Vendas 2026',euro(cutoff?totals[0]:full[0]))}
+    ${metrics('Vendas 2027',euro(cutoff?totals[1]:null))}
+    ${metrics('Diferença',diff)}${metrics('Variação',rate)}
+    </div><div class="panel">
+    <h2>Vendas mensais</h2>
+    <div class="table-wrap"><table class="compare" aria-label="Comparação mensal de vendas">
+    <thead><tr><th>Mês</th><th>2026</th><th>2027</th><th>Diferença</th><th>Variação</th></tr></thead>
+    <tbody>${months.map((m,i)=>row(names[i],m)).join('')}</tbody>
+    <tfoot>${row(cutoff?'Acumulado comparável':'Total registado',cutoff?totals:full,false)}</tfoot></table></div>
+    <p class="muted">Valores por data da encomenda, sem anuladas. O traço indica um período futuro ou uma percentagem sem base de comparação.</p>
+    </div>`;
+}
+
 function dashboard(){
 let total=orders.reduce((s,o)=>s+Number(o.valor||0),0);
 let yr=new Date().getFullYear();
@@ -304,6 +401,7 @@ ${metrics('Visitas futuras',up)}
 <p class="muted">${money(annual)} realizados de 250.000 €. Objetivo de referência.</p>
 </div>
 <div class="panel">
+<div class="toolbar"><button id="compareShortcut">Comparar vendas de 2026 e 2027</button></div>
 <h2>Últimas encomendas</h2>
 ${ordersTable(orders.slice(0,6))}
 </div>`;
@@ -961,6 +1059,7 @@ page==='clientes'?clientsPage():
 page==='visitas'?visitsPage():
 page==='distribuidores'&&role==='admin'?distributorsPage():
 page==='vendas'&&role==='admin'?salesPage():
+page==='comparador'&&role==='admin'?comparisonPage():
 page==='produtos'&&role==='admin'?productsPage():
 page==='relatorios'&&role==='admin'?reports():'';
 
@@ -991,6 +1090,10 @@ b.onclick=()=>viewClient(b.dataset.view)
 );
 
 $('addVisit')?.addEventListener('click',openVisit);
+$('compareShortcut')?.addEventListener('click',()=>{page='comparador';render()});
+$('compareChannel')?.addEventListener('change',e=>{
+  $('compareResults').innerHTML=comparisonResults(e.target.value);
+});
 $('addOrder')?.addEventListener('click',()=>openOrder());
 $('orderFilter')?.addEventListener('change',e=>{
   const filter=e.target.value;
