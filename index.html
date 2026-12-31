@@ -465,6 +465,15 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 @media(max-width:1050px){.distributor-map-layout{grid-template-columns:minmax(0,1fr)}.map-geography{max-width:680px}.distributor-map-list{max-height:260px}}
 @media(max-width:550px){.map-geography{grid-template-columns:1fr}.map-region-continente{width:min(100%,340px);justify-self:center}.map-islands{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.map-region-title{padding:7px 6px;font-size:10px}.distributor-map-pin{min-width:23px;height:23px;font-size:11px}}
 
+
+.history-2026-table{min-width:520px;font-variant-numeric:tabular-nums}
+.history-2026-table th,.history-2026-table td{vertical-align:middle}
+.history-2026-table th[scope="row"]{color:var(--t)}
+.history-2026-table input{font:inherit;background:var(--bg);color:var(--t);border:1px solid #526454;border-radius:7px;padding:8px;width:135px}
+.history-2026-total{margin:14px 0;color:var(--gold);font-size:18px;font-weight:bold;text-align:right}
+.history-confirm{display:flex;align-items:flex-start;gap:8px;line-height:1.5;color:var(--t);margin:12px 0}
+.history-confirm input{margin-top:3px}
+
 </style>
 </head>
 <body>
@@ -717,6 +726,167 @@ function encodeOrderPaymentNotes(texto,condicao){
   const term=normalizeOrderPayment(condicao);
   return term?JSON.stringify({crmPagamento:1,texto:String(texto??''),condicao:term}):String(texto??'');
 }
+// Historic monthly sales are stored as amounts, not fictitious product orders.
+const historyScopes={global:'Total geral',total_distribuidores:'Total de distribuidores',total_clientes:'Total de clientes',distribuidor:'Por distribuidor',cliente:'Por cliente'};
+function history2026Meta(value){
+  if(typeof value!=='string'||!value.startsWith('{"crmHistorico2026":1,'))return null;
+  try{
+    const doc=JSON.parse(value);
+    if(!Object.prototype.hasOwnProperty.call(historyScopes,doc.scope))return null;
+    const individual=['cliente','distribuidor'].includes(doc.scope);
+    if(individual&&(!doc.buyerId||typeof doc.buyerId!=='string'))return null;
+    return {scope:doc.scope,buyerId:individual?doc.buyerId:''};
+  }catch{return null}
+}
+function isHistory2026(order){return !!history2026Meta(order?.produtos)&&String(order?.data||'').startsWith('2026-')}
+function historyScopeChannel(scope){
+  return ['distribuidor','total_distribuidores'].includes(scope)?'distribuidor':['cliente','total_clientes'].includes(scope)?'cliente':'';
+}
+function orderChannel(order){
+  const h=isHistory2026(order)?history2026Meta(order.produtos):null;
+  return h?historyScopeChannel(h.scope):isDistributorOrder(order)?'distribuidor':'cliente';
+}
+function historyMonthDate(month){
+  return '2026-'+String(month).padStart(2,'0')+'-'+String(new Date(Date.UTC(2026,month,0)).getUTCDate()).padStart(2,'0');
+}
+function historyMonth(order){return Number(String(order.data||'').slice(5,7))}
+function historyIdentity(scope,buyerId=''){return {scope,buyerId:String(buyerId||'')}}
+function historySame(a,b){return a.scope===b.scope&&a.buyerId===b.buyerId}
+function historyOverlap(a,b){
+  if(a.scope==='global'||b.scope==='global')return true;
+  if(historyScopeChannel(a.scope)!==historyScopeChannel(b.scope))return false;
+  return !a.buyerId||!b.buyerId||a.buyerId===b.buyerId;
+}
+function historyMatchesOrder(order,identity){
+  if(identity.scope==='global')return true;
+  if(orderChannel(order)!==historyScopeChannel(identity.scope))return false;
+  if(!identity.buyerId)return true;
+  return identity.scope==='cliente'?order.contacto===identity.buyerId:orderDistributor(order)?.id===identity.buyerId;
+}
+function historyMonthStats(rows,identity,month){
+  const relevant=rows.filter(o=>String(o.data||'').startsWith('2026-')&&historyMonth(o)===month&&dashNormalize(o.estado)!=='anulada');
+  const historic=relevant.filter(isHistory2026);
+  const same=historic.filter(o=>historySame(history2026Meta(o.produtos),identity));
+  const overlap=historic.filter(o=>!historySame(history2026Meta(o.produtos),identity)&&historyOverlap(history2026Meta(o.produtos),identity));
+  const ordinary=relevant.filter(o=>!isHistory2026(o)&&historyMatchesOrder(o,identity));
+  return {same,overlap,ordinary:ordinary.reduce((n,o)=>n+(Number(o.valor)||0),0),ordinaryCount:ordinary.length};
+}
+function historyCents(value){
+  if(value===null||value===undefined||String(value).trim()==='')return null;
+  const n=Number(value),cents=Math.round(n*100);
+  return Number.isFinite(n)&&n>=0&&n<=1000000000&&Number.isSafeInteger(cents)&&Math.abs(n*100-cents)<0.00001?cents:NaN;
+}
+function historyPayload(identity,month,cents,existing=null){
+  const buyer=identity.scope==='distribuidor'?distributors.find(d=>d.id===identity.buyerId):identity.scope==='cliente'?clients.find(c=>c.id===identity.buyerId):null;
+  if(!Object.prototype.hasOwnProperty.call(historyScopes,identity.scope)||(['cliente','distribuidor'].includes(identity.scope)&&!buyer))throw Error('Seleciona um comprador válido.');
+  if(!Number.isInteger(month)||month<1||month>12||!Number.isSafeInteger(cents)||cents<0)throw Error('Valor ou mês inválido.');
+  const d={nome:buyer?.nome||historyScopes[identity.scope]+' · 2026',data:historyMonthDate(month),valor:cents/100,
+    contacto:identity.scope==='cliente'?buyer.id:null,
+    produtos:JSON.stringify({crmHistorico2026:1,scope:identity.scope,buyerId:identity.buyerId}),
+    estado:'Registada',notas:'Histórico mensal de 2026, sem discriminação de produtos.'};
+  if(!existing){d.owner_id=user.id;d.pago='Por pagar';}
+  if(identity.scope==='distribuidor'){
+    if(orders.some(row=>'distribuidor_id' in row)){
+      d.distribuidor_id=buyer.id;
+      if(orders.some(row=>'distribuidor' in row))d.distribuidor=buyer.nome;
+    }else d.distribuidor=buyer.id;
+  }
+  return d;
+}
+function historyScopeOptions(){
+  return Object.entries(historyScopes).map(([key,label])=>`<option value="${key}">${label}</option>`).join('');
+}
+let history2026Saving=false;
+function openHistory2026(existingId=null){
+  if(role!=='admin'||history2026Saving)return;
+  const existing=existingId?orders.find(o=>o.id===existingId&&isHistory2026(o)):null;
+  if(existingId&&!existing)return;
+  const initial=existing?history2026Meta(existing.produtos):historyIdentity('global');
+  $('modalTitle').textContent='Histórico de vendas · 2026';
+  $('modalBody').innerHTML=`<form id="history2026Form">
+  <p class="muted">Regista os valores de vendas de 2026 que ainda não estão no CRM. Não são necessárias quantidades nem referências de produtos.</p>
+  <div class="form-grid"><div class="field"><label for="history2026Scope">Tipo de registo</label><select id="history2026Scope">${historyScopeOptions()}</select></div>
+  <div class="field span2 hidden" id="history2026BuyerField"><label for="history2026Buyer">Comprador</label><select id="history2026Buyer"></select></div></div>
+  <div id="history2026Table"></div><p class="muted">Valores em branco não são alterados. Para apagar um registo histórico, usa «Apagar» na lista de vendas. Não juntes um total geral aos mesmos valores por comprador.</p>
+  <label class="history-confirm hidden" id="history2026ConfirmField"><input type="checkbox" id="history2026Confirm"> Confirmo que os valores históricos não repetem vendas que já estão no CRM.</label>
+  <p id="history2026Message" class="error" role="alert"></p>
+  <div class="actions"><button type="submit" id="history2026Save">Guardar histórico</button><button type="button" class="ghost" id="history2026Cancel">Cancelar</button></div>
+  </form>`;
+  $('modal').classList.remove('hidden');
+  const form=$('history2026Form'),scope=$('history2026Scope'),buyer=$('history2026Buyer'),save=$('history2026Save'),msg=$('history2026Message');
+  scope.value=initial.scope;
+  const identity=()=>historyIdentity(scope.value,['cliente','distribuidor'].includes(scope.value)?buyer.value:'');
+  function draw(){
+    const id=identity(),individual=['cliente','distribuidor'].includes(id.scope);
+    const ready=!individual||!!id.buyerId;
+    if(!ready){$('history2026Table').innerHTML='<p class="empty">Seleciona o comprador para consultar e preencher os meses.</p>';save.disabled=true;return;}
+    save.disabled=false;
+    const entries=dashMonths.map((label,i)=>{
+      const stat=historyMonthStats(orders,id,i+1),current=stat.same[0];
+      const blocked=stat.overlap.length>0||stat.same.length>1;
+      return `<tr><th scope="row">${label}</th><td><input type="number" inputmode="decimal" min="0" max="1000000000" step="0.01" id="history2026Month${i+1}" aria-label="Valor histórico de ${label}" placeholder="—" value="${current?esc(Number(current.valor).toFixed(2)):''}" ${blocked?'disabled':''}></td><td>${money(stat.ordinary)}</td><td>${blocked?'<span class="error">Conflito com outro histórico</span>':current?'<span class="rise">Guardado</span>':'—'}</td></tr>`;
+    }).join('');
+    $('history2026Table').innerHTML=`<div class="table-wrap"><table class="history-2026-table"><thead><tr><th>Mês</th><th>Valor histórico (€)</th><th>Vendas já registadas</th><th>Estado</th></tr></thead><tbody>${entries}</tbody></table></div><div class="history-2026-total">Total histórico: <output id="history2026Total"></output></div>`;
+    $('history2026ConfirmField').classList.toggle('hidden',!dashMonths.some((_,i)=>historyMonthStats(orders,id,i+1).ordinaryCount));
+    $('history2026Confirm').checked=false;
+    function total(){let cents=0;for(let i=1;i<=12;i++){const input=$('history2026Month'+i),n=historyCents(input?.value);if(Number.isSafeInteger(n))cents+=n;} $('history2026Total').textContent=money(cents/100)}
+    for(let i=1;i<=12;i++)$('history2026Month'+i).oninput=total;
+    total();
+  }
+  function populate(first=false){
+    const individual=['cliente','distribuidor'].includes(scope.value);
+    $('history2026BuyerField').classList.toggle('hidden',!individual);
+    const options=scope.value==='distribuidor'?distributors:clients;
+    buyer.innerHTML='<option value="">Selecionar comprador</option>'+options.map(d=>`<option value="${esc(d.id)}">${esc(d.nome)}${d.ativo===false?' (inativo)':''}</option>`).join('');
+    buyer.value=first?initial.buyerId:'';
+    if(existing){scope.disabled=true;buyer.disabled=true;}
+    msg.textContent='';draw();
+  }
+  scope.onchange=()=>populate();buyer.onchange=draw;populate(true);
+  $('history2026Cancel').onclick=close;
+  form.onsubmit=async e=>{
+    e.preventDefault();if(save.disabled||history2026Saving)return;
+    const id=identity(),entries=[];
+    for(let month=1;month<=12;month++){
+      const input=$('history2026Month'+month);
+      if(!input||input.disabled)continue;
+      const cents=historyCents(input.value);
+      if(cents===null)continue;
+      if(!Number.isSafeInteger(cents)){msg.textContent='Revê o valor de '+dashMonths[month-1]+'.';return;}
+      entries.push({month,cents});
+    }
+    if(!entries.length){msg.textContent='Indica pelo menos um valor mensal.';return;}
+    history2026Saving=true;save.disabled=true;scope.disabled=true;buyer.disabled=true;msg.textContent='';
+    let saved=0;
+    try{
+      // Reload the current order list before saving, checking duplicate or overlapping totals.
+      const current=await loadOrderPages();if(current.error)throw current.error;
+      orders=current.data||[];
+      const changes=[];
+      for(const entry of entries){
+        const stat=historyMonthStats(orders,id,entry.month);
+        if(stat.overlap.length||stat.same.length>1)throw Error('Já existe um histórico sobreposto em '+dashMonths[entry.month-1]+'. Revê os registos na lista de vendas.');
+        const old=stat.same[0];
+        if(old&&historyCents(old.valor)===entry.cents)continue;
+        if(stat.ordinaryCount&&!$('history2026Confirm').checked)throw Error('Confirma que os valores não repetem vendas já registadas.');
+        changes.push({old,entry});
+      }
+      for(const {old,entry} of changes){
+        const payload=historyPayload(id,entry.month,entry.cents,old);
+        const t=db.from('encomendas');
+        const res=await (old?t.update(payload).eq('id',old.id):t.insert(payload)).select('id').single();
+        if(res.error)throw res.error;
+        saved++;
+      }
+      close();await refresh();
+    }catch(error){
+      msg.textContent=(saved?saved+' mês(es) guardado(s). ':'')+(error?.message||String(error));
+      $('history2026ConfirmField').classList.remove('hidden');
+      save.disabled=false;scope.disabled=!!existing;buyer.disabled=!!existing;
+    }finally{history2026Saving=false;}
+  };
+}
+
 function ordersTable(rows){
   return `<div class="table-wrap">
   <table>
@@ -731,12 +901,12 @@ function ordersTable(rows){
   </tr></thead>
   <tbody>
   ${rows.map(o=>`<tr>
-  <td>${dt(o.data)}</td>
-  <td>${esc(o.nome||orderDistributor(o)?.nome||cname(o.contacto))} ${isDistributorOrder(o)?'<span class="pill">Distribuidor</span>':''}</td>
+  <td>${isHistory2026(o)?dashMonths[historyMonth(o)-1]+' 2026':dt(o.data)}</td>
+  <td>${esc(o.nome||orderDistributor(o)?.nome||cname(o.contacto))} ${orderChannel(o)==='distribuidor'?'<span class="pill">Distribuidor</span>':''}</td>
   <td class="order-items">${esc(productSummary(o.produtos))}</td>
   <td>${money(o.valor)}</td>
-  <td>${esc(orderPaymentCondition(o)||'Por definir')}</td>
-  <td>${esc(o.estado||'—')}</td>
+  <td>${isHistory2026(o)?'—':esc(orderPaymentCondition(o)||'Por definir')}</td>
+  <td>${isHistory2026(o)?'<span class="pill">Histórico</span>':esc(o.estado||'—')}</td>
   <td class="action-cell"><div class="actions">
   <button type="button" class="secondary" onclick="openOrder('${o.id}')">Editar</button>
   <button type="button" class="danger" onclick="deleteOrder('${o.id}')">Apagar</button>
@@ -753,28 +923,37 @@ function comparisonPage(){
     </div><div id="compareResults">${comparisonResults('')}</div>`;
 }
 
+function historyMonthInProgress(today){
+  const month=Number(today.slice(5,7));
+  return today.startsWith('2027-')&&today.slice(5)<historyMonthDate(month).slice(5);
+}
+function historyClosedCutoff(today){
+  const month=Number(today.slice(5,7));
+  return month===1?'00-00':historyMonthDate(month-1).slice(5);
+}
 function compareSales(rows,channel,today){
   const months=Array.from({length:12},(_,i)=>[2026,2027].map(year=>
     year+'-'+String(i+1).padStart(2,'0')<=today.slice(0,7)?0:null));
   const totals=[0,0];
-  const cutoff=today<'2027-01-01'?null:today>'2027-12-31'?'12-31':today.slice(5);
+  const historicalPartial=historyMonthInProgress(today)&&rows.some(o=>isHistory2026(o)&&historyMonth(o)===Number(today.slice(5,7))&&dashNormalize(o.estado)!=='anulada'&&(!channel||orderChannel(o)===channel));
+  const cutoff=historicalPartial?historyClosedCutoff(today):today<'2027-01-01'?null:today>'2027-12-31'?'12-31':today.slice(5);
   for(const order of rows){
     const date=String(order.data||'').slice(0,10);
     if(!/^202[67]-(0[1-9]|1[0-2])-\d{2}$/.test(date)||date>today)continue;
     if(String(order.estado||'').trim().toLowerCase()==='anulada')continue;
-    if(channel&&isDistributorOrder(order)!==(channel==='distribuidor'))continue;
+    if(channel&&orderChannel(order)!==channel)continue;
     const value=Math.round(Number(order.valor)*100);
     if(!Number.isFinite(value))continue;
     const year=Number(date.slice(0,4))-2026;
     months[Number(date.slice(5,7))-1][year]+=value;
     if(cutoff&&date.slice(5)<=cutoff)totals[year]+=value;
   }
-  return {months,totals,cutoff};
+  return {months,totals:historicalPartial&&cutoff==='00-00'?[null,null]:totals,cutoff,historicalPartial};
 }
 
 function comparisonResults(channel){
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Lisbon',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  const {months,totals,cutoff}=compareSales(orders,channel,today);
+  const {months,totals,cutoff,historicalPartial}=compareSales(orders,channel,today);
   const names=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   let peak;
   const euro=n=>n===null?'—':money(n/100);
@@ -787,19 +966,19 @@ function comparisonResults(channel){
     return [mark((delta>0?'+':'')+euro(delta)),a>0?mark(percent.format(delta/a)):'—'];
   }
   const cell=n=>`<td>${euro(n)}${n?'<i style="width:'+Math.abs(n)*100/peak+'%"></i>':''}</td>`;
-  const row=(label,[a,b],bars=true)=>{
-    const [diff,rate]=change(a,b);
+  const row=(label,[a,b],bars=true,comparable=true)=>{
+    const [diff,rate]=comparable?change(a,b):['—','—'];
     return `<tr><th scope="row">${label}</th>${bars?cell(a)+cell(b):'<td>'+euro(a)+'</td><td>'+euro(b)+'</td>'}
       <td>${diff}</td><td>${rate}</td></tr>`;
   };
   const full=months[0].map((_,y)=>months.every(m=>m[y]===null)?null:months.reduce((sum,m)=>sum+(m[y]||0),0));
   const [diff,rate]=cutoff?change(...totals):['—','—'];
-  const period=cutoff?'Até '+cutoff.split('-').reverse().join('/')+' de cada ano':'A comparação começa em janeiro de 2027';
+  const period=historicalPartial?(cutoff==='00-00'?'Sem meses completos para comparar':'Meses completos até '+cutoff.split('-').reverse().join('/')):cutoff?'Até '+cutoff.split('-').reverse().join('/')+' de cada ano':'A comparação começa em janeiro de 2027';
   const partial=today.startsWith('2027')&&today<'2027-12-31';
   if(partial){
     const index=Number(today.slice(5,7))-1;
-    months[index][0]=totals[0]-months.slice(0,index).reduce((sum,m)=>sum+m[0],0);
-    names[index]+=' · até '+today.slice(8);
+    if(!historicalPartial)months[index][0]=totals[0]-months.slice(0,index).reduce((sum,m)=>sum+m[0],0);
+    names[index]+=historicalPartial?' · 2027 parcial':' · até '+today.slice(8);
   }
   peak=Math.max(1,...months.flat().map(n=>Math.abs(n)));
   return `<h2>${period}</h2><div class="cards compare-summary">
@@ -810,9 +989,9 @@ function comparisonResults(channel){
     <h2>Vendas mensais</h2>
     <div class="table-wrap"><table class="compare" aria-label="Comparação mensal de vendas">
     <thead><tr><th>Mês</th><th>2026</th><th>2027</th><th>Diferença</th><th>Variação</th></tr></thead>
-    <tbody>${months.map((m,i)=>row(names[i],m)).join('')}</tbody>
+    <tbody>${months.map((m,i)=>row(names[i],m,true,!historicalPartial||i!==Number(today.slice(5,7))-1)).join('')}</tbody>
     <tfoot>${row(cutoff?'Acumulado comparável':'Total registado',cutoff?totals:full,false)}</tfoot></table></div>
-    <p class="muted">Valores por data da encomenda, sem anuladas. O traço indica um período futuro ou uma percentagem sem base de comparação.</p>
+    <p class="muted">Valores de encomendas e registos históricos mensais, sem anuladas. ${historicalPartial?'O mês em curso apresenta o histórico completo de 2026 e as vendas parciais de 2027, sem calcular variação. O acumulado compara apenas meses completos. ':''}O traço indica um período futuro ou uma percentagem sem base de comparação.</p>
     </div>`;
 }
 
@@ -965,6 +1144,7 @@ function bindCityClients(){
   });
 }
 function soldBottleStats(order){
+  if(isHistory2026(order))return null;
   const doc=readItems(order.produtos);
   if(doc&&doc.linhas.every(line=>lineCents(line)!==null)){
     const qty=doc.linhas.reduce((sum,line)=>sum+line.qtd,0);
@@ -985,7 +1165,7 @@ function bottleAverageData(facts,period){
   }));
   for(const fact of facts){
     if(!period.include(fact))continue;
-    for(const row of [rows[0],fact.direct?rows[2]:rows[1]]){
+    for(const row of [rows[0],...(fact.direct===null?[]:[fact.direct?rows[2]:rows[1]])]){
       const v=row.years[fact.year];
       if(fact.bottles){
         v.qty+=fact.bottles.qty;v.cents+=fact.bottles.cents;v.known++;
@@ -1014,16 +1194,16 @@ function dashFacts(rows,today){
     if(!/^202[67]-(0[1-9]|1[0-2])-\d{2}$/.test(date)||date>today||dashNormalize(order.estado)==='anulada')return [];
     const cents=Math.round(Number(order.valor)*100);
     if(!Number.isSafeInteger(cents))return [];
-    const direct=isDistributorOrder(order);
+    const historical=isHistory2026(order),channel=orderChannel(order),direct=channel===''?null:channel==='distribuidor';
     const buyer=direct?orderDistributor(order):clientById.get(order.contacto);
     const raw=String(order.distribuidor_id||order.distribuidor||'');
     const unresolvedLabel=String(order.nome||(!/^[a-f0-9-]{36}$/i.test(raw)?raw:'')||'Distribuidor sem ficha');
-    const distributor=direct?{
+    const distributor=direct&&(!historical||buyer)?{
       key:String(buyer?.id||raw),label:String(buyer?.nome||unresolvedLabel),sub:buyer?.empresa&&buyer.empresa!==buyer.nome?buyer.empresa:''
     }:null;
     const city=dashCity(buyer,direct);
     return [{date,year:Number(date.slice(0,4))-2026,month:Number(date.slice(5,7)),cents,
-      direct,distributor,bottles:soldBottleStats(order),city:{key:city?'city:'+dashNormalize(city):'unknown',label:city||'Sem cidade'}}];
+      direct,historical,distributor,bottles:soldBottleStats(order),city:historical&&!buyer?null:{key:city?'city:'+dashNormalize(city):'unknown',label:city||'Sem cidade'}}];
   });
 }
 function dashOptions(facts,dimension){
@@ -1033,7 +1213,7 @@ function dashOptions(facts,dimension){
 }
 
 // Período homólogo quando 2027 está em curso. Antes de 2027, apresenta 2026 até à data disponível.
-function dashPeriod(today,month=''){
+function dashPeriod(today,month='',historicalPartial=false){
   const cutoff=today<'2027-01-01'?null:today>'2027-12-31'?'12-31':today.slice(5);
   const number=Number(month)||0;
   let end=['2026-12-31','2027-12-31'];
@@ -1051,29 +1231,35 @@ function dashPeriod(today,month=''){
   }else if(today<'2027-01-01'){
     end[0]=today;
   }
+  if(historicalPartial){
+    const current=Number(today.slice(5,7)),closed=historyClosedCutoff(today);
+    if(!number){end=['2026-'+closed,'2027-'+closed];if(closed==='00-00')available=[false,false];}
+    else if(number===current){available[0]=false;end[1]=today;}
+  }
   const include=f=>(!number||f.month===number)&&available[f.year]&&f.date<=end[f.year];
-  const label=number?dashMonths[number-1]+(cutoff&&cutoff.slice(0,2)===String(number).padStart(2,'0')&&today.startsWith('2027')&&today.slice(8)!=='31'?' · até dia '+today.slice(8):''):
+  const label=historicalPartial&&(!number||number===Number(today.slice(5,7)))?(number?dashMonths[number-1]+' · 2027 parcial, sem detalhe diário de 2026':'Comparação de meses completos · histórico mensal de 2026'):number?dashMonths[number-1]+(cutoff&&cutoff.slice(0,2)===String(number).padStart(2,'0')&&today.startsWith('2027')&&today.slice(8)!=='31'?' · até dia '+today.slice(8):''):
     cutoff?'Acumulado até '+cutoff.slice(3)+'/'+cutoff.slice(0,2)+' de cada ano':'Vendas de 2026 até à data · 2027 ainda não iniciado';
-  return {available,include,label,cutoff};
+  return {available,include,label,cutoff,historicalPartial};
 }
 function dashData(facts,filters,today){
-  const period=dashPeriod(today,filters.month);
   const visible=facts.filter(f=>
     (!filters.channel||f.direct===(filters.channel==='distribuidor'))&&
     (!filters.distributor||f.distributor?.key===filters.distributor)&&
-    (!filters.city||f.city.key===filters.city));
+    (!filters.city||f.city?.key===filters.city));
+  const historicalPartial=historyMonthInProgress(today)&&visible.some(f=>f.historical&&f.year===0&&f.month===Number(today.slice(5,7)));
+  const period=dashPeriod(today,filters.month,historicalPartial);
   const monthly=Array.from({length:12},(_,i)=>[2026,2027].map(y=>
     today>=y+'-'+String(i+1).padStart(2,'0')+'-01'?0:null));
   const totals=period.available.map(ok=>ok?0:null);
   const maps={distributor:new Map(),city:new Map()};
-  const registeredCounts=[0,0];
+  const registeredCounts=[0,0],historyCounts=[0,0];
   const partial=period.cutoff&&today.startsWith('2027')&&today<'2027-12-31';
   for(const f of visible){
-    const comparableMonth=partial&&f.year===0&&f.month===Number(today.slice(5,7))&&f.date.slice(5)>period.cutoff;
+    const comparableMonth=partial&&!historicalPartial&&f.year===0&&f.month===Number(today.slice(5,7))&&f.date.slice(5)>period.cutoff;
     if(!comparableMonth)monthly[f.month-1][f.year]+=f.cents;
     if(!period.include(f))continue;
     totals[f.year]+=f.cents;
-    registeredCounts[f.year]++;
+    if(f.historical)historyCounts[f.year]++;else registeredCounts[f.year]++;
     for(const dimension of ['distributor','city']){
       const d=f[dimension];
       if(!d)continue;
@@ -1088,7 +1274,7 @@ function dashData(facts,filters,today){
   const sort=groups=>[...groups.values()].sort((a,b)=>
     ((b.values[1]??b.values[0]??0)-(a.values[1]??a.values[0]??0))||
     ((b.values[0]??0)-(a.values[0]??0))||a.label.localeCompare(b.label,'pt'));
-  return {monthly,totals,registeredCounts,distributors:sort(maps.distributor),cities:sort(maps.city),period,averagePrices:bottleAverageData(visible,period)};
+  return {monthly,totals,registeredCounts,historyCounts,distributors:sort(maps.distributor),cities:sort(maps.city),period,averagePrices:bottleAverageData(visible,period)};
 }
 function dashEuro(cents){
   return cents===null?'—':money(cents/100);
@@ -1110,7 +1296,7 @@ function dashRanking(title,groups,empty){
           ${cell(a,0)}${cell(b,1)}<td class="${change.className}">${change.delta}<span class="label-sub ${change.className}">${change.rate}</span></td></tr>`;
       }).join('')||`<tr><td colspan="4" class="empty">${empty}</td></tr>`}</tbody></table></div></div>`;
 }
-function dashTrend(monthly,selected,today){
+function dashTrend(monthly,selected,today,historicalPartial=false){
   const max=Math.max(0,...monthly.flat().map(n=>Math.abs(n??0)));
   const rough=Math.max(100,max)/4;
   const power=Math.pow(10,Math.floor(Math.log10(rough)));
@@ -1120,10 +1306,10 @@ function dashTrend(monthly,selected,today){
   const axis=[1,.75,.5,.25,0].map(r=>`<span>${compact.format(peak*r/100)} €</span>`).join('');
   const stick=(n,i)=>n===null?'<span></span>':`<span class="dash-stick dash-year${i===0?'26':'27'}" style="height:${Math.abs(n)*100/peak}%" title="${i===0?'2026':'2027'} · ${dashEuro(n)}"></span>`;
   const detail=monthly.map((m,i)=>{
-    const ch=dashChange(...m);
+    const ch=historicalPartial&&i===Number(today.slice(5,7))-1?{delta:'—',rate:'—',className:''}:dashChange(...m);
     return `<tr><th scope="row">${dashMonths[i]}</th><td>${dashEuro(m[0])}</td><td>${dashEuro(m[1])}</td><td class="${ch.className}">${ch.delta}</td><td class="${ch.className}">${ch.rate}</td></tr>`;
   }).join('');
-  const partial=today.startsWith('2027')&&today<'2027-12-31'?' O mês em curso compara até ao mesmo dia de 2026.':'';
+  const partial=historicalPartial?' O mês em curso mostra o total mensal de 2026 e as vendas parciais de 2027, sem variação comparável.':today.startsWith('2027')&&today<'2027-12-31'?' O mês em curso compara até ao mesmo dia de 2026.':'';
   return `<div class="panel"><h2>Evolução mensal</h2><p class="compare-period">Janeiro a dezembro · todos os meses dos compradores selecionados</p>
     <div class="dash-legend"><span><i class="dash-year26"></i>2026</span><span><i class="dash-year27"></i>2027</span></div>
     <div class="dash-trend-scroll"><div class="dash-trend">
@@ -1142,13 +1328,13 @@ function dashResults(facts,filters,today){
   return `<div class="dashboard-head"><p class="compare-period">${data.period.label}</p>
     <div class="dash-legend" style="margin:0"><span><i class="dash-year26"></i>2026</span><span><i class="dash-year27"></i>2027</span></div></div>
     <div class="cards compare-summary">
-      ${metrics('Vendas 2026',dashEuro(a),a===null?'Período futuro':data.registeredCounts[0]+' encomendas')}
+      ${metrics('Vendas 2026',dashEuro(a),a===null?'Período futuro':data.registeredCounts[0]+' encomendas'+(data.historyCounts[0]?' · '+data.historyCounts[0]+' registos históricos':''))}
       ${metrics('Vendas 2027',dashEuro(b),b===null?'Período futuro':data.registeredCounts[1]+' encomendas')}
       ${metrics('Diferença',`<span class="${ch.className}">${ch.delta}</span>`)}
       ${metrics('Variação',`<span class="${ch.className}">${ch.rate}</span>`)}
     </div>
     ${bottleAveragePanel(data.averagePrices)}
-    ${dashTrend(data.monthly,filters.month,today)}
+    ${dashTrend(data.monthly,filters.month,today,data.period.historicalPartial)}
     <div class="dash-grid">
     ${dashRanking('Por distribuidor',data.distributors,'Sem encomendas diretas a distribuidores no período.')}
     ${dashRanking('Por cidade',data.cities,'Sem encomendas no período.')}
@@ -1343,7 +1529,7 @@ return `<h1>Dashboard comercial</h1>
 <p class="subtitle">Visão global da atividade comercial da Quinta de Monforte</p>
 <div class="cards">
 ${metrics('Contactos registados',clients.length)}
-${metrics('Encomendas',sales.length)}
+${metrics('Encomendas',sales.filter(o=>!isHistory2026(o)).length,sales.some(isHistory2026)?'Histórico mensal separado':'')}
 ${metrics('Faturação total',money(total))}
 ${metrics('Faturação '+yr,money(annual))}
 ${metrics('Faturação este mês',money(monthly))}
@@ -1364,7 +1550,7 @@ ${dashboardComparison()}
 <div class="panel">
 <div class="toolbar"><button id="compareShortcut">Comparar vendas de 2026 e 2027</button></div>
 <h2>Últimas encomendas</h2>
-${ordersTable(orders.slice(0,6))}
+${ordersTable(orders.filter(o=>!isHistory2026(o)).slice(0,6))}
 </div>`;
 }
 
@@ -1600,7 +1786,7 @@ function purchasesSummary(rows,year=''){
     const value=Number(order.valor);
     if(Number.isFinite(value))total+=Math.round(value*100);
     const date=String(order.data||'').slice(0,10);
-    if(date>last)last=date;
+    if(!isHistory2026(order)&&date>last)last=date;
     const doc=readItems(order.produtos);
     if(!doc||!doc.linhas.every(l=>lineCents(l)!==null)){
       legacy.push(order);
@@ -1623,7 +1809,7 @@ function purchasesSummary(rows,year=''){
   });
   return {products:[...items.values()].sort((a,b)=>b.qtd-a.qtd||a.nome.localeCompare(b.nome,'pt')),
     legacy:legacy.sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))),
-    total,units,last,count:filtered.length};
+    total,units,last,count:filtered.filter(o=>!isHistory2026(o)).length};
 }
 
 function purchaseHistoryResults(rows,year){
@@ -1647,8 +1833,8 @@ function purchaseHistoryResults(rows,year){
         </tr>`).join('')||'<tr><td class="empty" colspan="5">Sem produtos com quantidades registadas neste período.</td></tr>'}
       </tbody></table>
     </div>
-    ${stats.legacy.length?`<p class="muted">Existem ${n(stats.legacy.length)} encomendas sem discriminação dos produtos por quantidade e preço. Os seus valores entram no total acima.</p>
-    <details><summary>Consultar encomendas anteriores sem quantidades discriminadas</summary>
+    ${stats.legacy.length?`<p class="muted">Existem ${n(stats.legacy.length)} registos de vendas sem discriminação dos produtos por quantidade e preço. Os seus valores entram no total acima.</p>
+    <details><summary>Consultar registos anteriores sem quantidades discriminadas</summary>
       <div class="table-wrap"><table class="legacy-table"><thead><tr><th>Data</th><th>Produtos / referências</th><th class="numeric">Valor</th></tr></thead>
       <tbody>${stats.legacy.map(o=>`<tr><td>${dt(o.data)}</td><td class="legacy-items">${esc(productSummary(o.produtos)||'Sem referências')}</td><td class="numeric">${money(o.valor)}</td></tr>`).join('')}</tbody></table></div>
     </details>`:''}
@@ -1837,11 +2023,12 @@ function salesPage(){
 return `<h1>Encomendas / Vendas</h1>
 <p class="subtitle">Encomendas de clientes e distribuidores</p>
 <div class="toolbar">
-<button id="addOrder">+ Nova encomenda</button><button class="ghost" id="openRappelFromSales">Rappel de distribuidores</button>
+<button id="addOrder">+ Nova encomenda</button><button class="secondary" id="openHistory2026">Histórico de vendas 2026</button><button class="ghost" id="openRappelFromSales">Rappel de distribuidores</button>
 <select id="orderFilter" aria-label="Filtrar encomendas">
 <option value="">Todas as encomendas</option>
 <option value="cliente">Clientes</option>
 <option value="distribuidor">Distribuidores</option>
+<option value="historico">Histórico 2026</option>
 </select></div>
 <div class="panel" id="orderList">${ordersTable(orders)}</div>`;
 }
@@ -1858,6 +2045,7 @@ function readItems(value){
 }
 
 function productSummary(value){
+  if(history2026Meta(value))return 'Histórico mensal · sem produtos discriminados';
   const doc=readItems(value);
   if(!doc)return value||'';
   return doc.linhas.map(l=>l.nome+' · '+l.qtd+' × '+money(l.centimos/100)+' = '+money(l.qtd*l.centimos/100)).join('\n');
@@ -1975,6 +2163,7 @@ function openOrder(id=null){
   if(role!=='admin')return;
   const current = orders.find(o=>o.id===id) || null;
   if(id&&!current)return;
+  if(current&&isHistory2026(current))return openHistory2026(current.id);
   const savedItems=readItems(current?.produtos);
   const legacy=!!current&&!savedItems;
   const original=orderDistributor(current);
@@ -2130,7 +2319,7 @@ async function deleteOrder(id){
   const o=orders.find(x=>x.id===id);
   if(!o)return;
 
-  if(!confirm('Tens a certeza de que queres apagar esta encomenda?'))return;
+  if(!confirm(isHistory2026(o)?'Apagar este registo histórico mensal?':'Tens a certeza de que queres apagar esta encomenda?'))return;
 
   const r=await db.from('encomendas').delete().eq('id',id);
 
@@ -3053,7 +3242,7 @@ return `<h1>Relatórios</h1>
 <div class="cards">
 ${metrics('Clientes',clients.length)}
 ${metrics('Visitas',visits.length)}
-${metrics('Encomendas',orders.length)}
+${metrics('Encomendas',orders.filter(o=>!isHistory2026(o)).length,orders.some(isHistory2026)?orders.filter(isHistory2026).length+' registos históricos':'')}
 ${metrics('Faturação',money(orders.reduce((s,o)=>s+Number(o.valor||0),0)))}
 </div>
 <div class="panel">
@@ -3301,11 +3490,12 @@ $('compareChannel')?.addEventListener('change',e=>{
   $('compareResults').innerHTML=comparisonResults(e.target.value);
 });
 $('addOrder')?.addEventListener('click',()=>openOrder());
+$('openHistory2026')?.addEventListener('click',()=>openHistory2026());
 $('openRappelFromSales')?.addEventListener('click',()=>goToModule('rappel'));
 $('orderFilter')?.addEventListener('change',e=>{
   const filter=e.target.value;
   $('orderList').innerHTML=ordersTable(orders.filter(o=>
-    !filter||isDistributorOrder(o)===(filter==='distribuidor')
+    !filter||(filter==='historico'?isHistory2026(o):orderChannel(o)===filter)
   ));
 });
 $('addWine')?.addEventListener('click',()=>openWine());
@@ -3319,7 +3509,7 @@ b.onclick=()=>openWine(b.dataset.wine)
 );
 
 $('csvClients')?.addEventListener('click',()=>csv(clients.map(c=>({...c,refs:clientRefsSummary(c.refs),'Classificação comercial':clientClassLabels[clientClassification(c)]})),'clientes.csv'));
-$('csvOrders')?.addEventListener('click',()=>csv(orders.map(o=>({...o,produtos:productSummary(o.produtos),notas:orderPaymentData(o.notas).texto,'Condição de pagamento':orderPaymentCondition(o)})),'encomendas.csv'));
+$('csvOrders')?.addEventListener('click',()=>csv(orders.map(o=>({...o,produtos:productSummary(o.produtos),notas:orderPaymentData(o.notas).texto,'Condição de pagamento':isHistory2026(o)?'':orderPaymentCondition(o),'Tipo de registo':isHistory2026(o)?'Histórico mensal':'Encomenda'})),'encomendas.csv'));
 $('csvStock')?.addEventListener('click',()=>{if(role==='admin')csv(stockExportRows(),'stock_2027.csv')});
 }
 
