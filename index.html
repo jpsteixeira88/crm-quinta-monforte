@@ -490,6 +490,32 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .client-class-panel .client-class-card strong{font-size:20px;line-height:1.2;overflow-wrap:anywhere;max-width:100%}
 @media(max-width:600px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.dashboard-kpis>.card{padding:10px}.client-class-panel .client-class-card strong{font-size:18px}}
 
+/* Distribuidores: aproveitar a largura disponível e preservar números completos. */
+#app.is-distributors .layout{display:block}
+#app.is-distributors main{max-width:none;width:100%;margin:0 auto;padding-inline:clamp(12px,2vw,36px)}
+.distributors-toolbar{gap:10px}
+.distributors-toolbar #findDistributor{width:min(360px,100%);min-width:0}
+.distributors-list-panel{width:100%;min-width:0;padding:14px}
+.distributors-table-wrap{width:100%;overflow-x:auto}
+.distributors-table{width:100%;min-width:1040px;table-layout:auto;font-variant-numeric:tabular-nums}
+.distributors-table th,.distributors-table td{padding:10px 9px;vertical-align:middle;line-height:1.35}
+.distributors-table th{font-size:13px}
+.distributors-table td{font-size:14px}
+.distributors-table th:nth-child(1),.distributors-table th:nth-child(2){min-width:155px}
+.distributors-table td:first-child{font-weight:600}
+.distributors-table th:nth-child(4){min-width:112px}
+.distributors-table th:nth-child(6){min-width:205px}
+.distributors-table td:nth-child(3),.distributors-table td:nth-child(5),.distributors-table td:nth-child(7){white-space:nowrap}
+.distributors-table td:nth-child(6){overflow-wrap:anywhere}
+.distributors-table tbody tr:not([hidden]):hover{background:var(--p2)}
+@media(min-width:1051px){
+  #app.is-distributors #navToggle{display:inline-flex;flex-shrink:0;align-items:center;gap:6px;padding:8px 10px;min-height:40px}
+  #app.is-distributors #nav{position:fixed;top:var(--header-height);left:0;right:auto;bottom:0;height:calc(100vh - var(--header-height));height:calc(100dvh - var(--header-height));z-index:5;width:min(310px,calc(100vw - 22px));padding:16px 14px 28px;visibility:hidden;transform:translateX(-102%);transition:transform .2s ease,visibility .2s;box-shadow:12px 0 36px #0007}
+  #app.is-distributors.nav-open #nav{visibility:visible;transform:translateX(0)}
+  #app.is-distributors.nav-open #navBackdrop{display:block;position:fixed;z-index:4;inset:var(--header-height) 0 0;width:100%;height:calc(100vh - var(--header-height));background:#0009;border:0;border-radius:0;padding:0;min-height:0}
+}
+@media(max-width:600px){.distributors-list-panel{padding:8px}.distributors-toolbar #findDistributor{width:100%;flex-basis:100%}.distributors-table td{font-size:13px}}
+
 </style>
 </head>
 <body>
@@ -3089,14 +3115,14 @@ function distributorsPage(){
     <p>${esc(distributorError)}</p><button id="retryDistributors">Tentar novamente</button></div>`;
   return `<h1>Distribuidores</h1>
   <p class="subtitle">Gestão da rede de distribuição da Quinta de Monforte</p>
-  <div class="toolbar">
+  <div class="toolbar distributors-toolbar">
     <input type="search" id="findDistributor" placeholder="Pesquisar distribuidor, NIF ou cidade" aria-label="Pesquisar distribuidores">
     <select id="activeFilter" aria-label="Estado"><option value="">Todos os estados</option><option value="true">Ativos</option><option value="false">Inativos</option></select>
     <button id="addDistributor">+ Novo distribuidor</button>
   </div>
-  <div class="panel">
-    <div class="table-wrap">
-      <table>
+  <div class="panel distributors-list-panel">
+    <div class="table-wrap distributors-table-wrap">
+      <table class="distributors-table" aria-label="Lista de distribuidores">
         <thead>
           <tr>
             <th>Nome</th>
@@ -3522,6 +3548,7 @@ return render();
 }
 
 $('app').classList.toggle('is-home',page==='inicio');
+$('app').classList.toggle('is-distributors',page==='distribuidores'&&role==='admin');
 $('content').innerHTML=html;
 if(page==='inicio')bindHomePage();
 if(page==='rappel'&&role==='admin')bindRappelPage();
