@@ -573,6 +573,24 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 }
 @media(max-width:600px){#content[data-module="visitas"] .panel{padding:8px}#content[data-module="visitas"] td{font-size:13px}}
 
+/* Página inicial em largura total, com os nove módulos bem distribuídos. */
+#app.is-home .layout{display:block}
+#app.is-home main{max-width:none;width:100%;margin:0 auto;padding:clamp(22px,3vw,40px) clamp(12px,2vw,36px)}
+.home-page{width:100%;min-width:0}
+.home-grid{width:100%}
+.home-grid .home-module{min-width:0}
+@media(min-width:901px){
+  .home-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.2vw,22px)}
+  .home-grid:has(.home-module:nth-child(7)){min-height:clamp(372px,55vh,600px);grid-auto-rows:minmax(116px,1fr)}
+  .home-grid .home-module{min-height:124px;padding:clamp(16px,1.6vw,28px);gap:clamp(12px,1.2vw,20px)}
+  .home-icon-box{width:52px;height:52px}
+  .home-icon-box .nav-icon{width:27px;height:27px}
+  .home-module-label{font-size:clamp(16px,1.4vw,20px);overflow-wrap:anywhere}
+  .home-arrow{font-size:27px}
+}
+@media(max-width:900px){.home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#app.is-home main{padding:25px 14px}}
+
 </style>
 </head>
 <body>
