@@ -407,6 +407,23 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .dashboard-rappel-table{min-width:680px}
 @media(max-width:600px){.client-class-cards{gap:7px}.client-class-card{padding:10px 8px;gap:5px;font-size:12px}.client-class-card strong{font-size:23px}.client-city-panel .city-list-row{grid-template-columns:minmax(80px,1fr) minmax(50px,1fr) minmax(90px,1fr);gap:8px}}
 
+
+/* Carteira comercial por canal */
+.client-channel-table{min-width:570px;font-variant-numeric:tabular-nums}
+.client-channel-table th,.client-channel-table td{vertical-align:middle}
+.client-channel-table th[scope="row"]{color:var(--t);min-width:112px}
+.client-channel-table th:not(:first-child),.client-channel-table td{width:18%}
+.client-channel-table .channel-link,.client-channel-table .channel-count{padding:0;background:transparent;text-align:left;width:100%;border:0;border-radius:4px}
+.client-channel-table .channel-link{color:var(--t);font-weight:bold;overflow-wrap:anywhere}
+.client-channel-table .channel-link:hover{color:var(--gold);text-decoration:underline}
+.client-channel-table .channel-count{color:var(--class-color);min-width:52px;padding:3px}
+.client-channel-table .channel-count b{display:block;font-size:15px}
+.client-channel-table .channel-count:hover{background:var(--p2);text-decoration:underline}
+.channel-track{display:block;height:6px;border-radius:4px;background:var(--b);margin-top:5px;overflow:hidden}
+.channel-track i{height:100%;display:block;background:var(--class-color);border-radius:4px}
+.channel-share{display:block;font-size:11px;color:var(--m);margin-top:4px}
+.client-channel-table tfoot th,.client-channel-table tfoot td{background:var(--p2);font-weight:bold}
+
 </style>
 </head>
 <body>
@@ -809,6 +826,48 @@ function dashboardClientClassification(){
     <p class="muted client-class-note">Clica numa categoria para ver as respetivas fichas. Os registos sem classificação não são contabilizados como clientes nem prospectos.</p>
   </section>`;
 }
+// Análise por canal e classificação, sem perder contactos com canais antigos ou em branco.
+function clientChannelDimension(client){
+  const key=dashNormalize(client?.tipo);
+  if(!key)return {key:'sem_canal',label:'Sem canal'};
+  const aliases={garrafeiras:'garrafeira',restaurantes:'restaurante',minimercados:'minimercado',particulares:'particular'};
+  const canonical=aliases[key]||key;
+  const label=clientChannelOptions.find(option=>dashNormalize(option)===canonical);
+  return label?{key:canonical,label}:{key:'outros_canais',label:'Outros canais'};
+}
+function clientChannelStats(rows){
+  const groups=new Map(clientChannelOptions.map(label=>[dashNormalize(label),{key:dashNormalize(label),label,cliente:0,prospecto:0,por_classificar:0,count:0}]));
+  for(const client of rows){
+    const dim=clientChannelDimension(client);
+    const group=groups.get(dim.key)||{...dim,cliente:0,prospecto:0,por_classificar:0,count:0};
+    group[clientClassification(client)]++;group.count++;
+    groups.set(dim.key,group);
+  }
+  return [...groups.values()].sort((a,b)=>{
+    const keys=[...clientChannelOptions.map(dashNormalize),'outros_canais','sem_canal'];
+    return keys.indexOf(a.key)-keys.indexOf(b.key);
+  });
+}
+function dashboardClientChannels(){
+  const stats=clientChannelStats(clients),totals=clientClassStats(clients);
+  const ceiling=Math.max(1,...stats.flatMap(row=>clientClassKeys.map(k=>row[k])));
+  const n=x=>new Intl.NumberFormat('pt-PT').format(x);
+  const percentage=x=>clients.length?new Intl.NumberFormat('pt-PT',{style:'percent',maximumFractionDigits:1}).format(x/clients.length):'0%';
+  return `<section class="panel client-channel-panel">
+    <div class="rappel-heading"><div><h2>Clientes e prospectos por canal / tipo</h2><p class="compare-period">Distribuição da carteira comercial por segmento</p></div><b class="muted">${n(clients.length)} contactos</b></div>
+    <div class="table-wrap"><table class="client-channel-table" aria-label="Clientes e prospectos por canal">
+    <thead><tr><th>Canal / tipo</th><th>Clientes</th><th>Prospectos</th><th>Por classificar</th><th>Total</th></tr></thead>
+    <tbody>${stats.map(row=>`<tr>
+      <th scope="row"><button type="button" class="channel-link" data-channel-contacts="${row.key}">${esc(row.label)}</button></th>
+      ${clientClassKeys.map(key=>`<td><button type="button" class="channel-count class-${key}" data-channel-contacts="${row.key}" data-channel-class="${key}" aria-label="${esc(row.label)}, ${clientClassPlural[key]}: ${row[key]}">
+        <b>${n(row[key])}</b><span class="channel-track" aria-hidden="true"><i style="width:${row[key]*100/ceiling}%"></i></span></button></td>`).join('')}
+      <td><b>${n(row.count)}</b><small class="channel-share">${percentage(row.count)}</small></td>
+    </tr>`).join('')}</tbody>
+    <tfoot><tr><th scope="row">Total</th>${clientClassKeys.map(key=>`<td><b>${n(totals[key])}</b></td>`).join('')}<td><b>${n(clients.length)}</b></td></tr></tfoot>
+    </table></div>
+    <p class="muted client-class-note">Clica num canal ou numa quantidade para consultar as fichas correspondentes. Canais antigos diferentes das quatro opções ficam em «Outros canais»; fichas sem canal ficam em «Sem canal».</p>
+  </section>`;
+}
 function clientCityDimension(client){
   const city=dashCity(client,false);
   return {key:city?'city:'+dashNormalize(city):'unknown',label:city||'Sem cidade'};
@@ -846,15 +905,18 @@ function dashboardClientCities(){
     </div>
     </section>`;
 }
-let clientCityFilter='',clientClassFilter='';
+let clientCityFilter='',clientClassFilter='',clientChannelFilter='';
 function bindCityClients(){
+  document.querySelectorAll('[data-channel-contacts]').forEach(button=>button.onclick=()=>{
+    clientChannelFilter=button.dataset.channelContacts;clientClassFilter=button.dataset.channelClass||'';clientCityFilter='';window.cs='';page='clientes';render();
+  });
   document.querySelectorAll('[data-client-class]').forEach(button=>button.onclick=()=>{
-    clientClassFilter=button.dataset.clientClass;clientCityFilter='';window.cs='';page='clientes';render();
+    clientClassFilter=button.dataset.clientClass;clientCityFilter='';clientChannelFilter='';window.cs='';page='clientes';render();
   });
   document.querySelectorAll('[data-city-clients]').forEach(button=>{
     button.onclick=()=>{
       clientCityFilter=button.dataset.cityClients;
-      clientClassFilter='';
+      clientClassFilter='';clientChannelFilter='';
       window.cs='';
       page='clientes';
       render();
@@ -1116,6 +1178,7 @@ ${metrics('Faturação este mês',money(monthly))}
 ${metrics('Visitas futuras',up)}
 </div>
 ${dashboardClientClassification()}
+${dashboardClientChannels()}
 ${dashboardClientCities()}
 ${dashboardRappelPanel()}
 ${dashboardComparison()}
@@ -1154,9 +1217,11 @@ function clientsPage(){
 let s=window.cs||'';
 
 const cities=clientCityStats(clients).sort((a,b)=>a.label.localeCompare(b.label,'pt'));
+const channels=clientChannelStats(clients);
+if(clientChannelFilter&&!channels.some(c=>c.key===clientChannelFilter))clientChannelFilter='';
 if(clientCityFilter&&!cities.some(c=>c.key===clientCityFilter))clientCityFilter='';
-let list=clients.filter(c=>(!clientCityFilter||clientCityDimension(c).key===clientCityFilter)&&(!clientClassFilter||clientClassification(c)===clientClassFilter)&&[
-c.nome,c.empresa,c.local,c.cidade,c.estado,c.telefone,c.email
+let list=clients.filter(c=>(!clientCityFilter||clientCityDimension(c).key===clientCityFilter)&&(!clientClassFilter||clientClassification(c)===clientClassFilter)&&(!clientChannelFilter||clientChannelDimension(c).key===clientChannelFilter)&&[
+c.nome,c.empresa,c.local,c.cidade,c.estado,c.telefone,c.email,c.tipo
 ].map(dashNormalize).join(' ').includes(dashNormalize(s)));
 
 return `<h1>Clientes</h1>
@@ -1167,6 +1232,8 @@ return `<h1>Clientes</h1>
 ${cities.map(c=>`<option value="${esc(c.key)}" ${clientCityFilter===c.key?'selected':''}>${esc(c.label)} (${c.count})</option>`).join('')}</select>
 <select id="clientClassFilter" aria-label="Filtrar classificação"><option value="">Todas as classificações</option>
 ${clientClassKeys.map(k=>`<option value="${k}" ${clientClassFilter===k?'selected':''}>${clientClassPlural[k]}</option>`).join('')}</select>
+<select id="clientChannelFilter" aria-label="Filtrar por canal ou tipo"><option value="">Todos os canais</option>
+${channels.map(c=>`<option value="${esc(c.key)}" ${clientChannelFilter===c.key?'selected':''}>${esc(c.label)}</option>`).join('')}</select>
 <span class="muted">${list.length} ${list.length===1?'contacto':'contactos'}</span>
 ${role==='admin'?'<button id="addClient">+ Novo cliente</button>':''}
 </div>
@@ -3037,6 +3104,7 @@ if(page==='produtos'&&role==='admin')bindProductTable();
 $('addClient')?.addEventListener('click',()=>openClient());
 $('clientCityFilter')?.addEventListener('change',e=>{clientCityFilter=e.target.value;render()});
 $('clientClassFilter')?.addEventListener('change',e=>{clientClassFilter=e.target.value;render()});
+$('clientChannelFilter')?.addEventListener('change',e=>{clientChannelFilter=e.target.value;render()});
 
 $('searchClient')?.addEventListener('input',e=>{
 window.cs=e.target.value;
