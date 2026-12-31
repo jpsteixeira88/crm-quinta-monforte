@@ -491,8 +491,8 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 @media(max-width:600px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.dashboard-kpis>.card{padding:10px}.client-class-panel .client-class-card strong{font-size:18px}}
 
 /* Distribuidores: aproveitar a largura disponível e preservar números completos. */
-#app:is(.is-distributors,.is-clients,.is-dashboard) .layout{display:block}
-#app:is(.is-distributors,.is-clients,.is-dashboard) main{max-width:none;width:100%;margin:0 auto;padding-inline:clamp(12px,2vw,36px)}
+#app:is(.is-distributors,.is-clients,.is-dashboard,.is-sales) .layout{display:block}
+#app:is(.is-distributors,.is-clients,.is-dashboard,.is-sales) main{max-width:none;width:100%;margin:0 auto;padding-inline:clamp(12px,2vw,36px)}
 .distributors-toolbar{gap:10px}
 .distributors-toolbar #findDistributor{width:min(360px,100%);min-width:0}
 .distributors-list-panel{width:100%;min-width:0;padding:14px}
@@ -509,10 +509,10 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .distributors-table td:nth-child(6){overflow-wrap:anywhere}
 .distributors-table tbody tr:not([hidden]):hover{background:var(--p2)}
 @media(min-width:1051px){
-  #app:is(.is-distributors,.is-clients,.is-dashboard) #navToggle{display:inline-flex;flex-shrink:0;align-items:center;gap:6px;padding:8px 10px;min-height:40px}
-  #app:is(.is-distributors,.is-clients,.is-dashboard) #nav{position:fixed;top:var(--header-height);left:0;right:auto;bottom:0;height:calc(100vh - var(--header-height));height:calc(100dvh - var(--header-height));z-index:5;width:min(310px,calc(100vw - 22px));padding:16px 14px 28px;visibility:hidden;transform:translateX(-102%);transition:transform .2s ease,visibility .2s;box-shadow:12px 0 36px #0007}
-  #app:is(.is-distributors,.is-clients,.is-dashboard).nav-open #nav{visibility:visible;transform:translateX(0)}
-  #app:is(.is-distributors,.is-clients,.is-dashboard).nav-open #navBackdrop{display:block;position:fixed;z-index:4;inset:var(--header-height) 0 0;width:100%;height:calc(100vh - var(--header-height));background:#0009;border:0;border-radius:0;padding:0;min-height:0}
+  #app:is(.is-distributors,.is-clients,.is-dashboard,.is-sales) #navToggle{display:inline-flex;flex-shrink:0;align-items:center;gap:6px;padding:8px 10px;min-height:40px}
+  #app:is(.is-distributors,.is-clients,.is-dashboard,.is-sales) #nav{position:fixed;top:var(--header-height);left:0;right:auto;bottom:0;height:calc(100vh - var(--header-height));height:calc(100dvh - var(--header-height));z-index:5;width:min(310px,calc(100vw - 22px));padding:16px 14px 28px;visibility:hidden;transform:translateX(-102%);transition:transform .2s ease,visibility .2s;box-shadow:12px 0 36px #0007}
+  #app:is(.is-distributors,.is-clients,.is-dashboard,.is-sales).nav-open #nav{visibility:visible;transform:translateX(0)}
+  #app:is(.is-distributors,.is-clients,.is-dashboard,.is-sales).nav-open #navBackdrop{display:block;position:fixed;z-index:4;inset:var(--header-height) 0 0;width:100%;height:calc(100vh - var(--header-height));background:#0009;border:0;border-radius:0;padding:0;min-height:0}
 }
 @media(max-width:600px){.distributors-list-panel{padding:8px}.distributors-toolbar #findDistributor{width:100%;flex-basis:100%}.distributors-table td{font-size:13px}}
 
@@ -532,6 +532,25 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .clients-table th:last-child{text-align:right}
 .clients-table tbody tr:not([hidden]):hover{background:var(--p2)}
 @media(max-width:600px){.clients-list-panel{padding:8px}.clients-toolbar #searchClient{width:100%;max-width:none;flex-basis:100%}.clients-toolbar select{flex:1 1 140px}.clients-table td{font-size:13px}}
+
+/* Vendas: tabela de encomendas em largura total e histórico com espaço de trabalho. */
+#app.is-sales #orderList{width:100%;min-width:0;padding:14px}
+#app.is-sales #orderList .table-wrap{width:100%;overflow-x:auto}
+#app.is-sales #orderList table{width:100%;min-width:930px;table-layout:auto;font-variant-numeric:tabular-nums}
+#app.is-sales #orderList th,#app.is-sales #orderList td{padding:10px 12px;vertical-align:middle;line-height:1.35}
+#app.is-sales #orderList th{font-size:13px}
+#app.is-sales #orderList td{font-size:14px}
+#app.is-sales #orderList th:nth-child(2){min-width:185px}
+#app.is-sales #orderList th:nth-child(3){min-width:220px}
+#app.is-sales #orderList td:nth-child(1),#app.is-sales #orderList td:nth-child(4),#app.is-sales #orderList td:nth-child(5),#app.is-sales #orderList td:nth-child(6){white-space:nowrap}
+#app.is-sales #orderList th:last-child{text-align:right}
+#app.is-sales #orderList .label-sub{display:block;color:var(--m);font-size:12px;margin-top:3px}
+#app.is-sales #orderList tbody tr:hover{background:var(--p2)}
+#modal .modal-box:has(#history2026Form){width:100%;max-width:none}
+#history2026Form .history-2026-table{width:100%}
+#history2026Form .history-2026-table th,#history2026Form .history-2026-table td{padding:10px 12px}
+@media(min-width:1051px){#history2026Form .history-2026-table input{width:min(190px,100%)}#history2026Form .history-2026-table input.history-qty{width:min(155px,100%)}}
+@media(max-width:600px){#app.is-sales #orderList{padding:8px}#app.is-sales #orderList td{font-size:13px}#modal .modal-box:has(#history2026Form){padding:12px}}
 
 </style>
 </head>
@@ -3568,6 +3587,7 @@ $('app').classList.toggle('is-home',page==='inicio');
 $('app').classList.toggle('is-distributors',page==='distribuidores'&&role==='admin');
 $('app').classList.toggle('is-clients',page==='clientes');
 $('app').classList.toggle('is-dashboard',page==='dashboard'&&role==='admin');
+$('app').classList.toggle('is-sales',page==='vendas'&&role==='admin');
 $('content').innerHTML=html;
 if(page==='inicio')bindHomePage();
 if(page==='rappel'&&role==='admin')bindRappelPage();
