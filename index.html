@@ -253,16 +253,16 @@ function ordersTable(rows){
   <table>
   <thead><tr>
   <th>Data</th>
-  <th>Cliente</th>
+  <th>Cliente / Distribuidor</th>
   <th>Produtos</th>
   <th>Valor</th>
-  <th>Cidade</th>
+  <th>Estado</th>
   <th>Ações</th>
   </tr></thead>
   <tbody>
   ${rows.map(o=>`<tr>
   <td>${dt(o.data)}</td>
-  <td>${esc(o.nome||cname(o.contacto))}</td>
+  <td>${esc(o.nome||orderDistributor(o)?.nome||cname(o.contacto))} ${isDistributorOrder(o)?'<span class="pill">Distribuidor</span>':''}</td>
   <td>${esc(o.produtos)}</td>
   <td>${money(o.valor)}</td>
   <td>${esc(o.estado||'—')}</td>
@@ -541,26 +541,53 @@ async function deleteVisit(id){
   await refresh();
 }
 
+// Uma encomenda direta a um distribuidor não tem contacto de cliente.
+function isDistributorOrder(order){
+  return !!(order && !order.contacto && (order.distribuidor_id || order.distribuidor));
+}
+
+function orderDistributor(order){
+  if(!isDistributorOrder(order))return null;
+  const key=order.distribuidor_id||order.distribuidor;
+  const byId=distributors.find(d=>d.id===key);
+  if(byId || order.distribuidor_id)return byId;
+  const byName=distributors.filter(d=>d.nome===key);
+  return byName.length===1?byName[0]:null;
+}
+
 function salesPage(){
 return `<h1>Encomendas / Vendas</h1>
-<p class="subtitle">Registo comercial de encomendas — apenas administrador</p>
-<div class="toolbar"><button id="addOrder">+ Nova encomenda</button></div>
-<div class="panel">${ordersTable(orders)}</div>`;
+<p class="subtitle">Encomendas de clientes e distribuidores</p>
+<div class="toolbar">
+<button id="addOrder">+ Nova encomenda</button>
+<select id="orderFilter" aria-label="Filtrar encomendas">
+<option value="">Todas as encomendas</option>
+<option value="cliente">Clientes</option>
+<option value="distribuidor">Distribuidores</option>
+</select></div>
+<div class="panel" id="orderList">${ordersTable(orders)}</div>`;
 }
 
 function openOrder(id=null){
+  if(role!=='admin')return;
   const current = orders.find(o=>o.id===id) || null;
-
+  if(id&&!current)return;
+  const original=orderDistributor(current);
+  const wasDistributor=isDistributorOrder(current);
   $('modalTitle').textContent = current ? 'Editar encomenda' : 'Nova encomenda';
 
   $('modalBody').innerHTML = `<form id="orderForm">
   <div class="form-grid">
-  <div class="field span2">
-  <label>Cliente *</label>
-  <select name="contacto" required>
-  <option value="">Selecionar cliente</option>
-  ${clients.map(c=>`<option value="${c.id}" ${current?.contacto===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}
+  <div class="field">
+  <label for="orderType">Tipo de comprador</label>
+  <select id="orderType">
+    <option value="cliente">Cliente</option>
+    <option value="distribuidor" ${wasDistributor?'selected':''}>Distribuidor</option>
   </select></div>
+  <div class="field span2">
+  <label for="orderBuyer" id="buyerLabel"></label>
+  <select id="orderBuyer" required></select>
+  <small id="buyerHint" role="status"></small></div>
 
   <div class="field">
   <label>Data *</label>
@@ -599,26 +626,63 @@ function openOrder(id=null){
 
   $('modal').classList.remove('hidden');
 
-  $('orderForm').onsubmit=async e=>{
+  const type=$('orderType'), buyer=$('orderBuyer'), form=$('orderForm');
+  const save=form.querySelector('button[type=submit]');
+  function populate(){
+    const direct=type.value==='distribuidor';
+    const title=direct?'Distribuidor':'Cliente';
+    const options=direct?distributors.filter(d=>d.ativo||d===original):clients;
+    const selected=direct?original?.id:current?.contacto;
+    $('buyerLabel').textContent=title+' *';
+    buyer.innerHTML='<option value="">Selecionar '+title.toLowerCase()+'</option>'+
+      options.map(item=>{
+        const label=[item.nome,item.cidade||item.local,item.nif,direct&&!item.ativo?'Inativo':''].filter(Boolean).join(' · ');
+        return `<option value="${esc(item.id)}" ${item.id===selected?'selected':''}>${esc(label)}</option>`;
+      }).join('');
+    $('buyerHint').textContent=direct&&distributorError?'Não foi possível carregar os distribuidores. Tenta novamente no menu Distribuidores.':
+      direct&&wasDistributor&&!original?'Distribuidor original indisponível. Confirma o destinatário antes de guardar.':
+      options.length?'':direct?'Regista ou ativa um distribuidor no menu Distribuidores.':'Regista primeiro um cliente no menu Clientes.';
+    save.disabled=!options.length;
+  }
+  type.onchange=populate;
+  populate();
+
+  form.onsubmit=async e=>{
     e.preventDefault();
-
-    let d=Object.fromEntries(new FormData(e.target).entries());
-    let c=clients.find(x=>x.id===d.contacto);
-
+    if(save.disabled)return;
+    const direct=type.value==='distribuidor';
+    const target=(direct?distributors:clients).find(item=>item.id===buyer.value);
+    if(!target || (direct&&!target.ativo&&target!==original))return err('Seleciona um comprador válido.');
+    const d=Object.fromEntries(new FormData(form).entries());
     Object.assign(d,{
-      owner_id:user.id,
-      nome:c?.nome||'',
+      contacto:direct?null:target.id,
+      nome:target.nome,
       valor:Number(d.valor)
     });
-
-    let r=current
-      ? await db.from('encomendas').update(d).eq('id',current.id)
-      : await db.from('encomendas').insert(d);
-
-    if(r.error)return err(r.error);
-
-    close();
-    await refresh();
+    if(!current)d.owner_id=user.id;
+    if(direct||wasDistributor){
+      // Usa a chave estrangeira quando disponível ou o UUID no campo de texto existente.
+      if(orders.some(row=>'distribuidor_id' in row)){
+        d.distribuidor_id=direct?target.id:null;
+        if(orders.some(row=>'distribuidor' in row))d.distribuidor=direct?target.nome:null;
+      }else{
+        d.distribuidor=direct?target.id:null;
+      }
+    }
+    save.disabled=true;
+    type.disabled=true;
+    try{
+      const table=db.from('encomendas');
+      const request=current?table.update(d).eq('id',current.id):table.insert(d);
+      const result=await request.select('id').single();
+      if(result.error)throw result.error;
+    }catch(error){
+      save.disabled=false;
+      type.disabled=false;
+      return err(error);
+    }
+    if(form.isConnected)close();
+    try{await refresh()}catch(error){err('Encomenda guardada. Atualiza a página para ver os dados.')}
   };
 }
 
@@ -927,7 +991,13 @@ b.onclick=()=>viewClient(b.dataset.view)
 );
 
 $('addVisit')?.addEventListener('click',openVisit);
-$('addOrder')?.addEventListener('click',openOrder);
+$('addOrder')?.addEventListener('click',()=>openOrder());
+$('orderFilter')?.addEventListener('change',e=>{
+  const filter=e.target.value;
+  $('orderList').innerHTML=ordersTable(orders.filter(o=>
+    !filter||isDistributorOrder(o)===(filter==='distribuidor')
+  ));
+});
 $('addWine')?.addEventListener('click',()=>openWine());
 
 document.querySelectorAll('[data-wine]').forEach(b=>
