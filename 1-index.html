@@ -73,17 +73,6 @@ header{padding:0 12px}
 .brand{font-size:16px}
 main{padding:12px}
 }
-/* Distribuidores: comparação comercial 2026/2027 */
-main:has(.dist-page){margin:0 auto}
-.dist-table{min-width:1000px}
-.dist-month-table{min-width:610px}
-.dist-actions{white-space:nowrap}
-.dist-up{color:#93d5a5}
-.dist-down{color:#ffaaa5}
-.dist-input-table{min-width:390px}
-.dist-input-table input{width:100%;padding:10px;background:var(--bg);color:var(--t);border:1px solid #526454;border-radius:8px;font-size:15px}
-.modal-box:has(#distSalesForm){width:min(1200px,100%);max-height:calc(100dvh - 32px)}
-.dist-table tfoot th{border-top:2px solid var(--b);font-size:13px}
 </style>
 </head>
 <body>
@@ -122,7 +111,6 @@ main:has(.dist-page){margin:0 auto}
 <button data-page="dashboard" class="admin-only active">▦ Dashboard</button>
 <button data-page="clientes">♙ Clientes</button>
 <button data-page="vendas" class="admin-only">€ Vendas</button>
-<button data-page="distribuidores" class="admin-only">▥ Distribuidores</button>
 <button data-page="produtos" class="admin-only">◇ Produtos</button>
 <button data-page="relatorios" class="admin-only">▤ Relatórios</button>
 </nav>
@@ -208,16 +196,19 @@ clients=a.data||[];
 visits=b.data||[];
 
 if(role==='admin'){
-  let [o,w]=await Promise.all([
+  let [o,w,d]=await Promise.all([
     db.from('encomendas').select('*').order('data',{ascending:false}),
-    db.from('vinhos').select('id,nome,ano,preco,notas,created_at').order('nome')
+    db.from('vinhos').select('id,nome,ano,preco,notas,created_at').order('nome'),
+    Promise.resolve({data:[],error:null})
   ]);
 
   if(o.error)throw o.error;
   if(w.error)throw w.error;
+  if(d.error)throw d.error;
 
   orders=o.data||[];
   wines=w.data||[];
+  distributors=d.data||[];
 }
 }
 
@@ -231,8 +222,7 @@ if(role==='comercial')page='clientes';
 document.querySelectorAll('#nav button').forEach(b=>{
 b.onclick=()=>{
 page=b.dataset.page;
-if(page==='distribuidores'&&role==='admin')loadDistributorData();
-else render();
+render();
 };
 });
 }
@@ -648,199 +638,42 @@ ${wines.map(w=>`<tr>
 }
 
 
-let distributorSales=[],distLoading=false,distError='',distPeriod='ano';
-const distNames=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-
-function distMonths(){
-  if(distPeriod==='ano')return Array.from({length:12},(_,i)=>i+1);
-  if(distPeriod==='acumulado'){
-    const last=Math.max(0,...distributorSales.filter(r=>Number(r.ano)===2027).map(r=>Number(r.mes)));
-    return Array.from({length:last},(_,i)=>i+1);
-  }
-  return [Number(distPeriod)];
-}
-
-function distSum(id,year,months){
-  const rows=distributorSales.filter(r=>(id===null||r.distribuidor_id===id)&&Number(r.ano)===year&&months.includes(Number(r.mes)));
-  if(!rows.length)return null;
-  return Math.round(rows.reduce((total,row)=>total+Number(row.valor),0)*100)/100;
-}
-
-function distMoney(v){return v===null?'—':money(v)}
-
-function distComparison(a,b){
-  if(a===null||b===null)return {delta:null,pct:null};
-  return {delta:Math.round((b-a)*100)/100,pct:a>0?(b-a)/a*100:null};
-}
-
-function distDelta(v){
-  if(v===null)return '—';
-  return `<span class="${v>0?'dist-up':v<0?'dist-down':''}">${v>0?'+':''}${money(v)}</span>`;
-}
-
-function distPct(v){
-  if(v===null)return '—';
-  return `<span class="${v>0?'dist-up':v<0?'dist-down':''}">${v>0?'+':''}${new Intl.NumberFormat('pt-PT',{minimumFractionDigits:1,maximumFractionDigits:1}).format(v)}%</span>`;
-}
-
-async function distFetch(makeQuery){
-  const rows=[];
-  for(let offset=0;;offset+=500){
-    const r=await makeQuery().range(offset,offset+499);
-    if(r.error)throw r.error;
-    const batch=r.data||[];
-    rows.push(...batch);
-    if(batch.length<500)return rows;
-  }
-}
-
-async function loadDistributorData(){
-  if(role!=='admin')return;
-  if(distLoading){if(page==='distribuidores')render();return;}
-  distLoading=true;distError='';
-  if(page==='distribuidores')render();
-  try{
-    const [d,s]=await Promise.all([
-      distFetch(()=>db.from('distribuidores').select('id,nome,empresa,nif,cidade,telefone,email,ativo').order('nome').order('id')),
-      distFetch(()=>db.from('vendas_distribuidores').select('distribuidor_id,ano,mes,valor').in('ano',[2026,2027]).order('distribuidor_id').order('ano').order('mes'))
-    ]);
-    distributors=d;distributorSales=s;
-  }catch(e){distError=e.message||String(e);}
-  finally{
-    distLoading=false;
-    if(page==='distribuidores')render();
-  }
-}
-
 function distributorsPage(){
-  if(distLoading)return `<div class="dist-page"><h1>Distribuidores</h1><p class="subtitle">A carregar distribuidores e vendas...</p></div>`;
-  if(distError)return `<div class="dist-page"><h1>Distribuidores</h1><div class="panel"><h2>Não foi possível carregar os dados</h2><p class="error">${esc(distError)}</p><p class="muted">Confirme a configuração das tabelas no Supabase e tente novamente.</p><button id="distRefresh">Voltar a tentar</button></div></div>`;
-  const months=distMonths(),a=distSum(null,2026,months),b=distSum(null,2027,months),cmp=distComparison(a,b);
-  const rows=[...distributors].map(d=>{
-    const v26=distSum(d.id,2026,months),v27=distSum(d.id,2027,months),c=distComparison(v26,v27);
-    return {d,v26,v27,...c};
-  }).sort((x,y)=>(y.v27??-1)-(x.v27??-1)||(y.v26??-1)-(x.v26??-1)||x.d.nome.localeCompare(y.d.nome,'pt'));
-  const annual=distPeriod==='ano'?'Ano completo':distPeriod==='acumulado'?(months.length?`Até ${distNames[months.length-1]}`:'Sem vendas registadas de 2027'):distNames[Number(distPeriod)-1];
-  return `<div class="dist-page">
-  <h1>Distribuidores</h1>
-  <p class="subtitle">Análise da rede de distribuição · Vendas 2026 vs. 2027 · Valores sem IVA</p>
+  return `<h1>Distribuidores</h1>
+  <p class="subtitle">Gestão da rede de distribuição da Quinta de Monforte</p>
   <div class="toolbar">
     <button id="addDistributor">+ Novo distribuidor</button>
-    <button class="ghost" id="distRefresh">Atualizar</button>
-    <label for="distPeriod" class="muted">Período de comparação</label>
-    <select id="distPeriod">
-      <option value="ano" ${distPeriod==='ano'?'selected':''}>Ano completo</option>
-      <option value="acumulado" ${distPeriod==='acumulado'?'selected':''}>Acumulado até ao último mês registado em 2027</option>
-      ${distNames.map((name,i)=>`<option value="${i+1}" ${distPeriod===String(i+1)?'selected':''}>${name}</option>`).join('')}
-    </select>
-  </div>
-  <div class="cards">
-    ${metrics('Distribuidores ativos',distributors.filter(d=>d.ativo!==false).length)}
-    ${metrics('Vendas 2026',distMoney(a),annual)}
-    ${metrics('Vendas 2027',distMoney(b),annual)}
-    ${metrics('Diferença em euros',distDelta(cmp.delta),'2027 − 2026')}
-    ${metrics('Variação %',distPct(cmp.pct),'Face a 2026')}
   </div>
   <div class="panel">
-    <h2>Vendas por distribuidor</h2>
-    <p class="muted">Os totais incluem apenas os meses registados. Quando não há dados, é apresentado «—»; a variação percentual exige uma base de 2026 superior a zero.</p>
     <div class="table-wrap">
-      <table class="dist-table">
-        <thead><tr><th>Distribuidor / Empresa</th><th>Cidade</th><th>Vendas 2026</th><th>Vendas 2027</th><th>Diferença €</th><th>Variação %</th><th>Estado</th><th>Ações</th></tr></thead>
-        <tbody>${rows.map(({d,v26,v27,delta,pct})=>`<tr>
-           <td><b>${esc(d.nome)}</b>${d.empresa?`<div class="muted">${esc(d.empresa)}</div>`:''}</td>
-           <td>${esc(d.cidade||'—')}</td><td>${distMoney(v26)}</td><td>${distMoney(v27)}</td>
-           <td>${distDelta(delta)}</td><td>${distPct(pct)}</td><td>${d.ativo!==false?'Ativo':'Inativo'}</td>
-           <td class="dist-actions"><button class="secondary" data-distributor="${esc(d.id)}">Editar</button> <button data-dist-sales="${esc(d.id)}">Vendas</button></td>
-        </tr>`).join('')||'<tr><td colspan="8" class="empty">Adicione o primeiro distribuidor para começar.</td></tr>'}</tbody>
-        <tfoot><tr><th colspan="2">Total da rede</th><th>${distMoney(a)}</th><th>${distMoney(b)}</th><th>${distDelta(cmp.delta)}</th><th>${distPct(cmp.pct)}</th><th colspan="2"></th></tr></tfoot>
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Empresa</th>
+            <th>NIF</th>
+            <th>Cidade</th>
+            <th>Telefone</th>
+            <th>Email</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${distributors.map(d=>`<tr>
+            <td>${esc(d.nome)}</td>
+            <td>${esc(d.empresa||'')}</td>
+            <td>${esc(d.nif||'')}</td>
+            <td>${esc(d.cidade||'')}</td>
+            <td>${esc(d.telefone||'')}</td>
+            <td>${esc(d.email||'')}</td>
+            <td>${d.ativo?'Ativo':'Inativo'}</td>
+            <td><button class="secondary" data-distributor="${d.id}">Editar</button></td>
+          </tr>`).join('')||'<tr><td colspan="8" class="empty">Sem distribuidores registados.</td></tr>'}
+        </tbody>
       </table>
     </div>
-  </div>
-  <div class="panel">
-    <h2>Comparação mensal da rede</h2>
-    <div class="table-wrap"><table class="dist-month-table"><thead><tr><th>Mês</th><th>2026</th><th>2027</th><th>Diferença €</th><th>Variação %</th></tr></thead><tbody>
-    ${distNames.map((n,i)=>{const a=distSum(null,2026,[i+1]),b=distSum(null,2027,[i+1]),c=distComparison(a,b);return `<tr><td>${n}</td><td>${distMoney(a)}</td><td>${distMoney(b)}</td><td>${distDelta(c.delta)}</td><td>${distPct(c.pct)}</td></tr>`}).join('')}
-    </tbody></table></div>
-  </div>
   </div>`;
-}
-
-function openDistributor(id){
-  if(role!=='admin')return;
-  const d=id?distributors.find(x=>x.id===id):{};
-  if(!d)return;
-  $('modalTitle').textContent=id?'Editar distribuidor':'Novo distribuidor';
-  $('modalBody').innerHTML=`<form id="distributorForm">
-    <div class="form-grid">
-    ${[['nome','Nome do distribuidor *'],['empresa','Empresa'],['nif','NIF'],['cidade','Cidade'],['telefone','Telefone'],['email','Email']].map(([key,label])=>`<div class="field"><label for="dist-field-${key}">${label}</label><input id="dist-field-${key}" name="${key}" ${key==='nome'?'required':''} ${key==='email'?'type="email"':''} value="${esc(d[key]??'')}"></div>`).join('')}
-    <div class="field"><label for="dist-active">Estado</label><select name="ativo" id="dist-active"><option value="true" ${d.ativo!==false?'selected':''}>Ativo</option><option value="false" ${d.ativo===false?'selected':''}>Inativo</option></select></div>
-    </div>
-    <p class="error" id="distFormError" role="alert"></p>
-    <button type="submit">Guardar distribuidor</button></form>`;
-  $('modal').classList.remove('hidden');
-  $('distributorForm').onsubmit=async e=>{
-    e.preventDefault();
-    const form=e.target,save=form.querySelector('button[type="submit"]');
-    const data=Object.fromEntries(new FormData(form).entries());
-    Object.keys(data).forEach(k=>{if(k!=='ativo')data[k]=String(data[k]).trim()||null;});
-    if(!data.nome){$('distFormError').textContent='O nome é obrigatório.';return;}
-    data.ativo=data.ativo==='true';
-    save.disabled=true;$('distFormError').textContent='';
-    try{
-      const result=id?await db.from('distribuidores').update(data).eq('id',id).select('id').single():await db.from('distribuidores').insert({...data,owner_id:user.id}).select('id').single();
-      if(result.error)throw result.error;
-      close();await loadDistributorData();
-    }catch(error){const el=$('distFormError');if(el)el.textContent=error.message||String(error);}
-    finally{save.disabled=false;}
-  };
-}
-
-function openDistributorSales(id){
-  if(role!=='admin')return;
-  const d=distributors.find(x=>x.id===id);
-  if(!d)return;
-  const vals=new Map(distributorSales.filter(r=>r.distribuidor_id===id).map(r=>[`${r.ano}-${r.mes}`,Number(r.valor)]));
-  $('modalTitle').textContent='Vendas — '+d.nome;
-  $('modalBody').innerHTML=`<form id="distSalesForm">
-    <p class="muted">Introduza a faturação mensal sem IVA. Vazio = sem registo; 0 = faturação zero. Os valores podem ser corrigidos posteriormente.</p>
-    <div class="table-wrap"><table class="dist-input-table"><thead><tr><th>Mês</th><th>Vendas 2026 (€)</th><th>Vendas 2027 (€)</th></tr></thead><tbody>
-    ${distNames.map((n,i)=>`<tr><td>${n}</td>${[2026,2027].map(y=>{const key=`${y}-${i+1}`;return `<td><input aria-label="${n} ${y}, euros sem IVA" type="number" step="0.01" min="0" max="999999999999.99" inputmode="decimal" name="${key}" value="${vals.has(key)?vals.get(key).toFixed(2):''}" placeholder="—"></td>`}).join('')}</tr>`).join('')}
-    </tbody></table></div>
-    <p class="error" id="distSalesError" role="alert"></p>
-    <button type="submit">Guardar vendas</button>
-    </form>`;
-  $('modal').classList.remove('hidden');
-  $('distSalesForm').onsubmit=async e=>{
-    e.preventDefault();
-    const form=e.target,save=form.querySelector('button[type="submit"]'),data=new FormData(form),records=[];
-    $('distSalesError').textContent='';
-    for(const [key,raw] of data.entries()){
-      if(raw===''){
-        if(vals.has(key)){$('distSalesError').textContent='Para corrigir um valor já registado para zero, escreva 0,00. Não deixe o campo vazio.';return;}
-        continue;
-      }
-      const [ano,mes]=key.split('-').map(Number),valor=Number(raw);
-      if(!Number.isFinite(valor)||valor<0||valor>999999999999.99){$('distSalesError').textContent='Verifique os valores registados.';return;}
-      if(!vals.has(key)||vals.get(key)!==valor)records.push({distribuidor_id:id,ano,mes,valor});
-    }
-    if(!records.length){close();return;}
-    save.disabled=true;
-    try{
-      const r=await db.from('vendas_distribuidores').upsert(records,{onConflict:'distribuidor_id,ano,mes'});
-      if(r.error)throw r.error;
-      close();await loadDistributorData();
-    }catch(error){const el=$('distSalesError');if(el)el.textContent=error.message||String(error);}
-    finally{save.disabled=false;}
-  };
-}
-
-function bindDistributorPage(){
-  $('addDistributor')?.addEventListener('click',()=>openDistributor());
-  $('distRefresh')?.addEventListener('click',()=>loadDistributorData());
-  $('distPeriod')?.addEventListener('change',e=>{distPeriod=e.target.value;render();});
-  document.querySelectorAll('[data-distributor]').forEach(b=>b.onclick=()=>openDistributor(b.dataset.distributor));
-  document.querySelectorAll('[data-dist-sales]').forEach(b=>b.onclick=()=>openDistributorSales(b.dataset.distSales));
 }
 
 function openWine(id){
@@ -958,7 +791,6 @@ page==='dashboard'&&role==='admin'?dashboard():
 page==='clientes'?clientsPage():
 page==='visitas'?visitsPage():
 page==='vendas'&&role==='admin'?salesPage():
-page==='distribuidores'&&role==='admin'?distributorsPage():
 page==='produtos'&&role==='admin'?productsPage():
 page==='relatorios'&&role==='admin'?reports():'';
 
@@ -968,7 +800,6 @@ return render();
 }
 
 $('content').innerHTML=html;
-if(page==='distribuidores'&&role==='admin')bindDistributorPage();
 
 $('addClient')?.addEventListener('click',()=>openClient());
 
