@@ -382,6 +382,31 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 #rappelConsistency{font-size:12px;color:var(--gold);min-height:16px;margin:8px 0 20px}
 @media(max-width:600px){.rappel-toolbar .field{min-width:130px}.rappel-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rappel-cards .card{padding:10px}.rappel-heading button{font-size:12px}}
 
+
+/* Classificação comercial e análise da carteira */
+.client-class-panel .city-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.client-class-panel h2{margin-bottom:6px}
+.client-class-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.client-class-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--p2);color:var(--t);border:1px solid var(--b);border-left:4px solid var(--class-color);min-width:0;padding:13px 15px;gap:7px}
+.client-class-card:hover{background:#324338}
+.client-class-card strong{font-size:27px;color:var(--class-color);font-variant-numeric:tabular-nums}
+.client-class-card small{font-weight:normal;color:var(--m);font-size:11px}
+.class-cliente{--class-color:#87d3a6}
+.class-prospecto{--class-color:#c9a45b}
+.class-por_classificar{--class-color:#a6afa7}
+.client-class-bar{display:flex;width:100%;height:13px;border-radius:8px;overflow:hidden;background:var(--b);margin:14px 0}
+.client-class-bar i,.class-city-meter i,.client-class-legend i{background:var(--class-color)}
+.client-class-legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--m);font-size:12px;margin:9px 0}
+.client-class-legend span{display:inline-flex;align-items:center;gap:6px}
+.client-class-legend i{display:block;width:9px;height:9px;border-radius:3px}
+.client-city-panel .class-city-meter{display:flex}
+.client-city-panel .class-city-meter i{background:var(--class-color);border-radius:0}
+.client-city-panel .city-number small{white-space:normal;line-height:1.4;max-width:230px}
+.client-class-note{font-size:12px;line-height:1.5;margin:10px 0 0}
+.client-class-pill{display:inline-flex;color:var(--class-color);border:1px solid var(--class-color);border-radius:6px;font-size:11px;font-weight:bold;padding:4px 7px;white-space:nowrap}
+.dashboard-rappel-table{min-width:680px}
+@media(max-width:600px){.client-class-cards{gap:7px}.client-class-card{padding:10px 8px;gap:5px;font-size:12px}.client-class-card strong{font-size:23px}.client-city-panel .city-list-row{grid-template-columns:minmax(80px,1fr) minmax(50px,1fr) minmax(90px,1fr);gap:8px}}
+
 </style>
 </head>
 <body>
@@ -719,11 +744,45 @@ function dashNormalize(value){
 function dashCity(buyer,direct){
   if(!buyer)return '';
   const state=String(buyer.estado||'').trim();
-  const status=['ativo','inativo','prospeccao','prospect','potencial','cliente','novo','contactado','lead','em negociacao','perdido'];
+  const status=['ativo','inativo','prospeccao','prospect','prospecto','potencial','cliente','novo','contactado','lead','em negociacao','perdido'];
   return [direct?'':(!status.includes(dashNormalize(state))?state:''),buyer.cidade,buyer.local,buyer.concelho]
     .map(v=>String(v||'').trim()).find(Boolean)||'';
 }
 
+const clientClassLabels={cliente:'Cliente',prospecto:'Prospecto',por_classificar:'Por classificar'};
+const clientClassPlural={cliente:'Clientes',prospecto:'Prospectos',por_classificar:'Por classificar'};
+const clientClassKeys=Object.keys(clientClassLabels);
+function normalizeClientClass(value){
+  const key=dashNormalize(value);
+  if(['cliente','clientes','cliente ativo'].includes(key))return 'cliente';
+  if(['prospect','prospecto','prospectos','prospeccao','lead'].includes(key))return 'prospecto';
+  if(['por_classificar','por classificar','sem classificacao'].includes(key))return 'por_classificar';
+  return null;
+}
+function clientClassification(c){
+  const saved=clientProductData(c?.refs).classificacaoComercial;
+  return saved||normalizeClientClass(c?.classificacao)||normalizeClientClass(c?.estado)||'por_classificar';
+}
+function clientClassStats(rows){
+  const counts={cliente:0,prospecto:0,por_classificar:0};
+  rows.forEach(c=>counts[clientClassification(c)]++);
+  return counts;
+}
+function clientClassPill(c){
+  const key=clientClassification(c);
+  return `<span class="client-class-pill class-${key}">${clientClassLabels[key]}</span>`;
+}
+function dashboardClientClassification(){
+  const stats=clientClassStats(clients),total=clients.length;
+  const percent=n=>total?new Intl.NumberFormat('pt-PT',{style:'percent',maximumFractionDigits:1}).format(n/total):'0%';
+  return `<section class="panel client-class-panel">
+    <div class="city-intro"><div><h2>Clientes e prospectos</h2><p class="compare-period">Classificação da carteira comercial</p></div><b class="muted">${total} contactos</b></div>
+    <div class="client-class-cards">${clientClassKeys.map(key=>`<button type="button" class="client-class-card class-${key}" data-client-class="${key}">
+      <span>${clientClassPlural[key]}</span><strong>${stats[key]}</strong><small>${percent(stats[key])} da carteira</small></button>`).join('')}</div>
+    ${total?`<div class="client-class-bar" role="img" aria-label="Distribuição: ${clientClassKeys.map(k=>clientClassPlural[k]+': '+stats[k]).join(', ')}">${clientClassKeys.map(k=>`<i class="class-${k}" style="width:${stats[k]*100/total}%"></i>`).join('')}</div>`:'<p class="muted">Sem contactos registados.</p>'}
+    <p class="muted client-class-note">Clica numa categoria para ver as respetivas fichas. Os registos sem classificação não são contabilizados como clientes nem prospectos.</p>
+  </section>`;
+}
 function clientCityDimension(client){
   const city=dashCity(client,false);
   return {key:city?'city:'+dashNormalize(city):'unknown',label:city||'Sem cidade'};
@@ -732,8 +791,9 @@ function clientCityStats(rows){
   const counts=new Map();
   for(const client of rows){
     const dim=clientCityDimension(client);
-    const item=counts.get(dim.key)||{...dim,count:0};
+    const item=counts.get(dim.key)||{...dim,count:0,cliente:0,prospecto:0,por_classificar:0};
     item.count++;
+    item[clientClassification(client)]++;
     counts.set(dim.key,item);
   }
   return [...counts.values()].sort((a,b)=>
@@ -745,26 +805,30 @@ function dashboardClientCities(){
   const unknown=stats.find(g=>g.key==='unknown')?.count||0;
   const peak=Math.max(1,...stats.map(g=>g.count));
   const n=x=>new Intl.NumberFormat('pt-PT').format(x);
-  const pct=x=>new Intl.NumberFormat('pt-PT',{style:'percent',maximumFractionDigits:1}).format(x/(clients.length||1));
   return `<section class="panel client-city-panel">
     <div class="city-intro">
-      <div><h2>Clientes por cidade</h2><p class="compare-period">${n(known)} ${known===1?'cidade':'cidades'} · ${n(unknown)} sem cidade · Clica numa cidade para consultar os clientes</p></div>
-      <div><span class="city-total">${n(clients.length)}</span><div class="muted" style="font-size:12px">Clientes registados</div></div>
+      <div><h2>Clientes por cidade</h2><p class="compare-period">${n(known)} ${known===1?'cidade':'cidades'} · ${n(unknown)} sem cidade · Clientes e prospectos por localização</p></div>
+      <div><span class="city-total">${n(clients.length)}</span><div class="muted" style="font-size:12px">Contactos registados</div></div>
     </div>
+    <div class="client-class-legend">${clientClassKeys.map(k=>`<span><i class="class-${k}"></i>${clientClassPlural[k]}</span>`).join('')}</div>
     <div class="city-list" aria-label="Distribuição da carteira de clientes por cidade">
       ${stats.map(city=>`<div class="city-list-row">
         <button type="button" data-city-clients="${esc(city.key)}">${esc(city.label)}</button>
-        <span class="city-meter" aria-hidden="true"><i style="width:${city.count*100/peak}%"></i></span>
-        <span class="city-number">${n(city.count)} <small>${pct(city.count)} da carteira</small></span>
+        <span class="city-meter class-city-meter" aria-hidden="true">${clientClassKeys.map(k=>`<i class="class-${k}" style="width:${city[k]*100/peak}%"></i>`).join('')}</span>
+        <span class="city-number">${n(city.count)} <small>${n(city.cliente)} clientes · ${n(city.prospecto)} prospectos${city.por_classificar?' · '+n(city.por_classificar)+' por classificar':''}</small></span>
       </div>`).join('')||'<p class="empty">Ainda não existem clientes registados.</p>'}
     </div>
     </section>`;
 }
-let clientCityFilter='';
+let clientCityFilter='',clientClassFilter='';
 function bindCityClients(){
+  document.querySelectorAll('[data-client-class]').forEach(button=>button.onclick=()=>{
+    clientClassFilter=button.dataset.clientClass;clientCityFilter='';window.cs='';page='clientes';render();
+  });
   document.querySelectorAll('[data-city-clients]').forEach(button=>{
     button.onclick=()=>{
       clientCityFilter=button.dataset.cityClients;
+      clientClassFilter='';
       window.cs='';
       page='clientes';
       render();
@@ -1018,14 +1082,16 @@ let up=visits.filter(v=>v.data>=today).length;
 return `<h1>Dashboard comercial</h1>
 <p class="subtitle">Visão global da atividade comercial da Quinta de Monforte</p>
 <div class="cards">
-${metrics('Clientes registados',clients.length)}
+${metrics('Contactos registados',clients.length)}
 ${metrics('Encomendas',sales.length)}
 ${metrics('Faturação total',money(total))}
 ${metrics('Faturação '+yr,money(annual))}
 ${metrics('Faturação este mês',money(monthly))}
 ${metrics('Visitas futuras',up)}
 </div>
+${dashboardClientClassification()}
 ${dashboardClientCities()}
+${dashboardRappelPanel()}
 ${dashboardComparison()}
 <div class="panel">
 <h2>Objetivo anual de referência — 250.000 €</h2>
@@ -1042,6 +1108,7 @@ ${ordersTable(orders.slice(0,6))}
 
 const cf=[
 ['nome','Nome do cliente *'],
+['classificacaoComercial','Classificação comercial','select'],
 ['empresa','Empresa'],
 ['nif','NIF'],
 ['estado','Cidade'],
@@ -1061,7 +1128,7 @@ let s=window.cs||'';
 
 const cities=clientCityStats(clients).sort((a,b)=>a.label.localeCompare(b.label,'pt'));
 if(clientCityFilter&&!cities.some(c=>c.key===clientCityFilter))clientCityFilter='';
-let list=clients.filter(c=>(!clientCityFilter||clientCityDimension(c).key===clientCityFilter)&&[
+let list=clients.filter(c=>(!clientCityFilter||clientCityDimension(c).key===clientCityFilter)&&(!clientClassFilter||clientClassification(c)===clientClassFilter)&&[
 c.nome,c.empresa,c.local,c.cidade,c.estado,c.telefone,c.email
 ].map(dashNormalize).join(' ').includes(dashNormalize(s)));
 
@@ -1071,16 +1138,19 @@ return `<h1>Clientes</h1>
 <input id="searchClient" placeholder="Pesquisar cliente, localidade..." value="${esc(s)}">
 <select id="clientCityFilter" aria-label="Filtrar clientes por cidade"><option value="">Todas as cidades</option>
 ${cities.map(c=>`<option value="${esc(c.key)}" ${clientCityFilter===c.key?'selected':''}>${esc(c.label)} (${c.count})</option>`).join('')}</select>
-<span class="muted">${list.length} ${list.length===1?'cliente':'clientes'}</span>
+<select id="clientClassFilter" aria-label="Filtrar classificação"><option value="">Todas as classificações</option>
+${clientClassKeys.map(k=>`<option value="${k}" ${clientClassFilter===k?'selected':''}>${clientClassPlural[k]}</option>`).join('')}</select>
+<span class="muted">${list.length} ${list.length===1?'contacto':'contactos'}</span>
 ${role==='admin'?'<button id="addClient">+ Novo cliente</button>':''}
 </div>
 <div class="panel"><div class="table-wrap">
 <table>
-<thead><tr><th>Cliente / Empresa</th><th>Localidade</th><th>Telefone</th><th>Canal</th><th>Cidade</th><th>Ações</th>
+<thead><tr><th>Cliente / Empresa</th><th>Classificação</th><th>Localidade</th><th>Telefone</th><th>Canal</th><th>Cidade</th><th>Ações</th>
 </tr></thead>
 <tbody>
 ${list.map(c=>`<tr>
 <td><b>${esc(c.nome)}</b><br><span class="muted">${esc(c.empresa||'')}</span></td>
+<td>${clientClassPill(c)}</td>
 <td>${esc(c.local||'—')}</td>
 <td>${esc(c.telefone||'—')}</td>
 <td>${esc(c.tipo||'—')}</td>
@@ -1089,7 +1159,7 @@ ${list.map(c=>`<tr>
 <button class="ghost" data-view="${c.id}">Ficha</button>
 ${role==='admin'?`<button class="secondary" data-edit="${c.id}">Editar</button>`:''}
 </div></td>
-</tr>`).join('')||'<tr><td colspan="6" class="empty">Sem clientes encontrados.</td></tr>'}
+</tr>`).join('')||'<tr><td colspan="7" class="empty">Sem clientes encontrados.</td></tr>'}
 </tbody></table></div></div>`;
 }
 
@@ -1106,11 +1176,11 @@ function clientProductData(value){
       const data=JSON.parse(original);
       if(Array.isArray(data.produtos)&&data.produtos.every(p=>p&&typeof p.id==='string'&&typeof p.nome==='string')){
         const unique=new Map(data.produtos.map(p=>[p.id,{id:p.id,nome:p.nome}]));
-        return {produtos:[...unique.values()],notas:typeof data.notas==='string'?data.notas:''};
+        return {produtos:[...unique.values()],notas:typeof data.notas==='string'?data.notas:'',classificacaoComercial:normalizeClientClass(data.classificacaoComercial)};
       }
     }catch{}
   }
-  return {produtos:[],notas:original};
+  return {produtos:[],notas:original,classificacaoComercial:null};
 }
 function catalogName(wine){
   return [wine.nome,wine.ano].filter(Boolean).join(' · ');
@@ -1119,9 +1189,9 @@ function currentClientProductName(product){
   const wine=wines.find(w=>w.id===product.id);
   return wine?catalogName(wine):product.nome;
 }
-function serializeClientProducts(products,notes){
-  if(!products.length)return notes;
-  return JSON.stringify({versao:1,produtos:products,notas:notes});
+function serializeClientProducts(products,notes,classification=null){
+  if(!products.length&&!classification)return notes;
+  return JSON.stringify({versao:1,produtos:products,notas:notes,...(classification?{classificacaoComercial:classification}:{})});
 }
 function clientRefsSummary(value){
   const data=clientProductData(value);
@@ -1174,7 +1244,7 @@ function bindClientProducts(refs){
     }
   };
   draw();
-  return ()=>serializeClientProducts(data.produtos.map(p=>({id:p.id,nome:currentClientProductName(p)})),$('clientProductNotes').value);
+  return (classification=data.classificacaoComercial)=>serializeClientProducts(data.produtos.map(p=>({id:p.id,nome:currentClientProductName(p)})),$('clientProductNotes').value,classification);
 }
 function clientProductsView(refs){
   const data=clientProductData(refs);
@@ -1198,6 +1268,7 @@ $('modalBody').innerHTML=`<form id="clientForm">
 <div class="form-grid">
 ${cf.filter(([k])=>k!=='refs'&&k!=='potnotas').map(([k,l,t])=>{
 let val=editing[k]??'';
+if(k==='classificacaoComercial')return `<div class="field"><label for="clientClassification">Classificação comercial</label><select name="classificacaoComercial" id="clientClassification">${clientClassKeys.map(k=>`<option value="${k}" ${clientClassification(editing)===k?'selected':''}>${clientClassLabels[k]}</option>`).join('')}</select></div>`;
 return t==='textarea'
 ?`<div class="field span3"><label>${l}</label><textarea name="${k}">${esc(val)}</textarea></div>`
 :`<div class="field"><label>${l}</label><input name="${k}" value="${esc(val)}"></div>`;
@@ -1216,7 +1287,10 @@ e.preventDefault();
 let d=Object.fromEntries(new FormData(e.target).entries());
 
 if(!d.nome.trim())return alert('Indica o nome do cliente.');
-d.refs=saveClientRefs();
+const classification=normalizeClientClass(d.classificacaoComercial)||clientClassification(editing);
+if(d.classificacaoComercial&&!normalizeClientClass(d.classificacaoComercial))return alert('Seleciona uma classificação válida.');
+delete d.classificacaoComercial;
+d.refs=saveClientRefs(classification);
 
 d.updated_at=new Date().toISOString();
 
@@ -1334,9 +1408,10 @@ if(!c)return;
 $('modalTitle').textContent='Ficha de cliente · '+c.nome;
 
 $('modalBody').innerHTML=`<div class="form-grid">
-${cf.filter(([k])=>k!=='refs'&&c[k]).map(([k,l])=>
+${cf.filter(([k])=>k!=='refs'&&k!=='classificacaoComercial'&&c[k]).map(([k,l])=>
 `<div class="field"><label>${esc(l)}</label>${esc(c[k])}</div>`
 ).join('')}
+<div class="field"><label>Classificação comercial</label>${clientClassPill(c)}</div>
 </div>${clientProductsView(c.refs)}${purchaseHistory('cliente',id)}`;
 bindPurchaseHistory('cliente',id);
 
@@ -2300,6 +2375,41 @@ function rappelRows(year,type,index,selected=''){
   }).sort((a,b)=>b.sales-a.sales||a.d.nome.localeCompare(b.d.nome,'pt'));
   return {rows,facts};
 }
+let dashboardRappelYear=null,dashboardRappelHalf=null;
+function dashboardRappelPanel(){
+  if(distributorError)return `<section class="panel"><h2>Rappel por distribuidor</h2><p class="error">Não foi possível carregar os distribuidores.</p></section>`;
+  const year=dashboardRappelYear??rappelYear,half=dashboardRappelHalf??rappelHalf;
+  const years=new Set([2026,2027,2028,year,Number(lisbonDate().slice(0,4))]);
+  distributors.forEach(d=>Object.keys(distributorRappelData(d.observacoes).planos).forEach(y=>years.add(Number(y))));
+  orders.forEach(o=>{const y=Number(String(o.data||'').slice(0,4));if(y>=2000&&y<=2099)years.add(y)});
+  const {rows,facts}=rappelRows(year,'half',half-1);
+  const configured=rows.filter(r=>r.target>0);
+  const sum=(arr,key)=>arr.reduce((s,r)=>s+(r[key]||0),0);
+  const target=sum(configured,'target'),sales=sum(configured,'sales'),amount=sum(configured,'amount');
+  return `<section class="panel dashboard-rappel">
+    <div class="rappel-heading"><div><h2>Rappel por distribuidor</h2><p class="compare-period">Acompanhamento semestral · valores estimados em produto</p></div><button id="dashboardRappelOpen" type="button" class="secondary">Abrir Rappel</button></div>
+    <div class="toolbar rappel-toolbar">
+      <label class="field">Ano<select id="dashboardRappelYear">${[...years].sort((a,b)=>b-a).map(y=>`<option value="${y}" ${y===year?'selected':''}>${y}</option>`).join('')}</select></label>
+      <label class="field">Semestre<select id="dashboardRappelHalf"><option value="1" ${half===1?'selected':''}>1.º semestre (jan–jun)</option><option value="2" ${half===2?'selected':''}>2.º semestre (jul–dez)</option></select></label>
+    </div>
+    <div class="cards rappel-cards">
+      ${metrics('Distribuidores',rows.length,configured.length+' com objetivo')}
+      ${metrics('Objetivo semestral',target?rappelEuro(target):'—')}
+      ${metrics('Vendas registadas',rappelEuro(sum(rows,'sales')),target?'Cumprimento: '+rappelPct(sales*100/target):'')}
+      ${metrics('Rappel estimado',configured.length?rappelEuro(amount):'—','Máximo 5% · em produto')}
+    </div>
+    <div class="table-wrap"><table class="rappel-table dashboard-rappel-table"><thead><tr><th>Distribuidor</th><th>Objetivo</th><th>Vendas</th><th>Realização</th><th>Taxa</th><th>Rappel estimado</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><th scope="row">${esc(r.d.nome)}</th><td>${r.target>0?rappelEuro(r.target):'—'}</td><td>${rappelEuro(r.sales)}</td><td>${rappelProgress(r.progress)}</td><td>${r.progress===null?'—':rappelPct(r.rate)}</td><td class="rappel-amount">${rappelEuro(r.amount)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Sem distribuidores registados.</td></tr>'}
+    </tbody></table></div>
+    ${facts.unlinkedCount?`<p class="muted rappel-note">${facts.unlinkedCount} encomenda(s) de distribuidor sem ficha associada neste ano, não incluídas.</p>`:''}
+    <p class="muted rappel-note">Os objetivos e taxas são definidos no módulo Rappel. O cumprimento global considera apenas distribuidores com objetivo; encomendas anuladas ou futuras são excluídas.</p>
+  </section>`;
+}
+function bindDashboardRappel(){
+  $('dashboardRappelYear')?.addEventListener('change',e=>{dashboardRappelYear=Number(e.target.value);render()});
+  $('dashboardRappelHalf')?.addEventListener('change',e=>{dashboardRappelHalf=Number(e.target.value);render()});
+  $('dashboardRappelOpen')?.addEventListener('click',()=>{rappelYear=dashboardRappelYear??rappelYear;rappelHalf=dashboardRappelHalf??rappelHalf;rappelPeriod='half';rappelSelected='';goToModule('rappel')});
+}
 function rappelResults(){
   const type=rappelPeriod,index=type==='annual'?0:type==='half'?rappelHalf-1:rappelMonth-1;
   const label=rappelPeriodList().find(p=>p.type===type&&p.index===index)?.label;
@@ -2875,12 +2985,13 @@ $('content').innerHTML=html;
 if(page==='inicio')bindHomePage();
 if(page==='rappel'&&role==='admin')bindRappelPage();
 if(page==='distribuidores'&&role==='admin')bindDistributors();
-if(page==='dashboard'&&role==='admin'){bindDashboardComparison();bindCityClients()}
+if(page==='dashboard'&&role==='admin'){bindDashboardComparison();bindCityClients();bindDashboardRappel()}
 if(page==='stock2027'&&role==='admin')bindStockPage();
 if(page==='produtos'&&role==='admin')bindProductTable();
 
 $('addClient')?.addEventListener('click',()=>openClient());
 $('clientCityFilter')?.addEventListener('change',e=>{clientCityFilter=e.target.value;render()});
+$('clientClassFilter')?.addEventListener('change',e=>{clientClassFilter=e.target.value;render()});
 
 $('searchClient')?.addEventListener('input',e=>{
 window.cs=e.target.value;
@@ -2921,7 +3032,7 @@ document.querySelectorAll('[data-wine]').forEach(b=>
 b.onclick=()=>openWine(b.dataset.wine)
 );
 
-$('csvClients')?.addEventListener('click',()=>csv(clients.map(c=>({...c,refs:clientRefsSummary(c.refs)})),'clientes.csv'));
+$('csvClients')?.addEventListener('click',()=>csv(clients.map(c=>({...c,refs:clientRefsSummary(c.refs),'Classificação comercial':clientClassLabels[clientClassification(c)]})),'clientes.csv'));
 $('csvOrders')?.addEventListener('click',()=>csv(orders.map(o=>({...o,produtos:productSummary(o.produtos)})),'encomendas.csv'));
 $('csvStock')?.addEventListener('click',()=>{if(role==='admin')csv(stockExportRows(),'stock_2027.csv')});
 }
