@@ -84,6 +84,19 @@ main{padding:12px}
 .compare-summary .metric{font-size:clamp(16px,1.6vw,24px)}
 .compare-summary .card{margin:0}
 @media(max-width:600px){.compare-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.compare-summary .card{padding:10px}.compare{min-width:540px}.compare th,.compare td{padding:10px 6px}}
+.order-lines{border-block:1px solid var(--b);padding:14px 0;min-width:0}
+.order-line{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(75px,.8fr) minmax(105px,1fr) minmax(100px,auto) auto;gap:10px;align-items:end;margin:12px 0}
+.order-line .field{margin:0;min-width:0}
+.order-line output{display:block;padding:12px 0;font-weight:bold;text-align:right}
+.order-sum{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.order-sum strong{font-size:20px;color:var(--gold);font-variant-numeric:tabular-nums}
+.order-items{white-space:pre-line;overflow-wrap:anywhere}
+@media(max-width:720px){
+.order-line{grid-template-columns:1fr 1fr;border-bottom:1px solid var(--b);padding-bottom:12px}
+.order-line>:first-child{grid-column:1/-1}
+.order-line output{text-align:left}
+.order-line button{justify-self:end}
+}
 </style>
 </head>
 <body>
@@ -288,7 +301,7 @@ function ordersTable(rows){
   ${rows.map(o=>`<tr>
   <td>${dt(o.data)}</td>
   <td>${esc(o.nome||orderDistributor(o)?.nome||cname(o.contacto))} ${isDistributorOrder(o)?'<span class="pill">Distribuidor</span>':''}</td>
-  <td>${esc(o.produtos)}</td>
+  <td class="order-items">${esc(productSummary(o.produtos))}</td>
   <td>${money(o.valor)}</td>
   <td>${esc(o.estado||'—')}</td>
   <td>
@@ -666,10 +679,120 @@ return `<h1>Encomendas / Vendas</h1>
 <div class="panel" id="orderList">${ordersTable(orders)}</div>`;
 }
 
+// Guardar uma cópia da referência e do preço na própria encomenda.
+function readItems(value){
+  if(typeof value!=='string'||!value.startsWith('{"versao":1,'))return null;
+  try{
+    const doc=JSON.parse(value);
+    return Array.isArray(doc.linhas)&&doc.linhas.length&&doc.linhas.every(l=>
+      typeof l.id==='string'&&typeof l.nome==='string'&&Number.isSafeInteger(l.qtd)&&l.qtd>0&&
+      Number.isSafeInteger(l.centimos)&&l.centimos>=0)?doc:null;
+  }catch{return null}
+}
+
+function productSummary(value){
+  const doc=readItems(value);
+  if(!doc)return value||'';
+  return doc.linhas.map(l=>l.nome+' · '+l.qtd+' × '+money(l.centimos/100)+' = '+money(l.qtd*l.centimos/100)).join('\n');
+}
+
+function lineCents(line){
+  if(!line.id||!Number.isSafeInteger(line.qtd)||line.qtd<1||
+    !Number.isSafeInteger(line.centimos)||line.centimos<0)return null;
+  const amount=line.qtd*line.centimos;
+  return Number.isSafeInteger(amount)?amount:null;
+}
+
+function orderEditor(current){
+  const doc=readItems(current?.produtos);
+  const legacy=!!current&&!doc;
+  let active=!legacy;
+  const empty=()=>({id:'',nome:'',qtd:1,centimos:null});
+  const lines=doc?.linhas||[empty()];
+  const title=w=>[w.nome,w.ano].filter(Boolean).join(' · ');
+  function calculate(){
+    let total=0,valid=true;
+    lines.forEach((line,i)=>{
+      const amount=lineCents(line);
+      $('subtotal'+i).textContent=amount===null?'—':money(amount/100);
+      if(amount===null)valid=false;
+      else total+=amount;
+    });
+    valid=valid&&Number.isSafeInteger(total);
+    $('orderTotal').textContent=valid?money(total/100):'—';
+    return valid?total:null;
+  }
+  function draw(){
+    $('lineRows').innerHTML=lines.map((l,i)=>`<div class="order-line">
+      <div class="field"><label for="wine${i}">Produto ${i+1}</label>
+      <select id="wine${i}" required>
+        <option value="">Escolher produto</option>
+        ${l.id&&!wines.some(w=>w.id===l.id)?`<option value="${esc(l.id)}" selected>${esc(l.nome)} (arquivado)</option>`:''}
+        ${wines.map(w=>`<option value="${esc(w.id)}" ${w.id===l.id?'selected':''}>${esc(w.id===l.id?l.nome:title(w))}</option>`).join('')}
+      </select></div>
+      <div class="field"><label for="qty${i}">Quantidade</label>
+      <input id="qty${i}" type="number" inputmode="numeric" min="1" step="1" required value="${l.qtd??''}"></div>
+      <div class="field"><label for="price${i}">Preço unit. (€)</label>
+      <input id="price${i}" type="number" inputmode="decimal" min="0" step="0.01" required value="${l.centimos===null?'':(l.centimos/100).toFixed(2)}"></div>
+      <div class="field"><label for="subtotal${i}">Subtotal</label><output id="subtotal${i}"></output></div>
+      <button type="button" class="ghost" id="remove${i}" aria-label="Remover produto ${i+1}">Remover</button>
+    </div>`).join('');
+    lines.forEach((line,i)=>{
+      const select=$('wine'+i),qty=$('qty'+i),price=$('price'+i);
+      select.onchange=()=>{
+        const wine=wines.find(w=>w.id===select.value);
+        line.id=wine?.id||'';
+        line.nome=wine?title(wine):'';
+        line.centimos=wine?.preco!=null&&wine.preco!==''?Math.round(Number(wine.preco)*100):null;
+        price.value=line.centimos===null?'':(line.centimos/100).toFixed(2);
+        calculate();
+      };
+      qty.oninput=()=>{line.qtd=qty.value===''?null:Number(qty.value);calculate()};
+      price.oninput=()=>{
+        line.centimos=price.value===''||!price.validity.valid?null:Math.round(Number(price.value)*100);
+        calculate();
+      };
+      $('remove'+i).onclick=()=>{
+        lines.splice(i,1);
+        if(!lines.length)lines.push(empty());
+        draw();
+      };
+    });
+    calculate();
+  }
+  $('addLine').onclick=()=>{
+    lines.push(empty());
+    draw();
+    $('wine'+(lines.length-1)).focus();
+  };
+  if(legacy){
+    $('toggleLines').onclick=()=>{
+      active=!active;
+      $('oldOrder').disabled=active;
+      $('oldOrder').classList.toggle('hidden',active);
+      $('lineEditor').classList.toggle('hidden',!active);
+      $('lineEditor').disabled=!active;
+      $('toggleLines').textContent=active?'Voltar ao valor manual':'Usar produtos do catálogo';
+      if(active)draw();
+    };
+  }else draw();
+  return data=>{
+    if(!active)return true;
+    const total=calculate();
+    if(total===null){err('Verifica os produtos, as quantidades e os preços.');return false}
+    const original=legacy?current.produtos:doc?.original;
+    data.produtos=JSON.stringify({versao:1,linhas:lines,original:original||undefined});
+    data.valor=total/100;
+    return true;
+  };
+}
+
 function openOrder(id=null){
   if(role!=='admin')return;
   const current = orders.find(o=>o.id===id) || null;
   if(id&&!current)return;
+  const savedItems=readItems(current?.produtos);
+  const legacy=!!current&&!savedItems;
   const original=orderDistributor(current);
   const wasDistributor=isDistributorOrder(current);
   $('modalTitle').textContent = current ? 'Editar encomenda' : 'Nova encomenda';
@@ -692,10 +815,6 @@ function openOrder(id=null){
   <input name="data" type="date" required value="${esc(current?.data||new Date().toISOString().slice(0,10))}">
   </div>
 
-  <div class="field">
-  <label>Valor (€) *</label>
-  <input name="valor" type="number" step=".01" min="0" required value="${current?.valor??''}">
-  </div>
 
   <div class="field">
   <label>Estado</label>
@@ -709,10 +828,23 @@ function openOrder(id=null){
   ${['Por pagar','Pago','Parcial'].map(x=>`<option ${current?.pago===x?'selected':''}>${x}</option>`).join('')}
   </select></div>
 
-  <div class="field span3">
-  <label>Produtos / referências</label>
-  <textarea name="produtos">${esc(current?.produtos||'')}</textarea>
-  </div>
+  ${legacy?`<div class="span3">
+    <fieldset id="oldOrder" style="border:0;padding:0;min-width:0">
+      <div class="field"><label>Produtos / referências</label><textarea name="produtos">${esc(current.produtos||'')}</textarea></div>
+      <div class="field"><label>Valor (€) *</label><input name="valor" type="number" step=".01" min="0" required value="${esc(current.valor)}"></div>
+    </fieldset>
+    <button id="toggleLines" class="secondary" type="button">Usar produtos do catálogo</button>
+  </div>`:''}
+  <fieldset id="lineEditor" class="span3 order-lines ${legacy?'hidden':''}" style="border-inline:0;margin:0" ${legacy?'disabled':''}>
+    <legend>Produtos da encomenda</legend>
+    ${legacy||savedItems?.original?`<p class="muted">Referências anteriores · ${esc(legacy?current.produtos:savedItems.original)}. O total inclui apenas as linhas abaixo.</p>`:''}
+    <small class="muted">${wines.length?'O preço vem de Produtos e pode ser ajustado nesta encomenda.':'Adiciona referências na página Produtos para as poderes selecionar.'}</small>
+    <div id="lineRows"></div>
+    <div class="order-sum">
+      <button class="secondary" type="button" id="addLine">+ Adicionar produto</button>
+      <strong>Total da encomenda · <output id="orderTotal" aria-live="polite"></output></strong>
+    </div>
+  </fieldset>
 
   <div class="field span3">
   <label>Notas</label>
@@ -725,6 +857,7 @@ function openOrder(id=null){
   $('modal').classList.remove('hidden');
 
   const type=$('orderType'), buyer=$('orderBuyer'), form=$('orderForm');
+  const writeItems=orderEditor(current);
   const save=form.querySelector('button[type=submit]');
   function populate(){
     const direct=type.value==='distribuidor';
@@ -752,6 +885,7 @@ function openOrder(id=null){
     const target=(direct?distributors:clients).find(item=>item.id===buyer.value);
     if(!target || (direct&&!target.ativo&&target!==original))return err('Seleciona um comprador válido.');
     const d=Object.fromEntries(new FormData(form).entries());
+    if(!writeItems(d))return;
     Object.assign(d,{
       contacto:direct?null:target.id,
       nome:target.nome,
@@ -1108,7 +1242,7 @@ b.onclick=()=>openWine(b.dataset.wine)
 );
 
 $('csvClients')?.addEventListener('click',()=>csv(clients,'clientes.csv'));
-$('csvOrders')?.addEventListener('click',()=>csv(orders,'encomendas.csv'));
+$('csvOrders')?.addEventListener('click',()=>csv(orders.map(o=>({...o,produtos:productSummary(o.produtos)})),'encomendas.csv'));
 $('csvVisits')?.addEventListener('click',()=>csv(visits,'visitas.csv'));
 }
 
