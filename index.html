@@ -107,6 +107,51 @@ main{padding:12px}
 .purchase-history .legacy-items{white-space:pre-line;overflow-wrap:anywhere;max-width:400px}
 .purchase-history .legacy-table{min-width:420px}
 @media(max-width:600px){.purchase-history .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.purchase-history .card{padding:9px}.purchase-history .toolbar select{min-width:140px}}
+/* Dashboard comercial comparativo */
+.dash-compare{margin:22px 0}
+.dash-compare .panel{min-width:0}
+.dash-compare .dashboard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dash-compare h2{margin-bottom:6px}
+.dash-compare .toolbar{margin:16px 0;align-items:flex-end}
+.dash-compare .toolbar .field{margin:0;flex:1;min-width:150px}
+.dash-compare .toolbar select{width:100%;min-width:0}
+.dash-compare .cards{margin:14px 0}
+.dash-compare .card{margin:0}
+.dash-compare .metric{font-size:clamp(18px,2.2vw,29px);font-variant-numeric:tabular-nums}
+.dash-compare .compare-period{margin:0;color:var(--m);font-size:12px}
+.dash-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--m);margin:12px 0}
+.dash-legend span{display:inline-flex;align-items:center;gap:7px}
+.dash-year26,.dash-year27{display:inline-block;background:var(--gold);border-radius:3px;flex:none}
+.dash-year27{background:#87d3a6}
+.dash-legend i{width:12px;height:12px}
+.dash-trend-scroll{overflow:auto;padding-bottom:4px}
+.dash-trend{display:grid;grid-template-columns:66px minmax(600px,1fr);gap:10px;min-width:680px}
+.dash-scale{display:flex;flex-direction:column;justify-content:space-between;height:190px;text-align:right;font-size:10px;color:var(--m);white-space:nowrap;line-height:1}
+.dash-plot{height:190px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));position:relative;gap:7px;background:repeating-linear-gradient(to top,var(--b) 0,var(--b) 1px,transparent 1px,transparent 25%);border-top:1px solid var(--b)}
+.dash-month-col{position:relative;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;padding:0 6px}
+.dash-month-col.selected{background:#c9a45b12}
+.dash-stick,.dash-month-col>span:not(.dash-month-name){display:block;width:50%;max-width:22px;margin:0;border-radius:4px 4px 0 0;min-height:0}
+.dash-month-name{position:absolute;top:calc(100% + 10px);left:0;right:0;text-align:center;color:var(--m);font-size:11px}
+.dash-trend-note{margin-top:32px;font-size:12px;color:var(--m)}
+.dash-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.dash-ranking{min-width:0;overflow:auto;max-height:430px}
+.dash-ranking table{min-width:430px;table-layout:auto;font-variant-numeric:tabular-nums}
+.dash-ranking th{position:sticky;top:0;background:var(--p);z-index:1;white-space:nowrap}
+.dash-ranking th:not(:first-child),.dash-ranking td:not(:first-child){text-align:right}
+.dash-ranking td{font-size:12px;vertical-align:middle}
+.dash-ranking td:nth-child(2),.dash-ranking td:nth-child(3){min-width:90px;white-space:nowrap}
+.dash-ranking td:first-child{min-width:100px;max-width:190px;overflow-wrap:anywhere}
+.dash-ranking td:last-child{white-space:nowrap}
+.dash-ranking .dash-track{display:block;height:5px;border-radius:5px;background:var(--b);margin:5px 0 0;overflow:hidden}
+.dash-ranking .dash-track i{height:100%;display:block}
+.dash-ranking .label-sub{display:block;color:var(--m);font-size:11px;margin-top:3px}
+.dash-ranking .label-sub.rise{color:#87d3a6}
+.dash-ranking .label-sub.fall{color:#ffa59b}
+.dash-compare details{margin-top:12px}
+.dash-compare summary{cursor:pointer;color:var(--gold);padding:4px 0}
+@media(min-width:1200px){.dash-grid .panel{padding:15px}}
+@media(max-width:1180px){.dash-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.dash-compare .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.dash-compare .card{padding:10px}.dash-compare .toolbar .field{min-width:118px}.dash-compare .panel{padding:12px}}
 </style>
 </head>
 <body>
@@ -393,30 +438,234 @@ function comparisonResults(channel){
     </div>`;
 }
 
+const dashMonths=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const dashMonthShort=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+function lisbonDate(){
+  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Lisbon',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+}
+function dashNormalize(value){
+  return String(value||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').toLowerCase();
+}
+function dashCity(buyer,direct){
+  if(!buyer)return '';
+  const state=String(buyer.estado||'').trim();
+  const status=['ativo','inativo','prospeccao','prospect','potencial','cliente','novo','contactado','lead','em negociacao','perdido'];
+  return [buyer.cidade,direct?'':(!status.includes(dashNormalize(state))?state:''),buyer.local,buyer.concelho]
+    .map(v=>String(v||'').trim()).find(Boolean)||'';
+}
+
+function dashFacts(rows,today){
+  const clientById=new Map(clients.map(c=>[c.id,c]));
+  return rows.flatMap(order=>{
+    const date=String(order.data||'').slice(0,10);
+    if(!/^202[67]-(0[1-9]|1[0-2])-\d{2}$/.test(date)||date>today||dashNormalize(order.estado)==='anulada')return [];
+    const cents=Math.round(Number(order.valor)*100);
+    if(!Number.isSafeInteger(cents))return [];
+    const direct=isDistributorOrder(order);
+    const buyer=direct?orderDistributor(order):clientById.get(order.contacto);
+    const raw=String(order.distribuidor_id||order.distribuidor||'');
+    const unresolvedLabel=String(order.nome||(!/^[a-f0-9-]{36}$/i.test(raw)?raw:'')||'Distribuidor sem ficha');
+    const distributor=direct?{
+      key:String(buyer?.id||raw),label:String(buyer?.nome||unresolvedLabel),sub:buyer?.empresa&&buyer.empresa!==buyer.nome?buyer.empresa:''
+    }:null;
+    const city=dashCity(buyer,direct);
+    return [{date,year:Number(date.slice(0,4))-2026,month:Number(date.slice(5,7)),cents,
+      direct,distributor,city:{key:city?'city:'+dashNormalize(city):'unknown',label:city||'Sem cidade'}}];
+  });
+}
+function dashOptions(facts,dimension){
+  const unique=new Map();
+  facts.forEach(f=>{const d=f[dimension];if(d&&!unique.has(d.key))unique.set(d.key,d)});
+  return [...unique.values()].sort((a,b)=>a.label.localeCompare(b.label,'pt'));
+}
+
+// Período homólogo quando 2027 está em curso. Antes de 2027, apresenta 2026 até à data disponível.
+function dashPeriod(today,month=''){
+  const cutoff=today<'2027-01-01'?null:today>'2027-12-31'?'12-31':today.slice(5);
+  const number=Number(month)||0;
+  let end=['2026-12-31','2027-12-31'];
+  let available=[today>='2026-01-01',today>='2027-01-01'];
+  if(number){
+    const mm=String(number).padStart(2,'0');
+    available=[2026,2027].map(y=>today>=y+'-'+mm+'-01');
+    end=[2026,2027].map(y=>y+'-'+mm+'-31');
+    if(cutoff&&cutoff.slice(0,2)===mm&&today.startsWith('2027')){
+      end=['2026-'+cutoff,'2027-'+cutoff];
+    }
+    if(today.startsWith('2026')&&today.slice(5,7)===mm)end[0]=today;
+  }else if(cutoff){
+    end=['2026-'+cutoff,'2027-'+cutoff];
+  }else if(today<'2027-01-01'){
+    end[0]=today;
+  }
+  const include=f=>(!number||f.month===number)&&available[f.year]&&f.date<=end[f.year];
+  const label=number?dashMonths[number-1]+(cutoff&&cutoff.slice(0,2)===String(number).padStart(2,'0')&&today.startsWith('2027')&&today.slice(8)!=='31'?' · até dia '+today.slice(8):''):
+    cutoff?'Acumulado até '+cutoff.slice(3)+'/'+cutoff.slice(0,2)+' de cada ano':'Vendas de 2026 até à data · 2027 ainda não iniciado';
+  return {available,include,label,cutoff};
+}
+function dashData(facts,filters,today){
+  const period=dashPeriod(today,filters.month);
+  const visible=facts.filter(f=>
+    (!filters.channel||f.direct===(filters.channel==='distribuidor'))&&
+    (!filters.distributor||f.distributor?.key===filters.distributor)&&
+    (!filters.city||f.city.key===filters.city));
+  const monthly=Array.from({length:12},(_,i)=>[2026,2027].map(y=>
+    today>=y+'-'+String(i+1).padStart(2,'0')+'-01'?0:null));
+  const totals=period.available.map(ok=>ok?0:null);
+  const maps={distributor:new Map(),city:new Map()};
+  const registeredCounts=[0,0];
+  const partial=period.cutoff&&today.startsWith('2027')&&today<'2027-12-31';
+  for(const f of visible){
+    const comparableMonth=partial&&f.year===0&&f.month===Number(today.slice(5,7))&&f.date.slice(5)>period.cutoff;
+    if(!comparableMonth)monthly[f.month-1][f.year]+=f.cents;
+    if(!period.include(f))continue;
+    totals[f.year]+=f.cents;
+    registeredCounts[f.year]++;
+    for(const dimension of ['distributor','city']){
+      const d=f[dimension];
+      if(!d)continue;
+      let group=maps[dimension].get(d.key);
+      if(!group){
+        group={...d,values:period.available.map(ok=>ok?0:null)};
+        maps[dimension].set(d.key,group);
+      }
+      group.values[f.year]+=f.cents;
+    }
+  }
+  const sort=groups=>[...groups.values()].sort((a,b)=>
+    ((b.values[1]??b.values[0]??0)-(a.values[1]??a.values[0]??0))||
+    ((b.values[0]??0)-(a.values[0]??0))||a.label.localeCompare(b.label,'pt'));
+  return {monthly,totals,registeredCounts,distributors:sort(maps.distributor),cities:sort(maps.city),period};
+}
+function dashEuro(cents){
+  return cents===null?'—':money(cents/100);
+}
+function dashChange(a,b){
+  if(a===null||b===null)return {delta:'—',rate:'—',className:''};
+  const d=b-a;
+  const rate=a>0?new Intl.NumberFormat('pt-PT',{style:'percent',maximumFractionDigits:1,minimumFractionDigits:1,signDisplay:'exceptZero'}).format(d/a):'—';
+  return {delta:(d>0?'+':'')+dashEuro(d),rate,className:d>0?'rise':d<0?'fall':''};
+}
+function dashRanking(title,groups,empty){
+  const peak=Math.max(1,...groups.flatMap(g=>g.values.map(v=>Math.abs(v??0))));
+  const cell=(value,index)=>`<td>${dashEuro(value)}${value===null?'':`<span class="dash-track"><i class="dash-year${index===0?'26':'27'}" style="width:${Math.abs(value)*100/peak}%"></i></span>`}</td>`;
+  return `<div class="panel"><h2>${title}</h2><p class="compare-period">${groups.length} ${title==='Por cidade'?'cidades':'distribuidores'} com encomendas no período</p>
+    <div class="dash-ranking"><table aria-label="${title}"><thead><tr><th>${title==='Por cidade'?'Cidade':'Distribuidor'}</th><th>2026</th><th>2027</th><th>Diferença / var.</th></tr></thead>
+      <tbody>${groups.map(g=>{
+        const [a,b]=g.values,change=dashChange(a,b);
+        return `<tr><td><b>${esc(g.label)}</b>${g.sub?`<span class="label-sub">${esc(g.sub)}</span>`:''}</td>
+          ${cell(a,0)}${cell(b,1)}<td class="${change.className}">${change.delta}<span class="label-sub ${change.className}">${change.rate}</span></td></tr>`;
+      }).join('')||`<tr><td colspan="4" class="empty">${empty}</td></tr>`}</tbody></table></div></div>`;
+}
+function dashTrend(monthly,selected,today){
+  const max=Math.max(0,...monthly.flat().map(n=>Math.abs(n??0)));
+  const rough=Math.max(100,max)/4;
+  const power=Math.pow(10,Math.floor(Math.log10(rough)));
+  const tick=[1,2,2.5,5,10].map(n=>n*power).find(n=>n>=rough)||power*10;
+  const peak=4*tick;
+  const compact=new Intl.NumberFormat('pt-PT',{notation:'compact',maximumFractionDigits:2});
+  const axis=[1,.75,.5,.25,0].map(r=>`<span>${compact.format(peak*r/100)} €</span>`).join('');
+  const stick=(n,i)=>n===null?'<span></span>':`<span class="dash-stick dash-year${i===0?'26':'27'}" style="height:${Math.abs(n)*100/peak}%" title="${i===0?'2026':'2027'} · ${dashEuro(n)}"></span>`;
+  const detail=monthly.map((m,i)=>{
+    const ch=dashChange(...m);
+    return `<tr><th scope="row">${dashMonths[i]}</th><td>${dashEuro(m[0])}</td><td>${dashEuro(m[1])}</td><td class="${ch.className}">${ch.delta}</td><td class="${ch.className}">${ch.rate}</td></tr>`;
+  }).join('');
+  const partial=today.startsWith('2027')&&today<'2027-12-31'?' O mês em curso compara até ao mesmo dia de 2026.':'';
+  return `<div class="panel"><h2>Evolução mensal</h2><p class="compare-period">Janeiro a dezembro · todos os meses dos compradores selecionados</p>
+    <div class="dash-legend"><span><i class="dash-year26"></i>2026</span><span><i class="dash-year27"></i>2027</span></div>
+    <div class="dash-trend-scroll"><div class="dash-trend">
+      <div class="dash-scale" aria-hidden="true">${axis}</div>
+      <div class="dash-plot" role="img" aria-label="Gráfico de barras mensais de 2026 e 2027. Valores exatos na tabela abaixo.">
+        ${monthly.map((m,i)=>`<div class="dash-month-col ${Number(selected)===i+1?'selected':''}">${stick(m[0],0)}${stick(m[1],1)}<span class="dash-month-name">${dashMonthShort[i]}</span></div>`).join('')}
+      </div>
+    </div><div class="dash-trend-note">As barras representam os valores absolutos das vendas; os meses futuros não têm barra.${partial}</div></div>
+    <details><summary>Ver tabela mensal e diferenças</summary><div class="table-wrap"><table class="compare">
+      <thead><tr><th>Mês</th><th>2026</th><th>2027</th><th>Diferença</th><th>Variação</th></tr></thead><tbody>${detail}</tbody></table></div></details>
+    </div>`;
+}
+function dashResults(facts,filters,today){
+  const data=dashData(facts,filters,today);
+  const [a,b]=data.totals,ch=dashChange(a,b);
+  return `<div class="dashboard-head"><p class="compare-period">${data.period.label}</p>
+    <div class="dash-legend" style="margin:0"><span><i class="dash-year26"></i>2026</span><span><i class="dash-year27"></i>2027</span></div></div>
+    <div class="cards compare-summary">
+      ${metrics('Vendas 2026',dashEuro(a),a===null?'Período futuro':data.registeredCounts[0]+' encomendas')}
+      ${metrics('Vendas 2027',dashEuro(b),b===null?'Período futuro':data.registeredCounts[1]+' encomendas')}
+      ${metrics('Diferença',`<span class="${ch.className}">${ch.delta}</span>`)}
+      ${metrics('Variação',`<span class="${ch.className}">${ch.rate}</span>`)}
+    </div>
+    ${dashTrend(data.monthly,filters.month,today)}
+    <div class="dash-grid">
+    ${dashRanking('Por distribuidor',data.distributors,'Sem encomendas diretas a distribuidores no período.')}
+    ${dashRanking('Por cidade',data.cities,'Sem encomendas no período.')}
+    </div>
+    <p class="muted" style="font-size:12px">Encomendas registadas, sem anuladas. A cidade corresponde à ficha atual do comprador. Vendas a distribuidores são as encomendas diretas, sem duplicar vendas a clientes. O traço indica um período futuro ou uma variação sem base de comparação.</p>
+    ${distributorError?' <p class="error">Não foi possível carregar as fichas de distribuidores. As cidades e nomes de algumas encomendas podem estar incompletos.</p>':''}`;
+}
+function dashboardComparison(){
+  const today=lisbonDate(),facts=dashFacts(orders,today);
+  const options=dimension=>dashOptions(facts,dimension).map(d=>`<option value="${esc(d.key)}">${esc(d.label)}${d.sub?' · '+esc(d.sub):''}</option>`).join('');
+  return `<section class="dash-compare">
+    <div class="dashboard-head"><div><h2>Comparação de vendas · 2026 vs 2027</h2><p class="compare-period">Análise mensal, por distribuidor e por cidade</p></div></div>
+    <div class="toolbar">
+      <div class="field"><label for="dashPeriod">Período</label><select id="dashPeriod"><option value="">Acumulado comparável</option>${dashMonths.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('')}</select></div>
+      <div class="field"><label for="dashChannel">Comprador</label><select id="dashChannel"><option value="">Todos</option><option value="cliente">Clientes</option><option value="distribuidor">Distribuidores</option></select></div>
+      <div class="field"><label for="dashDistributor">Distribuidor</label><select id="dashDistributor"><option value="">Todos</option>${options('distributor')}</select></div>
+      <div class="field"><label for="dashCity">Cidade</label><select id="dashCity"><option value="">Todas</option>${options('city')}</select></div>
+      <button id="dashReset" class="ghost" type="button">Limpar filtros</button>
+    </div>
+    <div id="dashResults">${dashResults(facts,{},today)}</div>
+  </section>`;
+}
+function bindDashboardComparison(){
+  if(!$('dashPeriod'))return;
+  const ids=['dashPeriod','dashChannel','dashDistributor','dashCity'];
+  const update=()=>{
+    const [month,channel,distributor,city]=ids.map(id=>$(id).value);
+    const today=lisbonDate();
+    $('dashResults').innerHTML=dashResults(dashFacts(orders,today),{month,channel,distributor,city},today);
+  };
+  $('dashDistributor').onchange=()=>{
+    if($('dashDistributor').value)$('dashChannel').value='distribuidor';
+    update();
+  };
+  $('dashChannel').onchange=()=>{
+    if($('dashChannel').value==='cliente')$('dashDistributor').value='';
+    update();
+  };
+  $('dashPeriod').onchange=update;
+  $('dashCity').onchange=update;
+  $('dashReset').onclick=()=>{ids.forEach(id=>$(id).value='');update()};
+}
+
 function dashboard(){
-let total=orders.reduce((s,o)=>s+Number(o.valor||0),0);
-let yr=new Date().getFullYear();
+let today=lisbonDate();
+let sales=orders.filter(o=>dashNormalize(o.estado)!=='anulada'&&o.data&&String(o.data).slice(0,10)<=today);
+let total=sales.reduce((s,o)=>s+Number(o.valor||0),0);
+let yr=Number(today.slice(0,4));
 
-let annual=orders.filter(o=>(o.data||'').startsWith(String(yr)))
+let annual=sales.filter(o=>(o.data||'').startsWith(String(yr)))
 .reduce((s,o)=>s+Number(o.valor||0),0);
 
-let mo=new Date().toISOString().slice(0,7);
+let mo=today.slice(0,7);
 
-let monthly=orders.filter(o=>(o.data||'').startsWith(mo))
+let monthly=sales.filter(o=>(o.data||'').startsWith(mo))
 .reduce((s,o)=>s+Number(o.valor||0),0);
 
-let up=visits.filter(v=>v.data>=new Date().toISOString().slice(0,10)).length;
+let up=visits.filter(v=>v.data>=today).length;
 
 return `<h1>Dashboard comercial</h1>
 <p class="subtitle">Visão global da atividade comercial da Quinta de Monforte</p>
 <div class="cards">
 ${metrics('Clientes registados',clients.length)}
-${metrics('Encomendas',orders.length)}
+${metrics('Encomendas',sales.length)}
 ${metrics('Faturação total',money(total))}
 ${metrics('Faturação '+yr,money(annual))}
 ${metrics('Faturação este mês',money(monthly))}
 ${metrics('Visitas futuras',up)}
 </div>
+${dashboardComparison()}
 <div class="panel">
 <h2>Objetivo anual de referência — 250.000 €</h2>
 <div class="metric">${Math.min(100,annual/250000*100).toFixed(1)}%</div>
@@ -1333,6 +1582,7 @@ return render();
 
 $('content').innerHTML=html;
 if(page==='distribuidores'&&role==='admin')bindDistributors();
+if(page==='dashboard'&&role==='admin')bindDashboardComparison();
 
 $('addClient')?.addEventListener('click',()=>openClient());
 
