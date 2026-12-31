@@ -466,11 +466,18 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 @media(max-width:550px){.map-geography{grid-template-columns:1fr}.map-region-continente{width:min(100%,340px);justify-self:center}.map-islands{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.map-region-title{padding:7px 6px;font-size:10px}.distributor-map-pin{min-width:23px;height:23px;font-size:11px}}
 
 
-.history-2026-table{min-width:520px;font-variant-numeric:tabular-nums}
+.history-2026-table{min-width:750px;font-variant-numeric:tabular-nums}
 .history-2026-table th,.history-2026-table td{vertical-align:middle}
 .history-2026-table th[scope="row"]{color:var(--t)}
 .history-2026-table input{font:inherit;background:var(--bg);color:var(--t);border:1px solid #526454;border-radius:7px;padding:8px;width:135px}
-.history-2026-total{margin:14px 0;color:var(--gold);font-size:18px;font-weight:bold;text-align:right}
+.history-2026-table input.history-qty{width:112px}
+.history-average{white-space:nowrap;font-weight:650;color:var(--gold)}
+.history-annual-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.history-annual-item{display:flex;flex-direction:column;gap:6px;border:1px solid var(--b);border-radius:10px;padding:12px;background:var(--p2);min-width:0}
+.history-annual-item span,.history-annual-item small{font-size:12px;color:var(--m)}
+.history-annual-item output{font-size:19px;color:var(--gold);font-weight:700;overflow-wrap:anywhere}
+@media(max-width:600px){.history-annual-summary{grid-template-columns:1fr}}
+
 .history-confirm{display:flex;align-items:flex-start;gap:8px;line-height:1.5;color:var(--t);margin:12px 0}
 .history-confirm input{margin-top:3px}
 
@@ -727,7 +734,7 @@ function encodeOrderPaymentNotes(texto,condicao){
   const term=normalizeOrderPayment(condicao);
   return term?JSON.stringify({crmPagamento:1,texto:String(texto??''),condicao:term}):String(texto??'');
 }
-// Historic monthly sales are stored as amounts, not fictitious product orders.
+// Historic monthly sales store amounts and optional total bottle counts, without fictitious product orders.
 const historyScopes={distribuidor:'Por distribuidor',cliente:'Por cliente',global:'Total geral',total_distribuidores:'Total de distribuidores',total_clientes:'Total de clientes'};
 function history2026Meta(value){
   if(typeof value!=='string'||!value.startsWith('{"crmHistorico2026":1,'))return null;
@@ -736,7 +743,7 @@ function history2026Meta(value){
     if(!Object.prototype.hasOwnProperty.call(historyScopes,doc.scope))return null;
     const individual=['cliente','distribuidor'].includes(doc.scope);
     if(individual&&(!doc.buyerId||typeof doc.buyerId!=='string'))return null;
-    return {scope:doc.scope,buyerId:individual?doc.buyerId:''};
+    return {scope:doc.scope,buyerId:individual?doc.buyerId:'',garrafas:Number.isSafeInteger(doc.garrafas)&&doc.garrafas>=0&&doc.garrafas<=1000000000?doc.garrafas:null};
   }catch{return null}
 }
 function isHistory2026(order){return !!history2026Meta(order?.produtos)&&String(order?.data||'').startsWith('2026-')}
@@ -777,13 +784,25 @@ function historyCents(value){
   const n=Number(value),cents=Math.round(n*100);
   return Number.isFinite(n)&&Math.abs(n)<=1000000000&&Number.isSafeInteger(cents)&&Math.abs(n*100-cents)<0.00001?cents:NaN;
 }
-function historyPayload(identity,month,cents,existing=null){
+function historyQuantity(value){
+  if(value===null||value===undefined||String(value).trim()==='')return null;
+  const n=Number(value);
+  return Number.isSafeInteger(n)&&n>=0&&n<=1000000000?n:NaN;
+}
+const historyInteger=n=>new Intl.NumberFormat('pt-PT',{maximumFractionDigits:0}).format(n);
+function historyPrice(cents,qty){return Number.isSafeInteger(cents)&&Number.isSafeInteger(qty)&&qty>0?money(cents/qty/100):'—'}
+function historyBottleCount(order){return isHistory2026(order)?history2026Meta(order.produtos).garrafas:null}
+function historyPayload(identity,month,cents,existing=null,quantity=undefined){
   const buyer=identity.scope==='distribuidor'?distributors.find(d=>d.id===identity.buyerId):identity.scope==='cliente'?clients.find(c=>c.id===identity.buyerId):null;
   if(!Object.prototype.hasOwnProperty.call(historyScopes,identity.scope)||(['cliente','distribuidor'].includes(identity.scope)&&!buyer))throw Error('Seleciona um comprador válido.');
   if(!Number.isInteger(month)||month<1||month>12||!Number.isSafeInteger(cents)||Math.abs(cents)>100000000000)throw Error('Valor ou mês inválido.');
+  const qty=quantity===undefined?historyBottleCount(existing):historyQuantity(quantity);
+  if(qty!==null&&!Number.isSafeInteger(qty))throw Error('Número de garrafas inválido.');
+  const marker={crmHistorico2026:1,scope:identity.scope,buyerId:identity.buyerId};
+  if(qty!==null)marker.garrafas=qty;
   const d={nome:buyer?.nome||historyScopes[identity.scope]+' · 2026',data:historyMonthDate(month),valor:cents/100,
     contacto:identity.scope==='cliente'?buyer.id:null,
-    produtos:JSON.stringify({crmHistorico2026:1,scope:identity.scope,buyerId:identity.buyerId}),
+    produtos:JSON.stringify(marker),
     estado:'Registada',notas:'Histórico mensal de 2026, sem discriminação de produtos.'};
   if(!existing){d.owner_id=user.id;d.pago='Por pagar';}
   if(identity.scope==='distribuidor'){
@@ -805,11 +824,11 @@ function openHistory2026(existingId=null){
   const initial=existing?history2026Meta(existing.produtos):historyIdentity('distribuidor');
   $('modalTitle').textContent='Histórico de vendas · 2026';
   $('modalBody').innerHTML=`<form id="history2026Form">
-  <p class="muted">Seleciona um distribuidor e introduz a faturação mensal de janeiro a dezembro de 2026 que ainda não está no CRM. Não são necessárias quantidades nem referências de produtos.</p>
+  <p class="muted">Seleciona um distribuidor e introduz a faturação mensal de janeiro a dezembro de 2026 que ainda não está no CRM. Indica o número de garrafas quando o conheceres; o preço médio é calculado automaticamente.</p>
   <div class="form-grid"><div class="field"><label for="history2026Scope">Tipo de registo</label><select id="history2026Scope">${historyScopeOptions()}</select></div>
   <div class="field span2 hidden" id="history2026BuyerField"><label for="history2026Buyer" id="history2026BuyerLabel">Distribuidor</label><select id="history2026Buyer"></select></div></div>
-  <div id="history2026Table"></div><p class="muted">Valores em branco não são alterados. Para apagar um registo histórico, usa «Apagar» na lista de vendas. Não juntes um total geral aos mesmos valores por comprador.</p>
-  <label class="history-confirm hidden" id="history2026ConfirmField"><input type="checkbox" id="history2026Confirm"> Confirmo que os valores históricos não repetem vendas que já estão no CRM.</label>
+  <div id="history2026Table"></div><p class="muted">Os meses sem valor de venda ficam por preencher. Garrafas em branco significam quantidade desconhecida. Não juntes um total geral aos mesmos valores por comprador. Para apagar um registo, usa «Apagar» na lista de vendas.</p>
+  <label class="history-confirm hidden" id="history2026ConfirmField"><input type="checkbox" id="history2026Confirm"> Confirmo que os valores e as garrafas históricos não repetem vendas que já estão no CRM.</label>
   <p id="history2026Notice" class="rise" role="status"></p><p id="history2026Message" class="error" role="alert"></p>
   <div class="actions"><button type="submit" id="history2026Save">Guardar histórico</button><button type="submit" class="secondary" id="history2026Next">Guardar e escolher outro distribuidor</button><button type="button" class="ghost" id="history2026Cancel">Cancelar</button></div>
   </form>`;
@@ -832,14 +851,31 @@ function openHistory2026(existingId=null){
     save.disabled=false;next.disabled=false;
     const entries=dashMonths.map((label,i)=>{
       const stat=historyMonthStats(orders,id,i+1),current=stat.same[0];
-      const blocked=stat.overlap.length>0||stat.same.length>1;
-      return `<tr><th scope="row">${label}</th><td><input type="number" inputmode="decimal" min="-1000000000" max="1000000000" step="0.01" id="history2026Month${i+1}" aria-label="Valor histórico de ${label}" placeholder="—" value="${current?esc(Number(current.valor).toFixed(2)):''}" ${blocked?'disabled':''}></td><td>${money(stat.ordinary)}</td><td>${blocked?'<span class="error">Conflito com outro histórico</span>':current?'<span class="rise">Guardado</span>':'—'}</td></tr>`;
+      const blocked=stat.overlap.length>0||stat.same.length>1,qty=historyBottleCount(current);
+      return `<tr><th scope="row">${label}</th><td><input type="number" inputmode="decimal" min="-1000000000" max="1000000000" step="0.01" id="history2026Month${i+1}" aria-label="Valor histórico de ${label}" placeholder="—" value="${current?esc(Number(current.valor).toFixed(2)):''}" ${blocked?'disabled':''}></td><td><input type="number" inputmode="numeric" min="0" max="1000000000" step="1" class="history-qty" id="history2026Qty${i+1}" aria-label="Garrafas vendidas em ${label}" placeholder="—" value="${qty??''}" ${blocked?'disabled':''}></td><td class="history-average"><output id="history2026Avg${i+1}">—</output></td><td>${money(stat.ordinary)}</td><td>${blocked?'<span class="error">Conflito com outro histórico</span>':current?'<span class="rise">Guardado</span>':'—'}</td></tr>`;
     }).join('');
-    $('history2026Table').innerHTML=`<div class="table-wrap"><table class="history-2026-table"><thead><tr><th>Mês</th><th>Valor histórico (€)</th><th>Vendas já registadas</th><th>Estado</th></tr></thead><tbody>${entries}</tbody></table></div><div class="history-2026-total">Total anual do histórico: <output id="history2026Total"></output></div>`;
+    $('history2026Table').innerHTML=`<div class="table-wrap"><table class="history-2026-table"><thead><tr><th>Mês</th><th>Valor histórico (€)</th><th>Garrafas vendidas</th><th>Preço médio / garrafa</th><th>Vendas já registadas</th><th>Estado</th></tr></thead><tbody>${entries}</tbody></table></div><div class="history-annual-summary" aria-live="polite">
+      <div class="history-annual-item"><span>Faturação anual do histórico</span><output id="history2026Total"></output></div>
+      <div class="history-annual-item"><span>Garrafas registadas</span><output id="history2026TotalQty">—</output><small id="history2026QtyCoverage"></small></div>
+      <div class="history-annual-item"><span>Preço médio anual / garrafa</span><output id="history2026TotalAvg">—</output></div>
+      </div><p class="muted">A média anual é ponderada: faturação dos meses com quantidade positiva ÷ garrafas desses mesmos meses.</p>`;
     $('history2026ConfirmField').classList.toggle('hidden',!dashMonths.some((_,i)=>historyMonthStats(orders,id,i+1).ordinaryCount));
     $('history2026Confirm').checked=false;
-    function total(){let cents=0;for(let i=1;i<=12;i++){const input=$('history2026Month'+i),n=historyCents(input?.value);if(Number.isSafeInteger(n))cents+=n;} $('history2026Total').textContent=money(cents/100)}
-    for(let i=1;i<=12;i++)$('history2026Month'+i).oninput=total;
+    function total(){
+      let totalCents=0,totalQty=0,avgCents=0,avgQty=0,months=0,known=0;
+      for(let i=1;i<=12;i++){
+        const amount=$('history2026Month'+i),quantity=$('history2026Qty'+i),cents=historyCents(amount?.value),qty=historyQuantity(quantity?.value);
+        $('history2026Avg'+i).textContent=historyPrice(cents,qty);
+        if(!Number.isSafeInteger(cents))continue;
+        totalCents+=cents;months++;
+        if(Number.isSafeInteger(qty)){totalQty+=qty;known++;if(qty>0){avgCents+=cents;avgQty+=qty}}
+      }
+      $('history2026Total').textContent=money(totalCents/100);
+      $('history2026TotalQty').textContent=known?historyInteger(totalQty):'—';
+      $('history2026QtyCoverage').textContent=months?known+' de '+months+' meses preenchidos com quantidade':'';
+      $('history2026TotalAvg').textContent=historyPrice(avgCents,avgQty);
+    }
+    for(let i=1;i<=12;i++){$('history2026Month'+i).oninput=total;$('history2026Qty'+i).oninput=total;}
     total();
   }
   function populate(first=false){
@@ -862,10 +898,11 @@ function openHistory2026(existingId=null){
     for(let month=1;month<=12;month++){
       const input=$('history2026Month'+month);
       if(!input||input.disabled)continue;
-      const cents=historyCents(input.value);
-      if(cents===null)continue;
+      const cents=historyCents(input.value),quantity=historyQuantity($('history2026Qty'+month)?.value);
+      if(quantity!==null&&!Number.isSafeInteger(quantity)){msg.textContent='Indica um número inteiro de garrafas válido em '+dashMonths[month-1]+'.';return;}
+      if(cents===null){if(quantity!==null){msg.textContent='Indica o valor de vendas de '+dashMonths[month-1]+' para guardar as garrafas.';return;}continue;}
       if(!Number.isSafeInteger(cents)){msg.textContent='Revê o valor de '+dashMonths[month-1]+'.';return;}
-      entries.push({month,cents});
+      entries.push({month,cents,quantity});
     }
     if(!entries.length){msg.textContent='Indica pelo menos um valor mensal.';return;}
     history2026Saving=true;save.disabled=true;next.disabled=true;scope.disabled=true;buyer.disabled=true;msg.textContent='';
@@ -879,12 +916,12 @@ function openHistory2026(existingId=null){
         const stat=historyMonthStats(orders,id,entry.month);
         if(stat.overlap.length||stat.same.length>1)throw Error('Já existe um histórico sobreposto em '+dashMonths[entry.month-1]+'. Revê os registos na lista de vendas.');
         const old=stat.same[0];
-        if(old&&historyCents(old.valor)===entry.cents)continue;
-        if(stat.ordinaryCount&&!$('history2026Confirm').checked)throw Error('Confirma que os valores não repetem vendas já registadas.');
+        if(old&&historyCents(old.valor)===entry.cents&&historyBottleCount(old)===entry.quantity)continue;
+        if(stat.ordinaryCount&&!$('history2026Confirm').checked)throw Error('Confirma que os valores e as garrafas não repetem vendas já registadas.');
         changes.push({old,entry});
       }
       for(const {old,entry} of changes){
-        const payload=historyPayload(id,entry.month,entry.cents,old);
+        const payload=historyPayload(id,entry.month,entry.cents,old,entry.quantity);
         const t=db.from('encomendas');
         const res=await (old?t.update(payload).eq('id',old.id):t.insert(payload)).select('id').single();
         if(res.error)throw res.error;
@@ -921,7 +958,7 @@ function ordersTable(rows){
   <td>${isHistory2026(o)?dashMonths[historyMonth(o)-1]+' 2026':dt(o.data)}</td>
   <td>${esc(o.nome||orderDistributor(o)?.nome||cname(o.contacto))} ${orderChannel(o)==='distribuidor'?'<span class="pill">Distribuidor</span>':''}</td>
   <td class="order-items">${esc(productSummary(o.produtos))}</td>
-  <td>${money(o.valor)}</td>
+  <td>${money(o.valor)}${isHistory2026(o)&&historyBottleCount(o)>0?`<span class="label-sub">${historyPrice(historyCents(o.valor),historyBottleCount(o))} / garrafa</span>`:''}</td>
   <td>${isHistory2026(o)?'—':esc(orderPaymentCondition(o)||'Por definir')}</td>
   <td>${isHistory2026(o)?'<span class="pill">Histórico</span>':esc(o.estado||'—')}</td>
   <td class="action-cell"><div class="actions">
@@ -1161,7 +1198,10 @@ function bindCityClients(){
   });
 }
 function soldBottleStats(order){
-  if(isHistory2026(order))return null;
+  if(isHistory2026(order)){
+    const qty=historyBottleCount(order),cents=historyCents(order.valor);
+    return Number.isSafeInteger(qty)&&qty>0&&Number.isSafeInteger(cents)?{qty,cents}:null;
+  }
   const doc=readItems(order.produtos);
   if(doc&&doc.linhas.every(line=>lineCents(line)!==null)){
     const qty=doc.linhas.reduce((sum,line)=>sum+line.qtd,0);
@@ -1197,11 +1237,11 @@ function bottleAveragePanel(rows){
   const result=rows.map(row=>{
     const avg=row.years.map(v=>v.qty>0?v.cents/v.qty:null);
     const change=dashChange(...avg);
-    return `<tr><th scope="row">${names[row.key]}</th>${row.years.map((v,i)=>`<td class="num"><b>${dashEuro(avg[i])}</b><span class="avg-sub">${v.qty?n(v.qty)+' garrafas · '+n(v.known)+' encomendas':'Sem quantidade disponível'}${v.missing?' · '+v.missing+' sem quantidade':''}</span></td>`).join('')}<td class="num ${change.className}">${change.delta}<span class="avg-sub">${change.rate}</span></td></tr>`;
+    return `<tr><th scope="row">${names[row.key]}</th>${row.years.map((v,i)=>`<td class="num"><b>${dashEuro(avg[i])}</b><span class="avg-sub">${v.qty?n(v.qty)+' garrafas · '+n(v.known)+' registos':'Sem quantidade disponível'}${v.missing?' · '+v.missing+' sem quantidade':''}</span></td>`).join('')}<td class="num ${change.className}">${change.delta}<span class="avg-sub">${change.rate}</span></td></tr>`;
   }).join('');
   return `<div class="panel average-price-panel"><h2>Preço médio por garrafa vendida</h2><p class="compare-period">Clientes e distribuidores · período e filtros selecionados</p>
   <div class="table-wrap"><table class="avg-table"><thead><tr><th>Comprador</th><th class="num">2026</th><th class="num">2027</th><th class="num">Diferença / var.</th></tr></thead><tbody>${result}</tbody></table></div>
-  <p class="muted" style="font-size:12px">O preço médio usa o valor vendido dividido pelas garrafas registadas. Encomendas anuladas ou sem quantidade conhecida são excluídas do cálculo. Uma encomenda com produtos gratuitos entra com o seu preço efetivo.</p></div>`;
+  <p class="muted" style="font-size:12px">O preço médio divide o valor vendido pelas garrafas registadas, incluindo o histórico mensal de 2026 com quantidades positivas. Registos sem quantidade positiva e encomendas anuladas são excluídos. Produtos gratuitos entram com o preço efetivo.</p></div>`;
 }
 
 function dashFacts(rows,today){
@@ -1804,6 +1844,7 @@ function purchasesSummary(rows,year=''){
     if(Number.isFinite(value))total+=Math.round(value*100);
     const date=String(order.data||'').slice(0,10);
     if(!isHistory2026(order)&&date>last)last=date;
+    if(isHistory2026(order)){units+=historyBottleCount(order)??0;legacy.push(order);return;}
     const doc=readItems(order.produtos);
     if(!doc||!doc.linhas.every(l=>lineCents(l)!==null)){
       legacy.push(order);
@@ -1850,12 +1891,12 @@ function purchaseHistoryResults(rows,year){
         </tr>`).join('')||'<tr><td class="empty" colspan="5">Sem produtos com quantidades registadas neste período.</td></tr>'}
       </tbody></table>
     </div>
-    ${stats.legacy.length?`<p class="muted">Existem ${n(stats.legacy.length)} registos de vendas sem discriminação dos produtos por quantidade e preço. Os seus valores entram no total acima.</p>
+    ${stats.legacy.length?`<p class="muted">Existem ${n(stats.legacy.length)} registos de vendas sem discriminação dos produtos por quantidade e preço. Os seus valores e as garrafas registadas entram nos totais acima.</p>
     <details><summary>Consultar registos anteriores sem quantidades discriminadas</summary>
       <div class="table-wrap"><table class="legacy-table"><thead><tr><th>Data</th><th>Produtos / referências</th><th class="numeric">Valor</th></tr></thead>
       <tbody>${stats.legacy.map(o=>`<tr><td>${dt(o.data)}</td><td class="legacy-items">${esc(productSummary(o.produtos)||'Sem referências')}</td><td class="numeric">${money(o.valor)}</td></tr>`).join('')}</tbody></table></div>
     </details>`:''}
-    <p class="muted">A quantidade utiliza a unidade registada na nota de encomenda. São excluídas as encomendas anuladas.</p>`;
+    <p class="muted">A quantidade inclui as notas de encomenda e as garrafas do histórico mensal, sem atribuir referências de produto. São excluídas as encomendas anuladas.</p>`;
 }
 
 function purchaseHistory(kind,id){
@@ -2062,7 +2103,8 @@ function readItems(value){
 }
 
 function productSummary(value){
-  if(history2026Meta(value))return 'Histórico mensal · sem produtos discriminados';
+  const history=history2026Meta(value);
+  if(history)return 'Histórico mensal · sem produtos discriminados'+(history.garrafas===null?'':' · '+historyInteger(history.garrafas)+' garrafas');
   const doc=readItems(value);
   if(!doc)return value||'';
   return doc.linhas.map(l=>l.nome+' · '+l.qtd+' × '+money(l.centimos/100)+' = '+money(l.qtd*l.centimos/100)).join('\n');
@@ -3526,7 +3568,7 @@ b.onclick=()=>openWine(b.dataset.wine)
 );
 
 $('csvClients')?.addEventListener('click',()=>csv(clients.map(c=>({...c,refs:clientRefsSummary(c.refs),'Classificação comercial':clientClassLabels[clientClassification(c)]})),'clientes.csv'));
-$('csvOrders')?.addEventListener('click',()=>csv(orders.map(o=>({...o,produtos:productSummary(o.produtos),notas:orderPaymentData(o.notas).texto,'Condição de pagamento':isHistory2026(o)?'':orderPaymentCondition(o),'Tipo de registo':isHistory2026(o)?'Histórico mensal':'Encomenda'})),'encomendas.csv'));
+$('csvOrders')?.addEventListener('click',()=>csv(orders.map(o=>({...o,produtos:productSummary(o.produtos),notas:orderPaymentData(o.notas).texto,'Condição de pagamento':isHistory2026(o)?'':orderPaymentCondition(o),'Tipo de registo':isHistory2026(o)?'Histórico mensal':'Encomenda','Garrafas vendidas':isHistory2026(o)?historyBottleCount(o)??'':soldBottleStats(o)?.qty??'','Preço médio por garrafa (€)':soldBottleStats(o)?Number((soldBottleStats(o).cents/soldBottleStats(o).qty/100).toFixed(2)):''})),'encomendas.csv'));
 $('csvStock')?.addEventListener('click',()=>{if(role==='admin')csv(stockExportRows(),'stock_2027.csv')});
 }
 
