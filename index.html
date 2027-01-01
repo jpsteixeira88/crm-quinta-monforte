@@ -647,6 +647,22 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 
 .client-distributor-table .distributor-count-value{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .client-distributor-table .distributor-portfolio-percent{font-weight:600;font-size:12px;color:var(--class-color,var(--m));white-space:nowrap}
+
+/* Novos módulos de acompanhamento comercial */
+.commercial-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.opportunity-funnel,.commercial-alert-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin:12px 0}
+.opportunity-stage,.commercial-alert-card{display:flex;flex-direction:column;justify-content:space-between;text-align:left;gap:8px;min-width:0;background:var(--p2);color:var(--t);border:1px solid var(--b);border-radius:8px;padding:12px}
+.opportunity-stage span:first-child,.commercial-alert-card span{font-size:13px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.opportunity-stage b,.commercial-alert-card strong{font-size:24px;color:var(--gold);font-variant-numeric:tabular-nums}
+.opportunity-stage .channel-track{margin:0;width:100%}.opportunity-stage .channel-track i{background:var(--gold)}
+.opportunity-stage:hover,.commercial-alert-card:hover,.stage-selected{border-color:var(--gold);background:#29392e}
+.commercial-alert-card.has-alerts{border-left:3px solid var(--gold)}
+.opportunity-table{min-width:860px}.commercial-alert-table{min-width:710px}.opportunity-table td,.commercial-alert-table td{vertical-align:middle;white-space:normal;overflow-wrap:anywhere}
+.opportunity-pill,.commercial-priority{display:inline-block;font-size:12px;border:1px solid var(--b);border-radius:6px;padding:5px 8px;white-space:normal}
+.opportunity-pill.won,.commercial-priority.follow{color:#87d3a6;border-color:#587f65}.opportunity-pill.lost,.commercial-priority.urgent,.commercial-overdue{color:#ed9a92;border-color:#a45e56;font-weight:600}.commercial-priority.attention{color:var(--gold);border-color:#88774e}
+#opportunitySearch{flex:1 1 270px;max-width:420px;min-width:180px}
+#content[data-module="oportunidades"],#content[data-module="alertas"]{width:100%;max-width:none}
+@media(max-width:600px){.commercial-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.opportunity-funnel,.commercial-alert-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.opportunity-stage,.commercial-alert-card{padding:9px}}
 </style>
 </head>
 <body>
@@ -690,6 +706,8 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 <button type="button" data-page="relatorios" class="nav-button admin-only" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.5z"/><path d="M13 3.5V10h7M8 16v-3m4 3v-5m4 5v-2"/></svg><span class="nav-text">Relatórios</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <div class="nav-label">GESTÃO COMERCIAL</div>
 <button type="button" data-page="clientes" class="nav-button" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M3 20v-2.5a6 6 0 0 1 12 0V20M16.5 5.2a3.3 3.3 0 0 1 0 6.4M17 14a5 5 0 0 1 4 5v1"/></svg><span class="nav-text">Clientes</span><span class="nav-indicator" aria-hidden="true"></span></button>
+<button type="button" data-page="oportunidades" class="nav-button admin-only"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg><span class="nav-text">Oportunidades</span><span class="nav-indicator" aria-hidden="true"></span></button>
+<button type="button" data-page="alertas" class="nav-button admin-only"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="nav-text">Alertas comerciais</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="visitas" class="nav-button"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4m9-4v4M3.5 10h17m-12 5 2.5 2.5 4.5-5"/></svg><span class="nav-text">Visitas</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="distribuidores" class="nav-button admin-only" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h11v12H3zM14 9h4l3 4v4.5h-7"/><circle cx="7" cy="18.2" r="2"/><circle cx="18" cy="18.2" r="2"/></svg><span class="nav-text">Distribuidores</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="vendas" class="nav-button admin-only" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2"/><rect x="9" y="2.8" width="6" height="3.5" rx="1.2"/><path d="M8.5 11h7M8.5 15h7"/></svg><span class="nav-text">Vendas</span><span class="nav-indicator" aria-hidden="true"></span></button>
@@ -1852,6 +1870,8 @@ ${yr!==2026&&yr!==2027?metrics('Faturação '+yr,money(annual)):''}
 ${metrics('Faturação este mês',money(monthly))}
 ${metrics('Visitas futuras',up)}
 </div>
+${dashboardCommercialAlerts()}
+${dashboardOpportunities()}
 ${dashboardClientClassification()}
 ${dashboardClientChannels()}
 ${dashboardClientDistributors()}
@@ -1952,11 +1972,11 @@ function clientProductData(value){
       const data=JSON.parse(original);
       if(Array.isArray(data.produtos)&&data.produtos.every(p=>p&&typeof p.id==='string'&&typeof p.nome==='string')){
         const unique=new Map(data.produtos.map(p=>[p.id,{id:p.id,nome:p.nome}]));
-        return {produtos:[...unique.values()],notas:typeof data.notas==='string'?data.notas:'',classificacaoComercial:normalizeClientClass(data.classificacaoComercial),distribuidor:normalizeClientDistributor(data.distribuidor)};
+        return {produtos:[...unique.values()],notas:typeof data.notas==='string'?data.notas:'',classificacaoComercial:normalizeClientClass(data.classificacaoComercial),distribuidor:normalizeClientDistributor(data.distribuidor),oportunidade:normalizeOpportunity(data.oportunidade)};
       }
     }catch{}
   }
-  return {produtos:[],notas:original,classificacaoComercial:null,distribuidor:null};
+  return {produtos:[],notas:original,classificacaoComercial:null,distribuidor:null,oportunidade:null};
 }
 function catalogName(wine){
   return [wine.nome,wine.ano].filter(Boolean).join(' · ');
@@ -1968,10 +1988,10 @@ function currentClientProductName(product){
 function normalizeClientDistributor(value){
   return value&&typeof value.id==='string'&&value.id.trim()&&typeof value.nome==='string'?{id:value.id,nome:value.nome}:null;
 }
-function serializeClientProducts(products,notes,classification=null,distributor=null){
-  distributor=normalizeClientDistributor(distributor);
-  if(!products.length&&!classification&&!distributor)return notes;
-  return JSON.stringify({versao:1,produtos:products,notas:notes,...(classification?{classificacaoComercial:classification}:{}),...(distributor?{distribuidor:distributor}:{})});
+function serializeClientProducts(products,notes,classification=null,distributor=null,opportunity=null){
+  distributor=normalizeClientDistributor(distributor);opportunity=normalizeOpportunity(opportunity);
+  if(!products.length&&!classification&&!distributor&&!opportunity)return notes;
+  return JSON.stringify({versao:1,produtos:products,notas:notes,...(classification?{classificacaoComercial:classification}:{}),...(distributor?{distribuidor:distributor}:{}),...(opportunity?{oportunidade:opportunity}:{})});
 }
 // Associação por identificador do distribuidor existente; o nome guardado permite
 // consultar a ficha mesmo quando o catálogo está indisponível ao utilizador.
@@ -2025,7 +2045,7 @@ function openClientDistributor(id,returnDistributorId=null){
     message.textContent='A guardar…';
     try{
       const assigned=resolveClientDistributor($('clientDistributorId').value,data.distribuidor);
-      const refs=serializeClientProducts(data.produtos,data.notas,data.classificacaoComercial,assigned);
+      const refs=serializeClientProducts(data.produtos,data.notas,data.classificacaoComercial,assigned,data.oportunidade);
       let request=db.from('contactos').update({refs,updated_at:new Date().toISOString()}).eq('id',id);
       request=client.refs==null?request.is('refs',null):request.eq('refs',client.refs);
       const result=await request.select('id').single();
@@ -2090,7 +2110,7 @@ function bindClientProducts(refs){
     }
   };
   draw();
-  return (classification=data.classificacaoComercial,distributor=data.distribuidor)=>serializeClientProducts(data.produtos.map(p=>({id:p.id,nome:currentClientProductName(p)})),$('clientProductNotes').value,classification,distributor);
+  return (classification=data.classificacaoComercial,distributor=data.distribuidor)=>serializeClientProducts(data.produtos.map(p=>({id:p.id,nome:currentClientProductName(p)})),$('clientProductNotes').value,classification,distributor,data.oportunidade);
 }
 function clientProductsView(refs){
   const data=clientProductData(refs);
@@ -2272,9 +2292,10 @@ ${cf.filter(([k])=>k!=='refs'&&k!=='classificacaoComercial'&&c[k]).map(([k,l])=>
 `<div class="field"><label>${esc(l)}</label>${esc(c[k])}</div>`
 ).join('')}
 <div class="field"><label>Classificação comercial</label>${clientClassPill(c)}</div>
-</div>${clientDistributorView(c)}${clientProductsView(c.refs)}${purchaseHistory('cliente',id)}`;
+</div>${clientDistributorView(c)}${clientOpportunityView(c)}${clientProductsView(c.refs)}${purchaseHistory('cliente',id)}`;
 if(role==='admin'){
   $('manageClientDistributor').onclick=()=>openClientDistributor(id,returnDistributorId);
+  $('manageOpportunity').onclick=()=>openOpportunity(id,true,returnDistributorId);
   if(returnDistributorId)$('backToAssignedDistributor').onclick=()=>viewDistributor(returnDistributorId);
 }
 bindPurchaseHistory('cliente',id);
@@ -3825,7 +3846,7 @@ await load();
 render();
 }
 
-const homeModules=[{"page":"dashboard","admin":true,"label":"Dashboard","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/></svg>"},{"page":"comparador","admin":true,"label":"Comparador de vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20V4m0 16h16M8 16l4-5 4 2 4-7\"/><path d=\"M16 6h4v4\"/></svg>"},{"page":"relatorios","admin":true,"label":"Relatórios","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.5 3.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.5z\"/><path d=\"M13 3.5V10h7M8 16v-3m4 3v-5m4 5v-2\"/></svg>"},{"page":"clientes","admin":false,"label":"Clientes","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.3\"/><path d=\"M3 20v-2.5a6 6 0 0 1 12 0V20M16.5 5.2a3.3 3.3 0 0 1 0 6.4M17 14a5 5 0 0 1 4 5v1\"/></svg>"},{"page":"visitas","admin":false,"label":"Visitas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5.5\" width=\"17\" height=\"15\" rx=\"2\"/><path d=\"M7.5 3.5v4m9-4v4M3.5 10h17m-12 5 2.5 2.5 4.5-5\"/></svg>"},{"page":"distribuidores","admin":true,"label":"Distribuidores","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h11v12H3zM14 9h4l3 4v4.5h-7\"/><circle cx=\"7\" cy=\"18.2\" r=\"2\"/><circle cx=\"18\" cy=\"18.2\" r=\"2\"/></svg>"},{"page":"vendas","admin":true,"label":"Vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"4.5\" width=\"14\" height=\"16\" rx=\"2\"/><rect x=\"9\" y=\"2.8\" width=\"6\" height=\"3.5\" rx=\"1.2\"/><path d=\"M8.5 11h7M8.5 15h7\"/></svg>"},{"page":"produtos","admin":true,"label":"Produtos","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3h4v5c0 1.7 3 2.5 3 5v6.5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V13c0-2.5 3-3.3 3-5zM10 5h4M7 14.5h10M7 18h10\"/></svg>"},{"page":"stock2027","admin":true,"label":"Stock 2027","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 8l9-4.5L21 8v9l-9 4.5L3 17zM3 8l9 4.5L21 8M12 12.5v9M7.5 5.8l9 4.5\"/></svg>"}];
+const homeModules=[{"page":"dashboard","admin":true,"label":"Dashboard","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/></svg>"},{"page":"comparador","admin":true,"label":"Comparador de vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20V4m0 16h16M8 16l4-5 4 2 4-7\"/><path d=\"M16 6h4v4\"/></svg>"},{"page":"relatorios","admin":true,"label":"Relatórios","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.5 3.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.5z\"/><path d=\"M13 3.5V10h7M8 16v-3m4 3v-5m4 5v-2\"/></svg>"},{"page":"clientes","admin":false,"label":"Clientes","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.3\"/><path d=\"M3 20v-2.5a6 6 0 0 1 12 0V20M16.5 5.2a3.3 3.3 0 0 1 0 6.4M17 14a5 5 0 0 1 4 5v1\"/></svg>"},{"page":"oportunidades","admin":true,"label":"Oportunidades","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5h18l-7 8v5l-4 2v-7z\"/></svg>"},{"page":"alertas","admin":true,"label":"Alertas comerciais","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4\"/></svg>"},{"page":"visitas","admin":false,"label":"Visitas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5.5\" width=\"17\" height=\"15\" rx=\"2\"/><path d=\"M7.5 3.5v4m9-4v4M3.5 10h17m-12 5 2.5 2.5 4.5-5\"/></svg>"},{"page":"distribuidores","admin":true,"label":"Distribuidores","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h11v12H3zM14 9h4l3 4v4.5h-7\"/><circle cx=\"7\" cy=\"18.2\" r=\"2\"/><circle cx=\"18\" cy=\"18.2\" r=\"2\"/></svg>"},{"page":"vendas","admin":true,"label":"Vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"4.5\" width=\"14\" height=\"16\" rx=\"2\"/><rect x=\"9\" y=\"2.8\" width=\"6\" height=\"3.5\" rx=\"1.2\"/><path d=\"M8.5 11h7M8.5 15h7\"/></svg>"},{"page":"produtos","admin":true,"label":"Produtos","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3h4v5c0 1.7 3 2.5 3 5v6.5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V13c0-2.5 3-3.3 3-5zM10 5h4M7 14.5h10M7 18h10\"/></svg>"},{"page":"stock2027","admin":true,"label":"Stock 2027","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 8l9-4.5L21 8v9l-9 4.5L3 17zM3 8l9 4.5L21 8M12 12.5v9M7.5 5.8l9 4.5\"/></svg>"}];
 homeModules.splice(homeModules.findIndex(m=>m.page==='vendas')+1,0,{"page": "rappel", "admin": true, "label": "Rappel", "icon": "<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"3\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/><path d=\"M5 19 19 5\"/></svg>"});
 function goToModule(target){
   if(target!=='inicio'&&!homeModules.some(m=>m.page===target&&(!m.admin||role==='admin')))return;
@@ -3941,6 +3962,167 @@ function bindEmailsPage(){
   $('copyFilteredEmails').onclick=()=>copyClientEmails(current());
 }
 
+// Oportunidade comercial: uma ficha de acompanhamento por contacto existente.
+const opportunityStages=[['identificado','Prospecto identificado'],['contacto','Primeiro contacto'],['reuniao','Reunião comercial'],['prova','Prova de vinhos'],['proposta','Proposta comercial'],['primeira_encomenda','Primeira encomenda'],['conquistado','Cliente conquistado'],['perdido','Não convertido']];
+const opportunityLabels=Object.fromEntries(opportunityStages);
+const opportunityClosed=stage=>['conquistado','perdido'].includes(stage);
+function crmDate(value){
+  const date=String(value??'').slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return '';
+  const t=new Date(date+'T00:00:00Z');
+  return Number.isFinite(t.getTime())&&t.toISOString().slice(0,10)===date?date:'';
+}
+function crmDaysBetween(a,b){return crmDate(a)&&crmDate(b)?Math.round((Date.parse(crmDate(b)+'T00:00:00Z')-Date.parse(crmDate(a)+'T00:00:00Z'))/86400000):null}
+function normalizeOpportunity(value){
+  if(!value||typeof value!=='object'||!Object.hasOwn(opportunityLabels,value.etapa))return null;
+  const amount=value.valorCentimos;
+  return {etapa:value.etapa,responsavel:String(value.responsavel??''),proximaAcao:String(value.proximaAcao??''),proximaData:crmDate(value.proximaData),notas:String(value.notas??''),valorCentimos:Number.isSafeInteger(amount)&&amount>=0?amount:null,atualizadoEm:crmDate(value.atualizadoEm)};
+}
+function clientOpportunity(client){
+  const stored=clientProductData(client?.refs).oportunidade;
+  return stored||(clientClassification(client)==='prospecto'?{etapa:'identificado',responsavel:String(client.resp||''),proximaAcao:'',proximaData:'',notas:'',valorCentimos:null,atualizadoEm:''}:null);
+}
+function opportunityRows(){
+  return clients.map(client=>({client,op:clientOpportunity(client)})).filter(row=>row.op).sort((a,b)=>String(a.client.nome||'').localeCompare(String(b.client.nome||''),'pt'));
+}
+function opportunityStats(rows=opportunityRows()){
+  const counts=Object.fromEntries(opportunityStages.map(([k])=>[k,0]));
+  let value=0,open=0,overdue=0;
+  for(const {op} of rows){counts[op.etapa]++;if(!opportunityClosed(op.etapa)){open++;value+=op.valorCentimos||0;if(op.proximaData&&op.proximaData<lisbonDate())overdue++}}
+  return {counts,value,open,overdue,won:counts.conquistado,lost:counts.perdido};
+}
+let opportunityStageFilter='',opportunitySearch='';
+function dashboardOpportunities(){
+  const stats=opportunityStats();
+  return `<section class="panel"><div class="rappel-heading"><div><h2>Oportunidades comerciais</h2><p class="compare-period">Acompanhamento do funil comercial</p></div><button id="dashboardOpportunitiesOpen" type="button" class="secondary">Abrir oportunidades</button></div><div class="cards commercial-kpis">${metrics('Em acompanhamento',stats.open)}${metrics('Clientes conquistados',stats.won)}${metrics('Valor estimado em aberto',money(stats.value/100),'Estimativa, não faturação')}${metrics('Ações em atraso',stats.overdue)}</div></section>`;
+}
+function opportunitiesPage(){
+  const all=opportunityRows(),stats=opportunityStats(all),today=lisbonDate();
+  const list=all.filter(({client,op})=>(!opportunityStageFilter||op.etapa===opportunityStageFilter)&&dashNormalize([client.nome,client.empresa,clientDistributorName(clientProductData(client.refs).distribuidor),op.responsavel,op.proximaAcao].join(' ')).includes(dashNormalize(opportunitySearch)));
+  const peak=Math.max(1,...Object.values(stats.counts));
+  return `<h1>Oportunidades comerciais</h1><p class="subtitle">Acompanhamento de contactos e negociações</p>
+  <div class="cards commercial-kpis">${metrics('Em acompanhamento',stats.open)}${metrics('Clientes conquistados',stats.won)}${metrics('Valor estimado em aberto',money(stats.value/100),'Estimativa, não faturação')}${metrics('Ações em atraso',stats.overdue)}</div>
+  <section class="panel"><div class="rappel-heading"><h2>Funil comercial</h2><button id="newOpportunity" type="button">+ Nova oportunidade</button></div>
+  <div class="opportunity-funnel">${opportunityStages.map(([key,label])=>`<button type="button" class="opportunity-stage ${opportunityStageFilter===key?'stage-selected':''}" data-opportunity-stage="${key}" aria-pressed="${opportunityStageFilter===key}"><span>${label}</span><b>${stats.counts[key]}</b><span class="channel-track"><i style="width:${stats.counts[key]*100/peak}%"></i></span></button>`).join('')}</div></section>
+  <section class="panel"><div class="toolbar"><input id="opportunitySearch" aria-label="Pesquisar oportunidades" placeholder="Pesquisar cliente, distribuidor, responsável..." value="${esc(opportunitySearch)}"><select id="opportunityStageFilter" aria-label="Etapa"><option value="">Todas as etapas</option>${opportunityStages.map(([k,l])=>`<option value="${k}" ${opportunityStageFilter===k?'selected':''}>${l}</option>`).join('')}</select><span class="muted">${list.length} oportunidades</span></div>
+  <div class="table-wrap"><table class="opportunity-table"><thead><tr><th>Contacto / Distribuidor</th><th>Etapa</th><th>Responsável</th><th>Próxima ação</th><th>Data</th><th>Valor estimado</th><th>Ações</th></tr></thead><tbody>${list.map(({client,op})=>`<tr><td><b>${esc(client.nome)}</b><br><span class="muted">${esc(clientDistributorName(clientProductData(client.refs).distribuidor))}</span></td><td><span class="opportunity-pill ${op.etapa==='conquistado'?'won':op.etapa==='perdido'?'lost':''}">${opportunityLabels[op.etapa]}</span></td><td>${esc(op.responsavel||client.resp||'—')}</td><td>${esc(op.proximaAcao||'—')}</td><td class="${op.proximaData&&op.proximaData<today&&!opportunityClosed(op.etapa)?'commercial-overdue':''}">${op.proximaData?dt(op.proximaData):'—'}</td><td>${op.valorCentimos===null?'—':money(op.valorCentimos/100)}</td><td><div class="actions"><button class="ghost" data-opportunity-client="${esc(client.id)}">Ficha</button><button class="secondary" data-opportunity-edit="${esc(client.id)}">Editar</button></div></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Não existem oportunidades nesta seleção.</td></tr>'}</tbody></table></div></section>`;
+}
+function bindOpportunities(){
+  $('newOpportunity').onclick=()=>openOpportunity();
+  $('opportunityStageFilter').onchange=e=>{opportunityStageFilter=e.target.value;render()};
+  $('opportunitySearch').oninput=e=>{opportunitySearch=e.target.value;const pos=e.target.selectionStart;render();$('opportunitySearch').focus();$('opportunitySearch').setSelectionRange(pos,pos)};
+  document.querySelectorAll('[data-opportunity-stage]').forEach(b=>b.onclick=()=>{opportunityStageFilter=opportunityStageFilter===b.dataset.opportunityStage?'':b.dataset.opportunityStage;render()});
+  document.querySelectorAll('[data-opportunity-edit]').forEach(b=>b.onclick=()=>openOpportunity(b.dataset.opportunityEdit));
+  document.querySelectorAll('[data-opportunity-client]').forEach(b=>b.onclick=()=>viewClient(b.dataset.opportunityClient));
+}
+function clientOpportunityView(client){
+  const op=clientOpportunity(client);
+  return `<section class="client-products"><div class="client-distributor-head"><div><h2>Oportunidade comercial</h2>${op?`<b>${opportunityLabels[op.etapa]}</b>${op.proximaAcao?`<p class="muted">${esc(op.proximaAcao)}${op.proximaData?' · '+dt(op.proximaData):''}</p>`:''}${op.responsavel?`<small class="muted">Responsável: ${esc(op.responsavel)}</small>`:''}`:'<span class="muted">Ainda não registada</span>'}</div>${role==='admin'?`<button class="secondary" type="button" id="manageOpportunity">${op?'Gerir oportunidade':'+ Nova oportunidade'}</button>`:''}</div></section>`;
+}
+function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
+  if(role!=='admin')return;
+  const client=id?clients.find(c=>c.id===id):null;
+  if(id&&!client)return;
+  if(!client){
+    $('modalTitle').textContent='Nova oportunidade';
+    $('modalBody').innerHTML=`<form id="chooseOpportunityClient"><div class="field"><label for="opportunityClientSelect">Contacto existente *</label><select required id="opportunityClientSelect"><option value="">Escolher cliente ou prospecto</option>${clients.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)} · ${clientClassLabels[clientClassification(c)]}${clientOpportunity(c)?' · '+opportunityLabels[clientOpportunity(c).etapa]:''}</option>`).join('')}</select></div>${!clients.length?'<p class="muted">Cria primeiro uma ficha na página Clientes.</p>':''}<button type="submit" ${!clients.length?'disabled':''}>Continuar</button></form>`;
+    $('chooseOpportunityClient').onsubmit=e=>{e.preventDefault();if($('opportunityClientSelect').value)openOpportunity($('opportunityClientSelect').value)};
+    $('modal').classList.remove('hidden');return;
+  }
+  const op=clientOpportunity(client)||{etapa:'identificado',responsavel:client.resp||'',proximaAcao:'',proximaData:'',notas:'',valorCentimos:null,atualizadoEm:''};
+  $('modalTitle').textContent='Oportunidade · '+client.nome;
+  $('modalBody').innerHTML=`<form id="opportunityForm"><div class="form-grid">
+    <div class="field span3"><label>Contacto / Distribuidor</label><b>${esc(client.nome)} · ${esc(clientDistributorName(clientProductData(client.refs).distribuidor))}</b></div>
+    <div class="field"><label>Etapa *</label><select name="etapa" required>${opportunityStages.map(([k,l])=>`<option value="${k}" ${op.etapa===k?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="field"><label>Responsável</label><input name="responsavel" value="${esc(op.responsavel)}" placeholder="Nome do comercial"></div>
+    <div class="field"><label>Valor estimado (€)</label><input name="valor" type="number" min="0" max="1000000000" step="0.01" value="${op.valorCentimos===null?'':(op.valorCentimos/100).toFixed(2)}"></div>
+    <div class="field span2"><label>Próxima ação</label><input name="proximaAcao" value="${esc(op.proximaAcao)}" placeholder="Ex.: marcar prova de vinhos"></div><div class="field"><label>Data da próxima ação</label><input name="proximaData" type="date" value="${esc(op.proximaData)}"></div>
+    <div class="field span3"><label>Notas da oportunidade</label><textarea name="notas">${esc(op.notas)}</textarea></div></div>
+    <p class="muted">Ao selecionar «Cliente conquistado», a classificação da ficha passa a Cliente. Nenhuma venda é criada automaticamente.</p><p id="opportunityMessage" role="alert" aria-live="polite"></p>
+    <div class="toolbar"><button type="submit" id="saveOpportunity">Guardar oportunidade</button><button type="button" class="ghost" id="cancelOpportunity">Cancelar</button></div></form>`;
+  $('modal').classList.remove('hidden');
+  const form=$('opportunityForm'),save=$('saveOpportunity'),message=$('opportunityMessage');
+  $('cancelOpportunity').onclick=()=>fromClient?viewClient(id,returnDistributorId):close();
+  form.onsubmit=async e=>{
+    e.preventDefault();if(role!=='admin'||save.disabled)return;
+    const fields=Object.fromEntries(new FormData(form));
+    const raw=String(fields.valor??'').trim(),cents=raw===''?null:Math.round(Number(raw)*100);
+    if(!Object.hasOwn(opportunityLabels,fields.etapa)||cents!==null&&(!Number.isSafeInteger(cents)||cents<0||cents>100000000000)||fields.proximaData&&!crmDate(fields.proximaData)){message.textContent='Verifica a etapa, data e valor estimado.';return;}
+    const next=normalizeOpportunity({etapa:fields.etapa,responsavel:fields.responsavel,proximaAcao:fields.proximaAcao,proximaData:fields.proximaData,valorCentimos:cents,notas:fields.notas,atualizadoEm:lisbonDate()});
+    const data=clientProductData(client.refs);
+    const classification=next.etapa==='conquistado'?'cliente':data.classificacaoComercial||clientClassification(client);
+    const oldRefs=client.refs;
+    const refs=serializeClientProducts(data.produtos,data.notas,classification,data.distribuidor,next);
+    save.disabled=true;message.textContent='A guardar…';
+    try{
+      let request=db.from('contactos').update({refs,updated_at:new Date().toISOString()}).eq('id',id);
+      request=oldRefs==null?request.is('refs',null):request.eq('refs',oldRefs);
+      const result=await request.select('id').single();if(result.error)throw result.error;
+    }catch(error){message.textContent='Não foi possível guardar. '+(error.message||'Tenta novamente.');save.disabled=false;return;}
+    client.refs=refs;render();
+    if(form.isConnected!==false&&!$('modal').classList.contains('hidden')){if(fromClient)viewClient(id,returnDistributorId);else close()}
+  };
+}
+// Alertas calculados a partir dos registos carregados; não enviam mensagens externas.
+const commercialAlertCategories=[['compras','Compras sem registo recente'],['objetivos','Objetivos de distribuidores'],['visitas','Visitas em atraso'],['prospectos','Acompanhamento comercial'],['stock','Stock a repor'],['rappel','Próximos escalões de rappel']];
+const commercialAlertLabels=Object.fromEntries(commercialAlertCategories);
+const commercialSeverityLabels={urgent:'Urgente',attention:'Atenção',follow:'A acompanhar'};
+function commercialAlerts(today=lisbonDate()){
+  if(role!=='admin')return [];
+  if(!crmDate(today))return [];
+  const alerts=[],add=(category,severity,title,detail,action,id)=>alerts.push({category,severity,title,detail,action,id});
+  const lastPurchase=new Map(),lastVisit=new Map(),nextVisit=new Set();
+  for(const o of orders){const day=crmDate(o.data);if(!day||day>today||dashNormalize(o.estado)==='anulada'||!o.contacto||isDistributorOrder(o))continue;const id=String(o.contacto);if(!lastPurchase.has(id)||day>lastPurchase.get(id))lastPurchase.set(id,day)}
+  for(const v of visits){const day=crmDate(v.data),status=dashNormalize(v.estado),id=String(v.contacto||'');if(!day||!id)continue;
+    if(status==='agendada'&&day<today){const c=clients.find(c=>String(c.id)===id);if(c)add('visitas','urgent',c.nome,`Visita agendada em ${dt(day)} ainda por realizar.`,'visit',v.id)}
+    if(status==='agendada'&&day>=today)nextVisit.add(id);
+    if(status==='realizada'&&day<=today&&(!lastVisit.has(id)||day>lastVisit.get(id)))lastVisit.set(id,day);
+  }
+  for(const c of clients){const id=String(c.id),classification=clientClassification(c),purchase=lastPurchase.get(id),op=clientOpportunity(c);
+    if(classification==='cliente'&&purchase){const days=crmDaysBetween(purchase,today);if(days>=30)add('compras',days>=90?'urgent':days>=60?'attention':'follow',c.nome,`${days} dias desde a última compra direta registada (${dt(purchase)}).`,'client',c.id)}
+    if(!op||opportunityClosed(op.etapa))continue;
+    if(op.proximaData&&op.proximaData<=today){const days=crmDaysBetween(op.proximaData,today);add('prospectos',days>0?'urgent':'attention',c.nome,`${op.proximaAcao||'Próxima ação'} · ${days>0?days+' dias em atraso':'prevista para hoje'}.`,'opportunity',c.id);continue}
+    if(op.proximaData||nextVisit.has(id))continue;
+    const visited=lastVisit.get(id)||'',updated=crmDate(op.atualizadoEm),last=[visited,updated].filter(x=>x&&x<=today).sort().pop();
+    if(classification==='prospecto'&&(!last||crmDaysBetween(last,today)>=14))add('prospectos','follow',c.nome,last?`${crmDaysBetween(last,today)} dias sem acompanhamento registado; define a próxima ação.`:'Sem acompanhamento registado; define a próxima ação.','opportunity',c.id);
+  }
+  for(const w of stockInventoryRows()){const status=stockStatus(w,false);if(['zero','low','minimum'].includes(status.key)){const qty=stockNumber(w.stock),min=stockNumber(w.minimo);add('stock',status.key==='zero'?'urgent':status.key==='low'?'attention':'follow',catalogName(w),`${status.label} · ${qty} garrafas${min===null?'':' / mínimo '+min}.`,'stock',w.id)}}
+  if(!distributorError){
+    const year=Number(today.slice(0,4)),month=Number(today.slice(5,7))-1,day=Number(today.slice(8,10)),half=Math.floor(month/6),daysInMonth=new Date(Date.UTC(year,month+1,0)).getUTCDate(),facts=rappelEligibleSales(orders,year,today);
+    for(const d of distributors){if(d.ativo===false)continue;const plan=distributorRappelData(d.observacoes).planos[year];if(!plan)continue;
+      const monthly=rappelCalculate(facts.byDistributor.get(d.id)||Array(12).fill(0),plan,'months',month);
+      const expected=monthly.target>0?monthly.target*(day-1)/daysInMonth:0;
+      if(day>=8&&expected>0&&monthly.sales<expected*.8)add('objetivos','attention',d.nome,`Vendas do mês ${rappelEuro(monthly.sales)}; ritmo esperado até ontem ${rappelEuro(Math.round(expected))}.`,'rappel',d.id);
+      const result=rappelCalculate(facts.byDistributor.get(d.id)||Array(12).fill(0),plan,'half',half);
+      if(result.target>0&&result.next!==null&&result.next>0&&result.next<=result.target*.1)add('rappel','follow',d.nome,`Faltam ${rappelEuro(result.next)} para o próximo escalão semestral.`,'rappel',d.id);
+    }
+  }
+  const severityOrder={urgent:0,attention:1,follow:2};return alerts.sort((a,b)=>severityOrder[a.severity]-severityOrder[b.severity]||a.title.localeCompare(b.title,'pt'));
+}
+let commercialAlertFilter='',commercialAlertSeverity='';
+function commercialAlertCards(alerts,interactive=true){
+  return `<div class="commercial-alert-cards">${commercialAlertCategories.map(([key,label])=>{const count=alerts.filter(a=>a.category===key).length;return `<button type="button" class="commercial-alert-card ${count?'has-alerts':''} ${interactive&&commercialAlertFilter===key?'stage-selected':''}" data-commercial-alert-category="${key}"><span>${label}</span><strong>${count}</strong></button>`}).join('')}</div>`;
+}
+function dashboardCommercialAlerts(){
+  const alerts=commercialAlerts();return `<section class="panel commercial-alert-panel"><div class="rappel-heading"><div><h2>Alertas comerciais</h2><p class="compare-period">${alerts.length} situações a acompanhar · ${alerts.filter(a=>a.severity==='urgent').length} urgentes</p></div><button id="dashboardAlertsOpen" type="button" class="secondary">Ver alertas</button></div>${commercialAlertCards(alerts,false)}</section>`;
+}
+function alertsPage(){
+  const alerts=commercialAlerts(),list=alerts.filter(a=>(!commercialAlertFilter||a.category===commercialAlertFilter)&&(!commercialAlertSeverity||a.severity===commercialAlertSeverity));
+  return `<h1>Alertas comerciais</h1><p class="subtitle">Atualizados automaticamente a partir dos dados registados no CRM</p><div class="cards commercial-kpis">${metrics('Alertas',alerts.length)}${metrics('Urgentes',alerts.filter(a=>a.severity==='urgent').length)}${metrics('Atenção',alerts.filter(a=>a.severity==='attention').length)}${metrics('A acompanhar',alerts.filter(a=>a.severity==='follow').length)}</div><section class="panel">${commercialAlertCards(alerts)}<div class="toolbar"><select id="commercialAlertFilter" aria-label="Categoria"><option value="">Todas as categorias</option>${commercialAlertCategories.map(([k,l])=>`<option value="${k}" ${commercialAlertFilter===k?'selected':''}>${l}</option>`).join('')}</select><select id="commercialAlertSeverity" aria-label="Prioridade"><option value="">Todas as prioridades</option>${Object.entries(commercialSeverityLabels).map(([k,l])=>`<option value="${k}" ${commercialAlertSeverity===k?'selected':''}>${l}</option>`).join('')}</select><span class="muted">${list.length} alertas</span></div><div class="table-wrap"><table class="commercial-alert-table"><thead><tr><th>Prioridade</th><th>Categoria</th><th>Ficha / Produto</th><th>Motivo</th><th>Ações</th></tr></thead><tbody>${list.map((a,i)=>`<tr><td><span class="commercial-priority ${a.severity}">${commercialSeverityLabels[a.severity]}</span></td><td>${commercialAlertLabels[a.category]}</td><td><b>${esc(a.title)}</b></td><td>${esc(a.detail)}</td><td><button type="button" class="secondary" data-commercial-alert-row="${i}">Abrir</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Não existem alertas nesta seleção.</td></tr>'}</tbody></table></div><p class="muted client-class-note">Compras: 30, 60 ou 90 dias desde a última compra direta conhecida (não mede a inatividade em distribuidores). Prospecção: 14 dias sem acompanhamento ou ação vencida. Objetivos: abaixo de 80% do ritmo mensal esperado, a partir do dia 8. Rappel: próximo escalão a até 10% do objetivo semestral. Stock: quantidade registada no mínimo, abaixo do mínimo ou a zero.</p></section>`;
+}
+function bindCommercialAlertCards(dashboardMode=false){
+  document.querySelectorAll('[data-commercial-alert-category]').forEach(b=>b.onclick=()=>{commercialAlertFilter=dashboardMode?b.dataset.commercialAlertCategory:commercialAlertFilter===b.dataset.commercialAlertCategory?'':b.dataset.commercialAlertCategory;commercialAlertSeverity='';page='alertas';render()});
+}
+function bindDashboardCommercialAlerts(){
+  $('dashboardOpportunitiesOpen')?.addEventListener('click',()=>{opportunityStageFilter='';opportunitySearch='';goToModule('oportunidades')});
+  $('dashboardAlertsOpen')?.addEventListener('click',()=>{commercialAlertFilter='';commercialAlertSeverity='';goToModule('alertas')});bindCommercialAlertCards(true);
+}
+function bindCommercialAlerts(){
+  bindCommercialAlertCards();$('commercialAlertFilter').onchange=e=>{commercialAlertFilter=e.target.value;render()};$('commercialAlertSeverity').onchange=e=>{commercialAlertSeverity=e.target.value;render()};
+  const list=commercialAlerts().filter(a=>(!commercialAlertFilter||a.category===commercialAlertFilter)&&(!commercialAlertSeverity||a.severity===commercialAlertSeverity));
+  document.querySelectorAll('[data-commercial-alert-row]').forEach(b=>b.onclick=()=>{const a=list[Number(b.dataset.commercialAlertRow)];if(!a)return;if(a.action==='client')viewClient(a.id);else if(a.action==='visit')openVisit(a.id);else if(a.action==='opportunity')openOpportunity(a.id);else if(a.action==='stock')goToModule('stock2027');else if(a.action==='rappel'){const today=lisbonDate();rappelYear=Number(today.slice(0,4));rappelHalf=Number(today.slice(5,7))<=6?1:2;rappelMonth=Number(today.slice(5,7));rappelPeriod=a.category==='objetivos'?'months':'half';rappelSelected=a.id;goToModule('rappel')}});
+}
+
 function render(){
 document.querySelectorAll('#nav button').forEach(b=>{
   const active=b.dataset.page===page;
@@ -3953,6 +4135,8 @@ let html=
 page==='inicio'?homePage():
 page==='dashboard'&&role==='admin'?dashboard():
 page==='clientes'?clientsPage():
+page==='oportunidades'&&role==='admin'?opportunitiesPage():
+page==='alertas'&&role==='admin'?alertsPage():
 page==='visitas'?visitsPage():
 page==='distribuidores'&&role==='admin'?distributorsPage():
 page==='vendas'&&role==='admin'?salesPage():
@@ -3975,9 +4159,11 @@ $('app').classList.toggle('is-sales',page==='vendas'&&role==='admin');
 $('content').dataset.module=page;
 $('content').innerHTML=html;
 if(page==='inicio')bindHomePage();
+if(page==='oportunidades'&&role==='admin')bindOpportunities();
+if(page==='alertas'&&role==='admin')bindCommercialAlerts();
 if(page==='rappel'&&role==='admin')bindRappelPage();
 if(page==='distribuidores'&&role==='admin')bindDistributors();
-if(page==='dashboard'&&role==='admin'){bindDashboardComparison();bindCityClients();bindDashboardRappel();bindDashboardDistributorMap()}
+if(page==='dashboard'&&role==='admin'){bindDashboardComparison();bindCityClients();bindDashboardRappel();bindDashboardDistributorMap();bindDashboardCommercialAlerts()}
 if(page==='stock2027'&&role==='admin')bindStockPage();
 if(page==='produtos'&&role==='admin')bindProductTable();
 
