@@ -97,7 +97,7 @@ main{padding:12px}
 .compare-summary .card{margin:0}
 @media(max-width:600px){.compare-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.compare-summary .card{padding:10px}.compare{min-width:540px}.compare th,.compare td{padding:10px 6px}}
 .order-lines{border-block:1px solid var(--b);padding:14px 0;min-width:0}
-.order-line{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(75px,.8fr) minmax(105px,1fr) minmax(100px,auto) auto;gap:10px;align-items:end;margin:12px 0}
+.order-line{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(75px,.8fr) minmax(105px,1fr) minmax(70px,.7fr) minmax(100px,auto) auto;gap:10px;align-items:end;margin:12px 0}
 .order-line .field{margin:0;min-width:0}
 .order-line output{display:block;padding:12px 0;font-weight:bold;text-align:right}
 .order-sum{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -1182,7 +1182,8 @@ function ordersTable(rows){
   <td>${isHistory2026(o)?'<span class="pill">Histórico</span>':esc(o.estado||'—')}</td>
   <td class="action-cell"><div class="actions">
   <button type="button" class="secondary" onclick="openOrder('${o.id}')">Editar</button>
-  <button type="button" class="danger" onclick="deleteOrder('${o.id}')">Apagar</button>
+  ${!isHistory2026(o)?`<button type="button" class="ghost" onclick="downloadOrderPdf('${o.id}')">PDF</button>`:''}
+  <button type="button" class="danger" onclick="deleteOrder('${o.id}')" ${readItems(o.produtos)?.movimentaStock===true&&dashNormalize(o.estado)==='anulada'?'disabled':''}>${readItems(o.produtos)?.movimentaStock===true?'Anular':'Apagar'}</button>
   </div></td>
   </tr>`).join('')||'<tr><td colspan="7" class="empty">Sem encomendas registadas.</td></tr>'}
   </tbody></table></div>`;
@@ -2002,7 +2003,7 @@ function clientProductData(value){
       const data=JSON.parse(original);
       if(Array.isArray(data.produtos)&&data.produtos.every(p=>p&&typeof p.id==='string'&&typeof p.nome==='string')){
         const unique=new Map(data.produtos.map(p=>[p.id,{id:p.id,nome:p.nome}]));
-        return {produtos:[...unique.values()],notas:typeof data.notas==='string'?data.notas:'',classificacaoComercial:normalizeClientClass(data.classificacaoComercial),distribuidor:normalizeClientDistributor(data.distribuidor),oportunidade:normalizeOpportunity(data.oportunidade)};
+        return {produtos:[...unique.values()],notas:typeof data.notas==='string'?data.notas:'',classificacaoComercial:normalizeClientClass(data.classificacaoComercial),distribuidor:normalizeClientDistributor(data.distribuidor),oportunidade:normalizeOpportunity(data.oportunidade),...(normalizeCommercialConditions(data.condicoes)?{condicoes:normalizeCommercialConditions(data.condicoes)}:{})};
       }
     }catch{}
   }
@@ -2018,10 +2019,11 @@ function currentClientProductName(product){
 function normalizeClientDistributor(value){
   return value&&typeof value.id==='string'&&value.id.trim()&&typeof value.nome==='string'?{id:value.id,nome:value.nome}:null;
 }
-function serializeClientProducts(products,notes,classification=null,distributor=null,opportunity=null){
+function serializeClientProducts(products,notes,classification=null,distributor=null,opportunity=null,conditions=null){
   distributor=normalizeClientDistributor(distributor);opportunity=normalizeOpportunity(opportunity);
-  if(!products.length&&!classification&&!distributor&&!opportunity)return notes;
-  return JSON.stringify({versao:1,produtos:products,notas:notes,...(classification?{classificacaoComercial:classification}:{}),...(distributor?{distribuidor:distributor}:{}),...(opportunity?{oportunidade:opportunity}:{})});
+  conditions=normalizeCommercialConditions(conditions);
+  if(!products.length&&!classification&&!distributor&&!opportunity&&!conditions)return notes;
+  return JSON.stringify({versao:1,produtos:products,notas:notes,...(classification?{classificacaoComercial:classification}:{}),...(distributor?{distribuidor:distributor}:{}),...(opportunity?{oportunidade:opportunity}:{}),...(conditions?{condicoes:conditions}:{})});
 }
 // Associação por identificador do distribuidor existente; o nome guardado permite
 // consultar a ficha mesmo quando o catálogo está indisponível ao utilizador.
@@ -2075,7 +2077,7 @@ function openClientDistributor(id,returnDistributorId=null){
     message.textContent='A guardar…';
     try{
       const assigned=resolveClientDistributor($('clientDistributorId').value,data.distribuidor);
-      const refs=serializeClientProducts(data.produtos,data.notas,data.classificacaoComercial,assigned,data.oportunidade);
+      const refs=serializeClientProducts(data.produtos,data.notas,data.classificacaoComercial,assigned,data.oportunidade,data.condicoes);
       let request=db.from('contactos').update({refs,updated_at:new Date().toISOString()}).eq('id',id);
       request=client.refs==null?request.is('refs',null):request.eq('refs',client.refs);
       const result=await request.select('id').single();
@@ -2140,7 +2142,7 @@ function bindClientProducts(refs){
     }
   };
   draw();
-  return (classification=data.classificacaoComercial,distributor=data.distribuidor)=>serializeClientProducts(data.produtos.map(p=>({id:p.id,nome:currentClientProductName(p)})),$('clientProductNotes').value,classification,distributor,data.oportunidade);
+  return (classification=data.classificacaoComercial,distributor=data.distribuidor)=>serializeClientProducts(data.produtos.map(p=>({id:p.id,nome:currentClientProductName(p)})),$('clientProductNotes').value,classification,distributor,data.oportunidade,data.condicoes);
 }
 function clientProductsView(refs){
   const data=clientProductData(refs);
@@ -2322,9 +2324,10 @@ ${cf.filter(([k])=>k!=='refs'&&k!=='classificacaoComercial'&&c[k]).map(([k,l])=>
 `<div class="field"><label>${esc(l)}</label>${esc(c[k])}</div>`
 ).join('')}
 <div class="field"><label>Classificação comercial</label>${clientClassPill(c)}</div>
-</div>${clientDistributorView(c)}${clientOpportunityView(c)}${clientProductsView(c.refs)}${purchaseHistory('cliente',id)}`;
+</div>${clientDistributorView(c)}${clientOpportunityView(c)}${clientProductsView(c.refs)}${commercialConditionsView('cliente',c)}${purchaseHistory('cliente',id)}`;
 if(role==='admin'){
   $('manageClientDistributor').onclick=()=>openClientDistributor(id,returnDistributorId);
+  if($('manageCommercialConditions'))$('manageCommercialConditions').onclick=()=>openCommercialConditions('cliente',id,returnDistributorId);
   $('manageOpportunity').onclick=()=>openOpportunity(id,true,returnDistributorId);
   if(returnDistributorId)$('backToAssignedDistributor').onclick=()=>viewDistributor(returnDistributorId);
 }
@@ -2531,6 +2534,13 @@ function orderEditor(current){
     });
     valid=valid&&Number.isSafeInteger(total);
     $('orderTotal').textContent=valid?money(total/100):'—';
+    const vatSummary=$('orderVatSummary');
+    if(vatSummary){
+      const taxes=new Map();const complete=valid&&lines.every(l=>Number.isFinite(l.iva)&&l.iva>=0&&l.iva<=100);
+      if(complete)for(const l of lines)taxes.set(l.iva,(taxes.get(l.iva)||0)+lineCents(l));
+      const tax=[...taxes].reduce((n,[r,v])=>n+Math.round(v*r/100),0);
+      vatSummary.textContent=complete?'IVA: '+money(tax/100)+' · Total com IVA: '+money((total+tax)/100):'Total sem IVA · IVA opcional por linha';
+    }
     return valid?total:null;
   }
   function draw(){
@@ -2545,6 +2555,7 @@ function orderEditor(current){
       <input id="qty${i}" type="number" inputmode="numeric" min="1" step="1" required value="${l.qtd??''}"></div>
       <div class="field"><label for="price${i}">Preço unit. (€)</label>
       <input id="price${i}" type="number" inputmode="decimal" min="0" step="0.01" required value="${l.centimos===null?'':(l.centimos/100).toFixed(2)}"></div>
+      <div class="field"><label for="vat${i}">IVA (%)</label><input id="vat${i}" type="number" min="0" max="100" step=".01" placeholder="Opcional" value="${esc(l.iva??'')}"></div>
       <div class="field"><label for="subtotal${i}">Subtotal</label><output id="subtotal${i}"></output></div>
       <button type="button" class="ghost" id="remove${i}" aria-label="Remover produto ${i+1}">Remover</button>
     </div>`).join('');
@@ -2554,12 +2565,16 @@ function orderEditor(current){
         const wine=wines.find(w=>w.id===select.value);
         line.id=wine?.id||'';
         line.nome=wine?title(wine):'';
-        line.centimos=catalogOrderPrice(wine,$('orderPriceTable')?.value||'base');
+        delete line.iva;$('vat'+i).value='';
+        line.centimos=effectiveOrderPrice(wine,$('orderPriceTable')?.value||'base');
+        const cost=wine&&winePricingData(wine.notas).produto?.custoCentimos;
+        if(Number.isSafeInteger(cost))line.custoCentimos=cost;else delete line.custoCentimos;
         automaticallyPriced.add(line);
         price.value=line.centimos===null?'':(line.centimos/100).toFixed(2);
         calculate();
       };
       qty.oninput=()=>{line.qtd=qty.value===''?null:Number(qty.value);calculate()};
+      $('vat'+i).oninput=()=>{const v=$('vat'+i).value; if(v==='')delete line.iva;else line.iva=Number(v);calculate()};
       price.oninput=()=>{
         automaticallyPriced.delete(line);
         line.centimos=price.value===''||!price.validity.valid?null:Math.round(Number(price.value)*100);
@@ -2593,9 +2608,9 @@ function orderEditor(current){
   const write=data=>{
     if(!active)return true;
     const total=calculate();
-    if(total===null){err('Verifica os produtos, as quantidades e os preços.');return false}
+    if(total===null||lines.some(l=>l.iva!==undefined&&(!Number.isFinite(l.iva)||l.iva<0||l.iva>100))){err('Verifica os produtos, as quantidades, os preços e o IVA.');return false}
     const original=legacy?current.produtos:doc?.original;
-    data.produtos=JSON.stringify({versao:1,linhas:lines,original:original||undefined,tabelaPreco:$('orderPriceTable')?.value||'base'});
+    data.produtos=JSON.stringify({versao:1,...doc,linhas:lines,original:original||undefined,tabelaPreco:$('orderPriceTable')?.value||'base'});
     data.valor=total/100;
     return true;
   };
@@ -2606,7 +2621,7 @@ function orderEditor(current){
       if(!automaticallyPriced.has(line))return;
       const wine=wines.find(w=>w.id===line.id);
       if(!wine)return;
-      line.centimos=catalogOrderPrice(wine,table);
+      line.centimos=effectiveOrderPrice(wine,table);
       $('price'+i).value=line.centimos===null?'':(line.centimos/100).toFixed(2);
     });
     calculate();
@@ -2636,7 +2651,7 @@ function openOrder(id=null){
   <div class="field span2">
   <label for="orderBuyer" id="buyerLabel"></label>
   <select id="orderBuyer" required></select>
-  <small id="buyerHint" role="status"></small></div>
+  <small id="buyerHint" role="status"></small><small id="orderConditionsHint" class="muted"></small></div>
 
   <div class="field">
   <label>Data *</label>
@@ -2670,11 +2685,11 @@ function openOrder(id=null){
     <div class="field"><label for="orderPriceTable">Tabela de preços</label><select id="orderPriceTable" style="max-width:300px">
       <option value="base">Preço base</option>${Object.entries(priceChannels).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}
     </select></div>
-    <small class="muted">${wines.length?'O preço do canal é preenchido automaticamente quando definido. Caso contrário, utiliza-se o preço base. Podes ajustar o preço de cada linha.':'Adiciona referências na página Produtos para as poderes selecionar.'}</small>
+    <small class="muted">${wines.length?'O preço do canal e as condições individuais são preenchidos automaticamente. Podes ajustar o preço líquido de cada linha. O IVA é opcional e deve ser indicado manualmente.':'Adiciona referências na página Produtos para as poderes selecionar.'}</small>
     <div id="lineRows"></div>
     <div class="order-sum">
       <button class="secondary" type="button" id="addLine">+ Adicionar produto</button>
-      <strong>Total da encomenda · <output id="orderTotal" aria-live="polite"></output></strong>
+      <div><strong>Total sem IVA · <output id="orderTotal" aria-live="polite"></output></strong><div id="orderVatSummary" class="muted" aria-live="polite"></div></div>
     </div>
   </fieldset>
 
@@ -2698,6 +2713,11 @@ function openOrder(id=null){
     const preferred=initial&&saved&&['base',...Object.keys(priceChannels)].includes(saved)?saved:priceTableForBuyer(type.value,customer);
     priceTable.value=preferred;
     writeItems.reprice();
+    const conditions=selectedOrderConditions();
+    if(!current&&conditions?.pagamento)$('orderPaymentCondition').value=conditions.pagamento;
+    else if(!current)$('orderPaymentCondition').value='';
+    const hint=$('orderConditionsHint');
+    if(hint)hint.textContent=conditions?'Condições do comprador: desconto '+conditions.desconto+'%'+(conditions.minimoCentimos?' · mínimo '+money(conditions.minimoCentimos/100):'')+(Object.keys(conditions.precos).length?' · preços especiais por referência':''):'';
   }
   priceTable.onchange=()=>writeItems.reprice();
   buyer.onchange=()=>setOrderPriceTable();
@@ -2738,6 +2758,20 @@ function openOrder(id=null){
     d.notas=term?encodeOrderPaymentNotes(d.notas,term):
       normalizeOrderPayment(current?.pago)?JSON.stringify({crmPagamento:1,texto:String(d.notas??''),condicao:''}):String(d.notas??'');
     if(!writeItems(d))return;
+    const items=readItems(d.produtos),conditions=selectedOrderConditions();
+    if(!current&&conditions?.minimoCentimos&&Math.round(Number(d.valor)*100)<conditions.minimoCentimos&&!confirm('O total é inferior ao mínimo acordado de '+money(conditions.minimoCentimos/100)+'. Guardar mesmo assim?'))return;
+    if(items&&(savedItems?.movimentaStock===true||(!stockOrderConfirmed(current)&&stockOrderConfirmed(d)&&String(d.data)>='2027-01-01'))){
+      items.movimentaStock=true;d.produtos=JSON.stringify(items);
+      if(stockOrderConfirmed(d)){
+        const shortage=[];
+        for(const [id,qtd] of orderQtyByProduct(items)){
+          const wine=wines.find(w=>w.id===id),available=wine?liveStock(wine):null;
+          const previous=stockOrderConfirmed(current)&&savedItems?.movimentaStock?orderQtyByProduct(savedItems).get(id)||0:0;
+          if(available!==null&&available+previous<qtd)shortage.push((wine?.nome||id)+' ('+(available+previous-qtd)+' gfs.)');
+        }
+        if(shortage.length&&!confirm('O stock ficará negativo: '+shortage.join(', ')+'. Confirmar mesmo assim?'))return;
+      }
+    }
     Object.assign(d,{
       contacto:direct?null:target.id,
       nome:target.nome,
@@ -2757,7 +2791,8 @@ function openOrder(id=null){
     type.disabled=true;
     try{
       const table=db.from('encomendas');
-      const request=current?table.update(d).eq('id',current.id):table.insert(d);
+      let request=current?table.update(d).eq('id',current.id):table.insert(d);
+      if(current&&savedItems?.movimentaStock===true){request=current.produtos==null?request.is('produtos',null):request.eq('produtos',current.produtos);request=current.estado==null?request.is('estado',null):request.eq('estado',current.estado)}
       const result=await request.select('id').single();
       if(result.error)throw result.error;
     }catch(error){
@@ -2774,6 +2809,13 @@ async function deleteOrder(id){
   const o=orders.find(x=>x.id===id);
   if(!o)return;
 
+  if(readItems(o.produtos)?.movimentaStock===true){
+    if(dashNormalize(o.estado)==='anulada')return err('A encomenda já está anulada; mantém-se no histórico de stock.');
+    if(!confirm('Anular esta encomenda e repor as garrafas no stock? A encomenda fica no histórico.'))return;
+    const result=await db.from('encomendas').update({estado:'Anulada'}).eq('id',id).eq('estado',o.estado).select('id').single();
+    if(result.error)return err(result.error);
+    return refresh();
+  }
   if(!confirm(isHistory2026(o)?'Apagar este registo histórico mensal?':'Tens a certeza de que queres apagar esta encomenda?'))return;
 
   const r=await db.from('encomendas').delete().eq('id',id);
@@ -2795,10 +2837,10 @@ function stockNumber(value){
 function stockInputValue(value){return value===null||value===undefined?'':String(value)}
 function stockRawValue(w,field){
   const draft=stockDrafts.get(w.id);
-  return draft&&Object.prototype.hasOwnProperty.call(draft.values,field)?draft.values[field]:field==='notas'?wineNotes(w):w[field];
+  return draft&&Object.prototype.hasOwnProperty.call(draft.values,field)?draft.values[field]:field==='notas'?wineNotes(w):field==='stock'?liveStock(w):w[field];
 }
 function stockValue(w,field){
-  return stockNumber(stockRawValue(w,field));
+  const raw=stockRawValue(w,field);return field==='stock'&&raw!==null&&raw!==''&&Number.isSafeInteger(Number(raw))?Number(raw):stockNumber(raw);
 }
 function stockFieldChange(field,value){
   if(field==='notas'){
@@ -2823,8 +2865,9 @@ function stockPrice(w){
   return price.valid&&price.value!==null?Math.round(price.value*100):null;
 }
 function stockStatus(w,useDrafts=true){
-  const quantity=useDrafts?stockValue(w,'stock'):stockNumber(w.stock),minimum=useDrafts?stockValue(w,'minimo'):stockNumber(w.minimo);
+  const quantity=useDrafts?stockValue(w,'stock'):liveStock(w),minimum=useDrafts?stockValue(w,'minimo'):stockNumber(w.minimo);
   if(quantity===null)return {key:'unknown',label:'Por registar',className:'stock-warning'};
+  if(quantity<0)return {key:'low',label:'Stock negativo',className:'stock-low'};
   if(quantity===0)return {key:'zero',label:'Sem stock',className:'stock-low'};
   if(minimum!==null&&quantity<minimum)return {key:'low',label:'Abaixo do mínimo',className:'stock-low'};
   if(minimum!==null&&minimum>0&&quantity===minimum)return {key:'minimum',label:'No mínimo',className:'stock-warning'};
@@ -2865,7 +2908,7 @@ function stockRow(w,i){
     <td class="num">${fieldInput('stock')}</td><td class="num">${fieldInput('minimo')}</td>
     <td id="inv-value-${i}" class="num">${quantity===null||price===null?'—':money(quantity*price/100)}</td>
     <td><span id="inv-status-${i}" class="stock-pill ${status.className}">${status.label}</span></td>
-    <td class="stock-notes"><textarea id="inv-notas-${i}" class="stock-notes-input" rows="2" placeholder="Notas" aria-label="Notas · ${esc(w.nome)}" ${stockSaving?'disabled':''}>${esc(stockInputValue(stockRawValue(w,'notas')))}</textarea></td></tr>`;
+    <td class="stock-notes"><textarea id="inv-notas-${i}" class="stock-notes-input" rows="2" placeholder="Notas" aria-label="Notas · ${esc(w.nome)}" ${stockSaving?'disabled':''}>${esc(stockInputValue(stockRawValue(w,'notas')))}</textarea></td><td><button type="button" class="ghost" onclick="openStockMovement('${esc(w.id)}')" ${stockSaving?'disabled':''}>Movimentos</button></td></tr>`;
 }
 function stockPage(){
   if(role!=='admin')return '';
@@ -2873,7 +2916,7 @@ function stockPage(){
   const unavailable=inventory.length&&!inventory.some(w=>Object.prototype.hasOwnProperty.call(w,'stock')&&Object.prototype.hasOwnProperty.call(w,'minimo'));
   if(unavailable)return `<h1>Stock 2027</h1><div class="panel error">Não foi possível encontrar os campos de stock no catálogo de produtos.</div>`;
   return `<h1>Stock 2027</h1>
-    <p class="subtitle">Inventário de garrafas da Quinta de Monforte · contagem manual por referência</p>
+    <p class="subtitle">Inventário de garrafas da Quinta de Monforte · contagem por referência · atualizado pelas novas encomendas confirmadas</p>
     <div id="stockSummary" class="cards stock-summary">${stockMetrics()}</div>
     <div class="toolbar stock-toolbar">
       <div class="field"><label for="stockSearch">Produto / ano</label><input id="stockSearch" type="search" placeholder="Pesquisar referência"></div>
@@ -2891,17 +2934,17 @@ function stockPage(){
       <div class="stock-log ${stockMessageError?'error':'muted'}" id="stockLog" role="status">${esc(stockMessage)}</div>
       <div class="stock-scroll"><table class="stock-table" aria-label="Inventário de stock 2027">
         <thead><tr><th>Produto</th><th>Ano</th><th class="num">Preço (€)</th><th class="num">Stock (gfs.)</th>
-          <th class="num">Mínimo (gfs.)</th><th class="num">Valor de catálogo</th><th>Estado</th><th>Notas do produto</th></tr></thead>
-        <tbody>${inventory.map(stockRow).join('')||'<tr><td colspan="8" class="empty">Adiciona os produtos no catálogo para iniciar o inventário.</td></tr>'}
-          <tr id="stockNoResults" hidden><td colspan="8" class="empty">Nenhum produto corresponde aos filtros.</td></tr></tbody>
+          <th class="num">Mínimo (gfs.)</th><th class="num">Valor de catálogo</th><th>Estado</th><th>Notas do produto</th><th>Ações</th></tr></thead>
+        <tbody>${inventory.map(stockRow).join('')||'<tr><td colspan="9" class="empty">Adiciona os produtos no catálogo para iniciar o inventário.</td></tr>'}
+          <tr id="stockNoResults" hidden><td colspan="9" class="empty">Nenhum produto corresponde aos filtros.</td></tr></tbody>
       </table></div>
-      <p class="muted" style="font-size:12px">O ano de colheita, o preço unitário e as notas são editáveis nesta tabela e atualizam também o catálogo. O stock é contado manualmente em garrafas e o valor utiliza o preço comercial do produto.</p>
+      <p class="muted" style="font-size:12px">O ano de colheita, o preço unitário e as notas são editáveis nesta tabela e atualizam também o catálogo. A contagem introduzida corresponde ao stock físico atual. Novas encomendas confirmadas ou expedidas descontam garrafas automaticamente; anulações repõem-nas. Encomendas antigas não são descontadas retroativamente.</p>
     </div>`;
 }
 function setStockDraft(w,field,value){
   let draft=stockDrafts.get(w.id);
-  if(!draft)draft={base:Object.fromEntries(stockFields.map(key=>[key,w[key]])),values:{}};
-  const base=field==='notas'?winePricingData(draft.base[field]).texto:draft.base[field];
+  if(!draft)draft={base:Object.fromEntries(stockFields.map(key=>[key,w[key]])),values:{},displayStock:liveStock(w)};
+  const base=field==='notas'?winePricingData(draft.base[field]).texto:field==='stock'?draft.displayStock:draft.base[field];
   const next=stockFieldChange(field,value),before=stockFieldChange(field,base);
   if((next.valid&&before.valid&&next.value===before.value)||stockInputValue(base)===value)delete draft.values[field];
   else draft.values[field]=value;
@@ -2922,7 +2965,17 @@ function stockValidChanges(){
     for(const field of Object.keys(draft.values)){
       const parsed=stockFieldChange(field,draft.values[field]);
       if(!parsed.valid)return {error:field==='ano'?'Verifica o ano de '+wine.nome+'. Indica um ano válido ou deixa o campo vazio.':field==='preco'?'Verifica o preço de '+wine.nome+'. Indica um valor positivo ou zero, com até duas casas decimais.':'Verifica as quantidades de '+wine.nome+'. Introduz números inteiros de zero ou superiores.'};
-      values[field]=field==='notas'?encodeWineNotes(parsed.value,winePricingData(draft.base.notas).precos):parsed.value;
+      const meta=winePricingData(draft.base.notas);
+      values[field]=field==='notas'?encodeWineNotes(parsed.value,meta.precos,meta):parsed.value;
+    }
+    if(Object.prototype.hasOwnProperty.call(values,'stock')){
+      const meta=winePricingData(Object.prototype.hasOwnProperty.call(values,'notas')?values.notas:draft.base.notas);
+      const tracked=trackedSoldQty(id), prior=inventoryFacts(wine);
+      // The manual count is the physical baseline; prior confirmed quantities are already included.
+      if(tracked!==0||prior.baseConfirmed!==0||prior.adjustments!==0||prior.movements.length){
+        meta.inventario={baseConfirmed:tracked,adjustments:0,movements:[...prior.movements,{tipo:'Contagem',qtd:values.stock,data:lisbonDate()}]};
+        values.notas=encodeWineNotes(meta.texto,meta.precos,meta);
+      }
     }
     pending.push({wine,base:draft.base,values});
   }
@@ -3008,9 +3061,9 @@ function bindStockPage(){
     if(stockDrafts.size&&!confirm('Atualizar o inventário descarta as alterações ainda não guardadas. Queres continuar?'))return;
     stockSaving=true;stockSetMessage('A atualizar dados…');render();
     try{
-      const r=await db.from('vinhos').select('*').order('nome');
-      if(r.error)throw r.error;
-      wines=r.data||[];stockDrafts.clear();stockSetMessage('Dados de inventário atualizados.');
+      const [r,o]=await Promise.all([db.from('vinhos').select('*').order('nome'),loadOrderPages()]);
+      if(r.error)throw r.error;if(o.error)throw o.error;
+      wines=r.data||[];orders=o.data||[];stockDrafts.clear();stockSetMessage('Dados de inventário atualizados.');
     }catch(error){stockSetMessage('Não foi possível atualizar: '+error.message,true)}
     finally{stockSaving=false;render()}
   };
@@ -3032,7 +3085,7 @@ function winePricingData(value){
           const val=data.precos[key];
           if(typeof val==='number'&&stockFieldChange('preco',val).valid)precos[key]=val;
         }
-        return {texto:data.texto,precos};
+        return {texto:data.texto,precos,...(normalizeProductFacts(data.produto)?{produto:normalizeProductFacts(data.produto)}:{}),...(data.inventario&&typeof data.inventario==='object'?{inventario:data.inventario}:{})};
       }
     }catch{}
   }
@@ -3043,13 +3096,14 @@ function wineChannelPrice(w,key){
   const val=winePricingData(w.notas).precos[key];
   return typeof val==='number'?val:null;
 }
-function encodeWineNotes(text,prices){
+function encodeWineNotes(text,prices,meta={}){
   const clean={};
   for(const key of Object.keys(priceChannels)){
     const val=prices[key];
     if(typeof val==='number'&&stockFieldChange('preco',val).valid)clean[key]=val;
   }
-  return Object.keys(clean).length?JSON.stringify({crmPrecos:1,texto:String(text??''),precos:clean}):(text??null);
+  const produto=normalizeProductFacts(meta.produto);
+  return Object.keys(clean).length||produto||meta.inventario?JSON.stringify({crmPrecos:1,texto:String(text??''),precos:clean,...(produto?{produto}:{}),...(meta.inventario?{inventario:meta.inventario}:{})}):(text??null);
 }
 function catalogOrderPrice(w,key){
   if(!w)return null;
@@ -3113,7 +3167,7 @@ function productsPage(){
   const pending=productTableDrafts.size;
   return `<h1>Produtos</h1>
     <p class="subtitle">Catálogo e preços comerciais por canal</p>
-    <div class="toolbar"><button id="addWine" ${productTableSaving?'disabled':''}>+ Novo produto</button><button id="openStock" class="ghost">Stock 2027</button></div>
+    <div class="toolbar"><button id="addWine" ${productTableSaving?'disabled':''}>+ Novo produto</button><button id="openStock" class="ghost">Stock 2027</button><button type="button" class="secondary" onclick="openProfitability()">Rentabilidade por produto</button></div>
     <div class="price-tabs" role="group" aria-label="Tabela de preços">
       ${tabs.map(([key,label])=>`<button type="button" class="${key===productPriceTab?'selected':'ghost'}" data-price-tab="${key}" aria-pressed="${key===productPriceTab}">${label}</button>`).join('')}
     </div>
@@ -3159,7 +3213,7 @@ function productTablePending(){
         metaChanged=true;
       }else values[field]=parsed.value;
     }
-    if(metaChanged)values.notas=encodeWineNotes(meta.texto,meta.precos);
+    if(metaChanged)values.notas=encodeWineNotes(meta.texto,meta.precos,meta);
     changes.push({wine,base:draft.base,values});
   }
   return {changes};
@@ -3207,7 +3261,7 @@ async function deleteWine(id){
   if(productTableDrafts.has(id)||stockDrafts.has(id)){
     productTableSetMessage('Guarda ou repõe as alterações deste produto antes de o apagar.',true);return;
   }
-  const name=catalogName(wine),stock=stockNumber(wine.stock);
+  const name=catalogName(wine),stock=liveStock(wine);
   if(!confirm('Apagar definitivamente '+name+'? O produto ficará indisponível no catálogo, nas tabelas de preços e no Stock 2027.'+(stock>0?' Stock registado: '+stock+' garrafas.':'')+' Esta ação não pode ser desfeita.'))return;
   productTableSaving=true;
   productTableSetMessage('A verificar as referências do produto…');render();
@@ -3292,16 +3346,17 @@ function distributorRappelData(value){
     try{
       const data=JSON.parse(texto);
       if(typeof data.texto==='string'&&data.planos&&typeof data.planos==='object'&&!Array.isArray(data.planos)&&
-        Object.entries(data.planos).every(([y,p])=>/^20\d{2}$/.test(y)&&rappelPlanValid(p)))return {texto:data.texto,planos:data.planos,responsaveis:normalizeDistributorResponsibles(data.responsaveis)};
+        Object.entries(data.planos).every(([y,p])=>/^20\d{2}$/.test(y)&&rappelPlanValid(p)))return {texto:data.texto,planos:data.planos,responsaveis:normalizeDistributorResponsibles(data.responsaveis),...(normalizeCommercialConditions(data.condicoes)?{condicoes:normalizeCommercialConditions(data.condicoes)}:{})};
     }catch{}
   }
   return {texto,planos:{},responsaveis:{}};
 }
 function distributorNotes(d){return distributorRappelData(d.observacoes).texto}
 function normalizeDistributorResponsibles(value){return value&&typeof value==='object'&&!Array.isArray(value)?Object.fromEntries(Object.entries(value).filter(([year,name])=>/^20\d{2}$/.test(year)&&typeof name==='string'&&name.trim()).map(([year,name])=>[year,name.trim()])):{}}
-function encodeDistributorNotes(texto,planos,responsaveis={}){
+function encodeDistributorNotes(texto,planos,responsaveis={},conditions=null){
+  conditions=normalizeCommercialConditions(conditions);
   const names=normalizeDistributorResponsibles(responsaveis);
-  return Object.keys(planos).length||Object.keys(names).length?JSON.stringify({crmRappel:1,texto:String(texto??''),planos,...(Object.keys(names).length?{responsaveis:names}:{})}):(texto??null);
+  return Object.keys(planos).length||Object.keys(names).length||conditions?JSON.stringify({crmRappel:1,texto:String(texto??''),planos,...(Object.keys(names).length?{responsaveis:names}:{}),...(conditions?{condicoes:conditions}:{})}):(texto??null);
 }
 let rappelYear=2027,rappelPeriod='half',rappelMonth=1,rappelHalf=1,rappelSelected='';
 function rappelPeriodList(){
@@ -3448,9 +3503,9 @@ function rappelSplit(cents,count){return Array.from({length:count},(_,i)=>Math.f
 async function saveRappelPlan(d,year,plan,responsavel=undefined){
   if(role!=='admin'||!rappelPlanValid(plan)||!/^20\d{2}$/.test(year))throw Error('Plano inválido.');
   const original=d.observacoes??null;
-  const {texto,planos,responsaveis}=distributorRappelData(original);
+  const {texto,planos,responsaveis,condicoes}=distributorRappelData(original);
   if(responsavel!==undefined){const name=String(responsavel??'').trim();if(name)responsaveis[year]=name;else delete responsaveis[year]}
-  const updated=encodeDistributorNotes(texto,{...planos,[year]:plan},responsaveis);
+  const updated=encodeDistributorNotes(texto,{...planos,[year]:plan},responsaveis,condicoes);
   let q=db.from('distribuidores').update({observacoes:updated}).eq('id',d.id);
   q=original===null?q.is('observacoes',null):q.eq('observacoes',original);
   const result=await q.select('id,observacoes').single();
@@ -3625,7 +3680,8 @@ function viewDistributor(id){
     ${fields.filter(([k])=>k==='observacoes'?distributorNotes(item):item[k]).map(([k,l])=>
       `<div class="field"><label>${l}</label>${esc(k==='observacoes'?distributorNotes(item):item[k])}</div>`).join('')}
     <div class="field"><label>Estado</label>${item.ativo?'Ativo':'Inativo'}</div>
-    </div>${distributorEvaluationView(item)}${distributorClientsView(id)}${purchaseHistory('distribuidor',id)}`;
+    </div>${distributorEvaluationView(item)}${distributorClientsView(id)}${commercialConditionsView('distribuidor',item)}${purchaseHistory('distribuidor',id)}`;
+  if($('manageCommercialConditions'))$('manageCommercialConditions').onclick=()=>openCommercialConditions('distribuidor',id);
   $('editDistributorEvaluationPlan').onclick=()=>{rappelYear=commercialGoalYear;openRappelPlan(id)};
   document.querySelectorAll('#modalBody [data-assigned-client]').forEach(button=>button.onclick=()=>viewClient(button.dataset.assignedClient,id));
   bindPurchaseHistory('distribuidor',id);
@@ -3673,7 +3729,7 @@ function openDistributor(id){
       return;
     }
     data.ativo=data.ativo==='true';
-    if(id){const saved=distributorRappelData(item.observacoes);if(Object.keys(saved.planos).length||Object.keys(saved.responsaveis).length)data.observacoes=encodeDistributorNotes(data.observacoes,saved.planos,saved.responsaveis);}
+    if(id){const saved=distributorRappelData(item.observacoes);if(Object.keys(saved.planos).length||Object.keys(saved.responsaveis).length||saved.condicoes)data.observacoes=encodeDistributorNotes(data.observacoes,saved.planos,saved.responsaveis,saved.condicoes);}
     if(!id)data.owner_id=user.id;
     save.disabled=true;
     message.textContent='A guardar…';
@@ -3706,6 +3762,11 @@ function openWine(id){
     <div class="field"><label>Preço base (€)</label><input name="preco" type="number" min="0" step=".01" value="${esc(w.preco??'')}"></div>
     <div class="span3"><h2 style="margin:8px 0 0;color:var(--gold)">Preços comerciais</h2></div>
     ${Object.entries(priceChannels).map(([key,label])=>`<div class="field"><label>${label} (€)</label><input name="canal_${key}" type="number" min="0" step="0.01" value="${esc(meta.precos[key]??'')}" placeholder="Usa preço base"></div>`).join('')}
+    <div class="span3"><h2 style="margin:8px 0 0;color:var(--gold)">Custos e logística</h2></div>
+    <div class="field"><label>Custo por garrafa (€)</label><input name="custo" type="number" min="0" step=".01" value="${esc(meta.produto?.custoCentimos==null?'':meta.produto.custoCentimos/100)}"></div>
+    <div class="field"><label>Formato (ml)</label><input name="formato" type="number" min="1" step="1" value="${esc(meta.produto?.formatoMl??'')}"></div>
+    <div class="field"><label>Garrafas por caixa</label><input name="garrafasCaixa" type="number" min="1" step="1" value="${esc(meta.produto?.garrafasCaixa??'')}"></div>
+    <div class="field"><label>Caixas por palete</label><input name="caixasPalete" type="number" min="1" step="1" value="${esc(meta.produto?.caixasPalete??'')}"></div>
     <div class="field span3"><label>Notas</label><textarea name="notas">${esc(meta.texto)}</textarea></div>
     </div><p id="wineMessage" role="status" class="muted"></p><button type="submit">Guardar produto</button></form>`;
   $('modal').classList.remove('hidden');
@@ -3725,7 +3786,11 @@ function openWine(id){
       delete d['canal_'+key];
     }
     d.nome=d.nome.trim();d.ano=year.value;d.preco=base.value;
-    d.notas=encodeWineNotes(d.notas,prices);
+    const cost=stockFieldChange('preco',d.custo);
+    if(!cost.valid)return err('Verifica o custo por garrafa.');
+    const product={custoCentimos:cost.value===null?null:Math.round(cost.value*100),formatoMl:optionalPositive(d.formato),garrafasCaixa:optionalPositive(d.garrafasCaixa),caixasPalete:optionalPositive(d.caixasPalete)};
+    for(const key of ['custo','formato','garrafasCaixa','caixasPalete'])delete d[key];
+    d.notas=encodeWineNotes(d.notas,prices,{...meta,produto:product});
     if(!id)d.owner_id=user.id;
     save.disabled=true;
     try{
@@ -3842,7 +3907,7 @@ function stockExportRows(){
   const text=v=>{const s=String(v??'');return /^[\s]*[=+@-]|^[\t\r\n]/.test(s)?"'"+s:s};
   const decimal=v=>v===null?'':v.toFixed(2).replace('.',',');
   return stockInventoryRows().map(w=>{
-    const quantity=stockNumber(w.stock),minimum=stockNumber(w.minimo);
+    const quantity=liveStock(w),minimum=stockNumber(w.minimo);
     const parsed=stockFieldChange('preco',w.preco);
     const price=parsed.valid?parsed.value:null;
     return {
@@ -4150,7 +4215,7 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
     const data=clientProductData(client.refs);
     const classification=next.etapa==='conquistado'?'cliente':data.classificacaoComercial||clientClassification(client);
     const oldRefs=client.refs;
-    const refs=serializeClientProducts(data.produtos,data.notas,classification,data.distribuidor,next);
+    const refs=serializeClientProducts(data.produtos,data.notas,classification,data.distribuidor,next,data.condicoes);
     save.disabled=true;message.textContent='A guardar…';
     try{
       let request=db.from('contactos').update({refs,updated_at:new Date().toISOString()}).eq('id',id);
@@ -4184,7 +4249,7 @@ function commercialAlerts(today=lisbonDate()){
     const visited=lastVisit.get(id)||'',updated=crmDate(op.atualizadoEm),contact=crmDate(op.ultimoContacto),last=[visited,contact,updated].filter(x=>x&&x<=today).sort().pop();
     if(classification==='prospecto'&&(!last||crmDaysBetween(last,today)>=14))add('prospectos','follow',c.nome,last?`${crmDaysBetween(last,today)} dias sem acompanhamento registado; define a próxima ação.`:'Sem acompanhamento registado; define a próxima ação.','opportunity',c.id);
   }
-  for(const w of stockInventoryRows()){const status=stockStatus(w,false);if(['zero','low','minimum'].includes(status.key)){const qty=stockNumber(w.stock),min=stockNumber(w.minimo);add('stock',status.key==='zero'?'urgent':status.key==='low'?'attention':'follow',catalogName(w),`${status.label} · ${qty} garrafas${min===null?'':' / mínimo '+min}.`,'stock',w.id)}}
+  for(const w of stockInventoryRows()){const status=stockStatus(w,false);if(['zero','low','minimum'].includes(status.key)){const qty=liveStock(w),min=stockNumber(w.minimo);add('stock',status.key==='zero'?'urgent':status.key==='low'?'attention':'follow',catalogName(w),`${status.label} · ${qty} garrafas${min===null?'':' / mínimo '+min}.`,'stock',w.id)}}
   if(!distributorError){
     const year=Number(today.slice(0,4)),month=Number(today.slice(5,7))-1,day=Number(today.slice(8,10)),half=Math.floor(month/6),daysInMonth=new Date(Date.UTC(year,month+1,0)).getUTCDate(),facts=rappelEligibleSales(orders,year,today);
     for(const d of distributors){if(d.ativo===false)continue;const plan=distributorRappelData(d.observacoes).planos[year];if(!plan)continue;
@@ -4337,6 +4402,193 @@ function distributorEvaluationView(item){
   return `<section class="client-products distributor-evaluation"><div class="rappel-heading"><div><h2>Avaliação comercial · 2027</h2><p class="compare-period">Responsável: ${esc(e.responsavel||'Por atribuir')}</p></div><button id="editDistributorEvaluationPlan" type="button" class="secondary">Editar plano</button></div><div class="evaluation-status ${tone}"><b>${e.level}</b>${e.pace!==null?` · ${rappelPct(e.pace)} do ritmo esperado até ontem`:''}</div>
   <div class="cards distributor-evaluation-cards">${metrics('Faturação 2026',rappelEuro(e.past.total))}${metrics('Faturação 2027',rappelEuro(e.current.total))}${metrics('Variação homóloga',rappelPct(e.variation),e.variation===null?'Sem base comparável':'Mesmos períodos comparáveis')}${metrics('Objetivo anual',rappelEuro(e.target))}${metrics('Cumprimento',rappelPct(pct))}${metrics('Em falta',e.target>0?rappelEuro(Math.max(0,e.target-e.current.total)):'—')}${metrics('Clientes / prospectos',e.classes.cliente+' / '+e.classes.prospecto)}${metrics('Garrafas registadas',e.known?commercialNumber(e.qty):'—',e.known+' de '+e.orderCount+' registos com quantidade')}${metrics('Preço médio por garrafa',e.avg===null?'—':money(e.avg/100),'Apenas vendas com quantidade conhecida')}${metrics('Última encomenda',e.last?dt(crmDate(e.last.data)):'—',e.last?money(e.last.valor):'')}${metrics('Rappel estimado',rappelEuro(e.rappel.amount),(e.sem+1)+'.º semestre · '+rappelPct(e.rappel.rate))}</div>
   ${e.products.length?`<h3>Top 5 produtos comprados em 2027</h3><div class="table-wrap"><table class="goal-table"><thead><tr><th>Produto</th><th>Garrafas</th><th>Valor</th></tr></thead><tbody>${e.products.map(p=>`<tr><td>${esc(p.nome)}</td><td>${commercialNumber(p.qtd)}</td><td>${rappelEuro(p.centimos)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Ainda não existem vendas de 2027 discriminadas por produto.</p>'}<p class="muted client-class-note">Avaliação face ao ritmo do objetivo anual: excelente ≥100%, bom ≥80%, atenção ≥50%, crítico abaixo de 50%. A variação homóloga respeita os períodos comparáveis do comparador de vendas.</p></section>`;
+}
+
+// Condições individuais por comprador: preço especial prevalece sobre desconto geral.
+function normalizeCommercialConditions(value){
+  if(!value||typeof value!=='object')return null;
+  const desconto=Number(value.desconto)||0, minimoCentimos=Number(value.minimoCentimos)||0;
+  const precos=Object.fromEntries(Object.entries(value.precos||{}).filter(([id,c])=>id&&Number.isSafeInteger(c)&&c>=0));
+  const result={desconto:desconto>=0&&desconto<=100?desconto:0,minimoCentimos:Number.isSafeInteger(minimoCentimos)&&minimoCentimos>=0?minimoCentimos:0,pagamento:normalizeOrderPayment(value.pagamento),notas:String(value.notas||''),precos};
+  return result.desconto||result.minimoCentimos||result.pagamento||result.notas||Object.keys(precos).length?result:null;
+}
+function buyerConditions(kind,buyer){
+  return kind==='distribuidor'?distributorRappelData(buyer?.observacoes).condicoes:clientProductData(buyer?.refs).condicoes;
+}
+function selectedOrderConditions(){
+  const kind=$('orderType')?.value||'cliente',id=$('orderBuyer')?.value;
+  return buyerConditions(kind,(kind==='distribuidor'?distributors:clients).find(b=>b.id===id));
+}
+function effectiveOrderPrice(w,key){
+  const base=catalogOrderPrice(w,key),c=selectedOrderConditions();
+  if(!w||!c)return base;
+  if(Object.prototype.hasOwnProperty.call(c.precos,w.id))return c.precos[w.id];
+  return base===null?null:Math.round(base*(1-c.desconto/100));
+}
+function commercialConditionsView(kind,buyer){
+  if(role!=='admin')return '';
+  const c=buyerConditions(kind,buyer);
+  return `<section class="panel" style="margin-top:16px"><div class="toolbar"><h2>Condições comerciais</h2><button id="manageCommercialConditions" class="secondary" type="button">Editar condições</button></div>
+    ${c?`<div class="form-grid"><div class="field"><label>Desconto geral</label>${c.desconto}%</div><div class="field"><label>Pagamento</label>${esc(c.pagamento||'Por definir')}</div><div class="field"><label>Encomenda mínima</label>${c.minimoCentimos?money(c.minimoCentimos/100):'Não definido'}</div></div>
+    ${Object.entries(c.precos).map(([id,cents])=>`<div>${esc(wines.find(w=>w.id===id)?catalogName(wines.find(w=>w.id===id)):'Referência arquivada')} · <b>${money(cents/100)}</b></div>`).join('')}
+    ${c.notas?`<p style="white-space:pre-wrap">${esc(c.notas)}</p>`:''}`:'<p class="muted">Sem condições individuais; aplicam-se os preços do catálogo.</p>'}</section>`;
+}
+function openCommercialConditions(kind,id,returnDistributorId=null){
+  if(role!=='admin')return;
+  const direct=kind==='distribuidor',buyer=(direct?distributors:clients).find(b=>b.id===id);
+  if(!buyer)return;
+  const field=direct?'observacoes':'refs',original=buyer[field],meta=direct?distributorRappelData(original):clientProductData(original);
+  const c=meta.condicoes||{desconto:0,pagamento:'',minimoCentimos:0,notas:'',precos:{}};
+  const items=wines.map(w=>({id:w.id,nome:catalogName(w)}));
+  $('modalTitle').textContent='Condições comerciais · '+buyer.nome;
+  $('modalBody').innerHTML=`<form id="commercialConditionsForm"><div class="form-grid">
+    <label class="field">Desconto geral (%)<input name="desconto" type="number" min="0" max="100" step=".01" value="${c.desconto}"></label>
+    <label class="field">Condição de pagamento<select name="pagamento"><option value="">Por definir</option>${orderPaymentOptions.map(x=>`<option value="${x}" ${x===c.pagamento?'selected':''}>${x}</option>`).join('')}</select></label>
+    <label class="field">Encomenda mínima (€)<input name="minimo" type="number" min="0" step=".01" value="${c.minimoCentimos/100}"></label>
+    <label class="field span3">Campanhas, exclusividade e outras condições<textarea name="notas">${esc(c.notas)}</textarea></label>
+    </div><h2>Preços especiais por produto</h2><p class="muted">Em branco, aplica-se o preço do canal com o desconto geral. Um preço especial já é o preço final por garrafa.</p>
+    <div class="table-wrap" style="max-height:300px;overflow:auto"><table><thead><tr><th>Produto</th><th>Preço especial (€)</th></tr></thead><tbody>${items.map((w,i)=>`<tr><td>${esc(w.nome)}</td><td><input aria-label="Preço de ${esc(w.nome)}" name="special${i}" type="number" step=".01" min="0" value="${c.precos[w.id]==null?'':c.precos[w.id]/100}" placeholder="Preço do canal"></td></tr>`).join('')}</tbody></table></div>
+    <p id="conditionsMessage" role="status"></p><div class="toolbar"><button type="submit">Guardar condições</button><button type="button" class="ghost" id="cancelConditions">Voltar à ficha</button></div></form>`;
+  $('modal').classList.remove('hidden');
+  const back=()=>direct?viewDistributor(id):viewClient(id,returnDistributorId);
+  $('cancelConditions').onclick=back;
+  $('commercialConditionsForm').onsubmit=async e=>{
+    e.preventDefault();const form=e.target,save=form.querySelector('button[type=submit]');if(save.disabled)return;
+    const d=Object.fromEntries(new FormData(form)),precos={...c.precos};
+    const min=stockFieldChange('preco',d.minimo),discount=Number(d.desconto);
+    if(!min.valid||!Number.isFinite(discount)||discount<0||discount>100)return err('Verifica o desconto e o valor mínimo.');
+    for(const [i,w] of items.entries()){const price=stockFieldChange('preco',d['special'+i]);if(!price.valid)return err('Verifica o preço de '+w.nome);if(price.value===null)delete precos[w.id];else precos[w.id]=Math.round(price.value*100)}
+    const next=normalizeCommercialConditions({desconto:discount,minimoCentimos:Math.round((min.value||0)*100),pagamento:d.pagamento,notas:d.notas,precos});
+    const encoded=direct?encodeDistributorNotes(meta.texto,meta.planos,meta.responsaveis,next):serializeClientProducts(meta.produtos,meta.notas,meta.classificacaoComercial,meta.distribuidor,meta.oportunidade,next);
+    save.disabled=true;
+    try{let q=db.from(direct?'distribuidores':'contactos').update({[field]:encoded}).eq('id',id);q=original==null?q.is(field,null):q.eq(field,original);const result=await q.select('id').single();if(result.error||!result.data)throw Error('Não foi possível guardar. Atualiza os dados e tenta novamente.');buyer[field]=encoded;if(form.isConnected)back();}
+    catch(error){$('conditionsMessage').textContent=error.message;save.disabled=false}
+  };
+}
+function optionalPositive(value){const n=Number(value);return Number.isSafeInteger(n)&&n>0?n:null}
+function normalizeProductFacts(value){
+  if(!value||typeof value!=='object')return null;
+  const result={custoCentimos:Number.isSafeInteger(value.custoCentimos)&&value.custoCentimos>=0?value.custoCentimos:null,formatoMl:optionalPositive(value.formatoMl),garrafasCaixa:optionalPositive(value.garrafasCaixa),caixasPalete:optionalPositive(value.caixasPalete)};
+  return Object.values(result).some(v=>v!==null)?result:null;
+}
+function stockOrderConfirmed(order){return !!order&&['confirmada','expedida'].includes(dashNormalize(order.estado))}
+function orderQtyByProduct(doc){const map=new Map();for(const line of doc?.linhas||[])map.set(line.id,(map.get(line.id)||0)+line.qtd);return map}
+function trackedSoldQty(id,rows=orders){
+  let qty=0;for(const o of rows){const d=readItems(o.produtos);if(d?.movimentaStock===true&&stockOrderConfirmed(o))for(const l of d.linhas)if(l.id===id)qty+=l.qtd}return qty;
+}
+function inventoryFacts(w){
+  const info=winePricingData(w.notas).inventario||{};
+  return {baseConfirmed:Number.isSafeInteger(info.baseConfirmed)&&info.baseConfirmed>=0?info.baseConfirmed:0,adjustments:Number.isSafeInteger(info.adjustments)?info.adjustments:0,movements:Array.isArray(info.movements)?info.movements:[]};
+}
+function liveStock(w,rows=orders){
+  const base=stockNumber(w.stock);if(base===null)return null;
+  const inv=inventoryFacts(w);return base+inv.baseConfirmed+inv.adjustments-trackedSoldQty(w.id,rows);
+}
+function openStockMovement(id){
+  if(role!=='admin'||stockSaving)return;
+  if(stockDrafts.has(id)||productTableDrafts.has(id))return err('Guarda primeiro as alterações pendentes.');
+  const w=wines.find(w=>w.id===id);if(!w)return;
+  const inv=inventoryFacts(w),qty=liveStock(w),meta=winePricingData(w.notas);
+  const movements=[...inv.movements.map(m=>({data:m.data,tipo:m.tipo,qtd:m.qtd,nota:m.nota||''})),...orders.flatMap(o=>{
+    const d=readItems(o.produtos);if(!d?.movimentaStock)return [];
+    const amount=d.linhas.filter(l=>l.id===id).reduce((n,l)=>n+l.qtd,0);
+    return amount?[{data:o.data,tipo:stockOrderConfirmed(o)?'Encomenda · saída':'Encomenda · sem saída',qtd:stockOrderConfirmed(o)?-amount:0,nota:o.nome||''}]:[];
+  })].sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+  $('modalTitle').textContent='Movimentos de stock · '+catalogName(w);
+  $('modalBody').innerHTML=`<p>Stock disponível: <b>${qty===null?'Por registar':qty+' garrafas'}</b></p>
+  ${qty===null?'<p class="muted">Regista primeiro a contagem física no Stock 2027.</p>':`<form id="stockMovementForm"><div class="form-grid">
+  <label class="field">Tipo de movimento<select name="tipo">${['Entrada','Saída','Oferta','Quebra','Devolução'].map(t=>`<option>${t}</option>`).join('')}</select></label>
+  <label class="field">Garrafas<input name="qtd" type="number" min="1" step="1" required></label>
+  <label class="field">Data<input name="data" type="date" value="${lisbonDate()}" required></label>
+  <label class="field span3">Motivo / referência<input name="nota" required placeholder="Ex.: receção de stock, quebra"></label></div><p id="stockMovementMessage" role="status"></p><button type="submit">Guardar movimento</button></form>`}
+  <h2 style="margin-top:20px">Histórico de movimentos</h2><div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Garrafas</th><th>Motivo</th></tr></thead><tbody>${movements.map(m=>`<tr><td>${esc(m.data)}</td><td>${esc(m.tipo)}</td><td>${esc(m.qtd)}</td><td>${esc(m.nota)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Sem movimentos registados</td></tr>'}</tbody></table></div><p class="muted">Os movimentos de encomenda mostram o estado atual; não se trata de um diário contabilístico imutável.</p>`;
+  $('modal').classList.remove('hidden');
+  if(!$('stockMovementForm'))return;
+  $('stockMovementForm').onsubmit=async e=>{
+    e.preventDefault();const form=e.target,save=form.querySelector('button[type=submit]');if(save.disabled)return;
+    const d=Object.fromEntries(new FormData(form)),n=optionalPositive(d.qtd);if(!n||!d.nota.trim())return err('Indica a quantidade e o motivo.');
+    const delta=['Entrada','Devolução'].includes(d.tipo)?n:-n;
+    if(qty+delta<0&&!confirm('O movimento deixa o stock negativo. Continuar?'))return;
+    const newInv={...inv,adjustments:inv.adjustments+delta,movements:[...inv.movements,{tipo:d.tipo,qtd:delta,data:d.data,nota:d.nota.trim()}]};
+    const notes=encodeWineNotes(meta.texto,meta.precos,{...meta,inventario:newInv});save.disabled=true;
+    try{let q=db.from('vinhos').update({notas:notes}).eq('id',id);q=w.notas==null?q.is('notas',null):q.eq('notas',w.notas);const res=await q.select('id').single();if(res.error||!res.data)throw Error('O stock foi alterado noutra sessão. Atualiza os dados.');w.notas=notes;render();if(form.isConnected)openStockMovement(id);}
+    catch(error){$('stockMovementMessage').textContent=error.message;save.disabled=false}
+  };
+}
+function profitabilityData(year,rows=orders){
+  const map=new Map();let excluded=0;
+  for(const o of rows){
+    if(String(o.data||'').slice(0,4)!==String(year)||dashNormalize(o.estado)==='anulada')continue;
+    const doc=readItems(o.produtos);
+    if(!doc){excluded++;continue}
+    for(const line of doc.linhas){
+      const amount=lineCents(line);if(amount===null)continue;
+      const w=wines.find(w=>w.id===line.id),cost=Number.isSafeInteger(line.custoCentimos)&&line.custoCentimos>=0?line.custoCentimos:w&&winePricingData(w.notas).produto?.custoCentimos;
+      const row=map.get(line.id)||{id:line.id,nome:w?catalogName(w):line.nome,qty:0,revenue:0,cost:0,knownRevenue:0,knownQty:0,estimatedQty:0};
+      row.qty+=line.qtd;row.revenue+=amount;
+      if(Number.isSafeInteger(cost)&&cost>=0){row.cost+=cost*line.qtd;row.knownRevenue+=amount;row.knownQty+=line.qtd;if(!Number.isSafeInteger(line.custoCentimos))row.estimatedQty+=line.qtd}
+      map.set(line.id,row);
+    }
+  }
+  return {rows:[...map.values()].sort((a,b)=>b.revenue-a.revenue),excluded};
+}
+function openProfitability(year=2027){
+  if(role!=='admin')return;
+  const data=profitabilityData(year),sum=k=>data.rows.reduce((n,r)=>n+r[k],0),pct=(n,d)=>d?((n/d)*100).toLocaleString('pt-PT',{maximumFractionDigits:1})+'%':'—',currency=c=>money(c/100);
+  const margin=sum('knownRevenue')-sum('cost'),known=sum('knownQty');
+  $('modalTitle').textContent='Rentabilidade por produto';
+  $('modalBody').innerHTML=`<div class="toolbar"><label for="profitYear">Ano</label><select id="profitYear"><option value="2026" ${year===2026?'selected':''}>2026</option><option value="2027" ${year===2027?'selected':''}>2027</option></select></div>
+  <div class="cards">${metrics('Vendas discriminadas',currency(sum('revenue')))}${metrics('Custo conhecido',known?currency(sum('cost')):'—')}${metrics('Margem bruta estimada',known?currency(margin):'—',pct(margin,sum('knownRevenue')))}${metrics('Garrafas com custo',known+' / '+sum('qty'))}</div>
+  <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Gfs.</th><th>Vendas</th><th>Custo conhecido</th><th>Margem bruta</th><th>Margem %</th><th>Garrafas com custo</th></tr></thead><tbody>${data.rows.map(r=>`<tr><td><b>${esc(r.nome)}</b></td><td>${r.qty}</td><td>${currency(r.revenue)}</td><td>${r.knownQty?currency(r.cost):'—'}</td><td>${r.knownQty?currency(r.knownRevenue-r.cost):'—'}</td><td>${pct(r.knownRevenue-r.cost,r.knownRevenue)}</td><td>${r.knownQty}/${r.qty}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Sem vendas discriminadas por produto neste ano.</td></tr>'}</tbody></table></div>
+  <p class="muted">Margens calculadas sobre vendas com custo conhecido, sem IVA nem outros encargos. São excluídos ${data.excluded} registos sem linhas de produtos. ${sum('estimatedQty')} garrafas usam o custo atual do catálogo por não existir custo guardado na encomenda.</p><h2>Margem prevista por canal</h2><div class="table-wrap"><table><thead><tr><th>Produto</th><th>Custo/garrafa</th><th>Distribuidor</th><th>Restauração</th><th>Garrafeiras</th></tr></thead><tbody>${wines.map(w=>{const c=winePricingData(w.notas).produto?.custoCentimos;return `<tr><td>${esc(catalogName(w))}</td><td>${c==null?'—':currency(c)}</td>${Object.keys(priceChannels).map(k=>{const p=catalogOrderPrice(w,k);return '<td>'+(c==null||p==null?'—':currency(p-c)+' · '+pct(p-c,p))+'</td>'}).join('')}</tr>`}).join('')}</tbody></table></div><p class="muted">Previsão ao preço de catálogo, antes de condições comerciais individuais. Preenche o custo na ficha de produto.</p>`;
+  $('modal').classList.remove('hidden');$('profitYear').onchange=()=>openProfitability(Number($('profitYear').value));
+}
+// PDF A4 local, sem fornecedor externo nem dados enviados para fora do CRM.
+function pdfOrderLiteral(value){
+  const map={'€':128,'–':150,'—':151,'‘':145,'’':146,'“':147,'”':148,'…':133,'•':149};
+  return '('+[...String(value??'')].map(c=>{const n=map[c]??c.charCodeAt(0);if(n>255)return '?';if(n<32||n>126||[40,41,92].includes(n))return '\\'+n.toString(8).padStart(3,'0');return c}).join('')+')';
+}
+function orderPdfBytes(order,logo=''){
+  const units=[],add=x=>(units.push(x),units.length);
+  const catalog=add(''),pages=add(''),font=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),bold=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const image=logo?add('<< /Type /XObject /Subtype /Image /Width 1200 /Height 627 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+logo.length+' >>\nstream\n'+logo+'\nendstream'):null;
+  const pids=[];let commands=[],y;
+  const txt=(x,Y,t,size=10,strong=false)=>commands.push('BT /'+(strong?'F2':'F1')+' '+size+' Tf 1 0 0 1 '+x+' '+Y+' Tm '+pdfOrderLiteral(t)+' Tj ET');
+  const rule=Y=>commands.push('0.76 0.65 0.4 RG 0.7 w 36 '+Y+' m 559 '+Y+' l S');
+  function finish(){txt(36,30,'Quinta de Monforte  |  Nota de encomenda · Documento não fiscal',8);txt(515,30,'Pág. '+(pids.length+1),8);const stream=commands.join('\n'),content=add('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');pids.push(add('<< /Type /Page /Parent '+pages+' 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 '+font+' 0 R /F2 '+bold+' 0 R >>'+(image?' /XObject << /Logo '+image+' 0 R >>':'')+' >> /Contents '+content+' 0 R >>'));}
+  function start(){commands=['0.11 0.20 0.15 rg'];txt(36,795,'QUINTA DE MONFORTE',18,true);txt(36,772,'NOTA DE ENCOMENDA',12,true);if(image)commands.push('q 414 745 145 88 re W n 320 0 0 167.2 326 705 cm /Logo Do Q');rule(738);y=718;}
+  const ensure=(height=18)=>{if(y-height<60){finish();start()}};
+  const wrap=(t,limit)=>{const a=[];for(const paragraph of String(t??'').split('\n')){let part='';for(let word of paragraph.split(/\s+/)){if(part&&part.length+word.length+1>limit){a.push(part);part=''}while(word.length>limit){a.push(word.slice(0,limit));word=word.slice(limit)}if(word)part+=(part?' ':'')+word}if(part||!paragraph)a.push(part)}return a};
+  const para=(text,limit=85,size=10)=>{for(const t of wrap(text,limit)){ensure();txt(36,y,t,size);y-=15}};
+  start();
+  para('Referência: '+String(order.id||'').slice(0,12)+'     Data: '+String(order.data||'—')+'     Estado: '+String(order.estado||'—'));
+  const buyer=isDistributorOrder(order)?orderDistributor(order):clients.find(c=>c.id===order.contacto);
+  para('Comprador: '+(buyer?.nome||order.nome||'—'));if(buyer?.empresa)para('Empresa: '+buyer.empresa);
+  if(buyer?.nif)para('NIF: '+buyer.nif);if(buyer?.morada||buyer?.cidade||buyer?.local)para('Morada: '+[buyer.morada,buyer.codigo_postal,buyer.cidade||buyer.local].filter(Boolean).join(' '));
+  para('Condição de pagamento: '+(orderPaymentCondition(order)||'Por definir'));y-=10;
+  const doc=readItems(order.produtos);
+  if(doc){
+    const header=()=>{rule(y+8);txt(36,y-6,'Produto',10,true);txt(305,y-6,'Gfs.',10,true);txt(350,y-6,'Preço (€)',10,true);txt(420,y-6,'IVA',10,true);txt(481,y-6,'Total (€)',10,true);y-=27;rule(y+11)};
+    header();
+    for(const l of doc.linhas){const names=wrap(l.nome,43),height=Math.max(24,names.length*13+9);if(y-height<65){finish();start();header()}names.forEach((v,i)=>txt(36,y-i*13,v,10));txt(305,y,l.qtd,10);txt(350,y,(l.centimos/100).toFixed(2).replace('.',','),10);txt(420,y,Number.isFinite(l.iva)?l.iva+'%':'—',10);txt(481,y,(l.centimos*l.qtd/100).toFixed(2).replace('.',','),10);y-=height}
+  }else para('Produtos / referências: '+productSummary(order.produtos));
+  ensure(70);rule(y+6);y-=16;txt(36,y,doc?'TOTAL SEM IVA':'TOTAL REGISTADO',12,true);txt(450,y,money(order.valor),12,true);y-=22;
+  if(doc&&doc.linhas.every(l=>Number.isFinite(l.iva)&&l.iva>=0&&l.iva<=100)){
+    const taxes=new Map();for(const l of doc.linhas)taxes.set(l.iva,(taxes.get(l.iva)||0)+l.qtd*l.centimos);
+    let vat=0;for(const [rate,net] of taxes){const tax=Math.round(net*rate/100);vat+=tax;para('IVA '+rate+'%: '+money(tax/100),85,10)}
+    const net=doc.linhas.reduce((n,l)=>n+l.qtd*l.centimos,0);para('Total com IVA: '+money((net+vat)/100),85,12);
+    para('IVA indicado manualmente; documento não fiscal.',85,9);
+  }else para('Valores registados no CRM. IVA não discriminado na totalidade; não substitui a fatura.',85,9);
+  const notes=orderPaymentData(order.notas).texto;if(notes){y-=10;para('Notas: '+notes)}
+  finish();units[catalog-1]='<< /Type /Catalog /Pages '+pages+' 0 R >>';units[pages-1]='<< /Type /Pages /Kids ['+pids.map(id=>id+' 0 R').join(' ')+'] /Count '+pids.length+' >>';
+  let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n',offsets=[0];for(let i=0;i<units.length;i++){offsets.push(out.length);out+=(i+1)+' 0 obj\n'+units[i]+'\nendobj\n'}const xref=out.length;
+  out+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root '+catalog+' 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+  return Uint8Array.from(out,c=>c.charCodeAt(0));
+}
+function downloadOrderPdf(id){
+  if(role!=='admin')return;
+  const o=orders.find(o=>o.id===id);if(!o||isHistory2026(o))return;
+  try{const source=getComputedStyle(document.documentElement).getPropertyValue('--qdm-logo-image'),match=source.match(/base64,([^"')]+)/);const bytes=orderPdfBytes(o,match?atob(match[1]):'');const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download='Nota-Encomenda-'+String(o.data||'').replace(/[^0-9-]/g,'')+'-'+String(id).slice(0,8)+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){err('Não foi possível gerar o PDF: '+e.message)}
 }
 
 function render(){
