@@ -63,6 +63,8 @@ td{font-size:13px}
 .span3{grid-column:1/-1}
 .modal{position:fixed;inset:0;background:#000b;z-index:9;display:grid;place-items:center;padding:16px}
 .modal-box{background:var(--p);border:1px solid var(--b);border-radius:15px;padding:22px;width:min(950px,100%);max-height:92vh;overflow:auto}
+#modal .modal-box:has(.client-detail-grid),#modal .modal-box:has(#clientForm){width:min(1100px,100%);min-width:0}
+.client-detail-grid{column-gap:20px}
 .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
 .empty{text-align:center;padding:28px;color:var(--m)}
 .pill{background:#294432;padding:5px 9px;border-radius:20px;font-size:11px}
