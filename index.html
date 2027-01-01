@@ -3515,6 +3515,51 @@ function openWine(id){
   };
 }
 
+// Faturação registada até à data, com os mesmos critérios do dashboard.
+function revenueFacts(rows,today=lisbonDate()){
+  return rows.flatMap(order=>{
+    const date=String(order.data||'').slice(0,10);
+    if(!/^\d{4}-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/.test(date)||date.endsWith('-00')||date>today||dashNormalize(order.estado)==='anulada')return [];
+    if(order.valor===null||order.valor===undefined||order.valor==='')return [];
+    const cents=Math.round(Number(order.valor)*100);
+    if(!Number.isSafeInteger(cents))return [];
+    return [{order,date,cents,historical:isHistory2026(order)}];
+  });
+}
+function revenueExportRows(rows=orders,today=lisbonDate()){
+  if(role!=='admin')return [];
+  const groups=new Map();
+  const clientById=new Map(clients.map(c=>[c.id,c]));
+  const safeText=v=>{const s=String(v??'');return /^[\s]*[=+@-]|^[\t\r\n]/.test(s)?"'"+s:s};
+  for(const fact of revenueFacts(rows,today)){
+    const o=fact.order,meta=fact.historical?history2026Meta(o.produtos):null;
+    const channel=orderChannel(o),direct=channel==='distribuidor';
+    const category=direct?'Distribuidor':channel==='cliente'?'Cliente':'Não discriminado';
+    const aggregate=meta&&!meta.buyerId;
+    const buyer=aggregate?null:direct?orderDistributor(o):clientById.get(o.contacto);
+    const raw=meta?.buyerId||buyer?.id||(direct?o.distribuidor_id||o.distribuidor:o.contacto)||'';
+    const name=aggregate?historyScopes[meta.scope]:String(buyer?.nome||o.nome||((direct&&raw&&!/^[a-f0-9-]{36}$/i.test(raw))?raw:'')||'Sem comprador identificado');
+    const key=aggregate?'aggregate:'+meta.scope:raw?'id:'+raw:'name:'+dashNormalize(name);
+    const period=fact.date.slice(0,7),city=buyer?dashCity(buyer,direct):'';
+    const groupKey=JSON.stringify([period,category,key]);
+    let group=groups.get(groupKey);
+    if(!group){group={period,category,name,city,cents:0,orders:0,history:0};groups.set(groupKey,group)}
+    group.cents+=fact.cents;
+    if(fact.historical)group.history++;else group.orders++;
+  }
+  return [...groups.values()].sort((a,b)=>a.period.localeCompare(b.period)||a.category.localeCompare(b.category,'pt')||a.name.localeCompare(b.name,'pt'))
+    .map(g=>({
+      'Ano':Number(g.period.slice(0,4)),
+      'Mês':Number(g.period.slice(5,7)),
+      'Tipo de comprador':g.category,
+      'Comprador':safeText(g.name),
+      'Cidade':safeText(g.city),
+      'Faturação (€)':(g.cents/100).toFixed(2).replace('.',','),
+      'Encomendas':g.orders,
+      'Registos históricos':g.history
+    }));
+}
+
 function reports(){
 let cities={};
 
@@ -3523,12 +3568,12 @@ let k=c.local||'Sem localidade';
 cities[k]=(cities[k]||0)+1;
 });
 
-let months={};
-
-orders.forEach(o=>{
-let k=(o.data||'').slice(0,7)||'Sem data';
-months[k]=(months[k]||0)+Number(o.valor||0);
+const facts=revenueFacts(orders),months={};
+facts.forEach(f=>{
+const k=f.date.slice(0,7);
+months[k]=(months[k]||0)+f.cents;
 });
+const revenueCents=facts.reduce((sum,f)=>sum+f.cents,0);
 
 return `<h1>Relatórios</h1>
 <p class="subtitle">Análise dos dados comerciais registados</p>
@@ -3536,7 +3581,7 @@ return `<h1>Relatórios</h1>
 ${metrics('Clientes',clients.length)}
 ${metrics('Visitas',visits.length)}
 ${metrics('Encomendas',orders.filter(o=>!isHistory2026(o)).length,orders.some(isHistory2026)?orders.filter(isHistory2026).length+' registos históricos':'')}
-${metrics('Faturação',money(orders.reduce((s,o)=>s+Number(o.valor||0),0)))}
+${metrics('Faturação',money(revenueCents/100),'Até à data · sem anuladas')}
 </div>
 <div class="panel">
 <h2>Clientes por localidade</h2>
@@ -3548,9 +3593,11 @@ ${Object.entries(cities).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
 <div class="panel">
 <h2>Faturação por mês</h2>
 ${Object.entries(months).sort().map(([k,v])=>
-`<p>${esc(k)} <b style="float:right">${money(v)}</b></p>`
+`<p>${esc(k)} <b style="float:right">${money(v/100)}</b></p>`
 ).join('')||'Sem encomendas.'}
+<p class="muted" style="font-size:12px">Inclui encomendas e histórico mensal registados até à data. Exclui registos anulados.</p>
 <div class="toolbar">
+<button class="secondary" id="csvRevenue" title="Exporta a faturação mensal por comprador, incluindo o histórico">Exportar faturação CSV</button>
 <button class="secondary" id="csvClients">Exportar clientes CSV</button>
 <button class="secondary" id="csvOrders">Exportar encomendas CSV</button>
 <button class="secondary" id="csvStock" title="Exporta os dados guardados do inventário">Exportar Stock 2027 CSV</button>
@@ -3812,6 +3859,7 @@ b.onclick=()=>deleteWine(b.dataset.deleteWine)
 $('csvClients')?.addEventListener('click',()=>csv(clients.map(c=>({...c,refs:clientRefsSummary(c.refs),'Classificação comercial':clientClassLabels[clientClassification(c)]})),'clientes.csv'));
 $('csvOrders')?.addEventListener('click',()=>csv(orders.map(o=>({...o,produtos:productSummary(o.produtos),notas:orderPaymentData(o.notas).texto,'Condição de pagamento':isHistory2026(o)?'':orderPaymentCondition(o),'Tipo de registo':isHistory2026(o)?'Histórico mensal':'Encomenda','Garrafas vendidas':isHistory2026(o)?historyBottleCount(o)??'':soldBottleStats(o)?.qty??'','Preço médio por garrafa (€)':soldBottleStats(o)?Number((soldBottleStats(o).cents/soldBottleStats(o).qty/100).toFixed(2)):''})),'encomendas.csv'));
 $('csvStock')?.addEventListener('click',()=>{if(role==='admin')csv(stockExportRows(),'stock_2027.csv')});
+$('csvRevenue')?.addEventListener('click',()=>{if(role==='admin')csv(revenueExportRows(),'faturacao.csv')});
 }
 
 $('closeModal').onclick=close;
