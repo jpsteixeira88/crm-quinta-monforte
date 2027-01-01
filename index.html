@@ -644,6 +644,9 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .client-distributor-table{min-width:620px}
 .client-distributor-table th[scope="row"]{min-width:160px}
 .client-distributor-panel .rappel-heading{margin-bottom:10px}
+
+.client-distributor-table .distributor-count-value{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.client-distributor-table .distributor-portfolio-percent{font-weight:600;font-size:12px;color:var(--class-color,var(--m));white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1311,7 +1314,7 @@ function dashboardClientChannels(){
 // Carteira por distribuidor, agrupada pelo ID (incluindo os que não têm contactos).
 function clientDistributorDimension(client){
   const assigned=clientProductData(client?.refs).distribuidor;
-  return assigned?{key:'distributor:'+assigned.id,label:clientDistributorName(assigned)}:{key:'sem_distribuidor',label:'Sem distribuidor'};
+  return assigned?{key:'distributor:'+assigned.id,label:clientDistributorName(assigned)}:{key:'sem_distribuidor',label:'Atribuição pendente'};
 }
 function clientDistributorStats(rows){
   const groups=new Map();
@@ -1320,7 +1323,6 @@ function clientDistributorStats(rows){
     const id=String(d.id);
     groups.set('distributor:'+id,make('distributor:'+id,clientDistributorName({id,nome:d.nome||'Distribuidor'})));
   }
-  groups.set('sem_distribuidor',make('sem_distribuidor','Sem distribuidor'));
   for(const client of rows){
     const dim=clientDistributorDimension(client);
     const group=groups.get(dim.key)||make(dim.key,dim.label);
@@ -1330,24 +1332,28 @@ function clientDistributorStats(rows){
   return [...groups.values()].sort((a,b)=>(a.key==='sem_distribuidor'?1:0)-(b.key==='sem_distribuidor'?1:0)||b.count-a.count||a.label.localeCompare(b.label,'pt'));
 }
 function dashboardClientDistributors(){
-  const stats=clientDistributorStats(clients),totals=clientClassStats(clients);
+  const stats=clientDistributorStats(clients).filter(row=>row.key!=='sem_distribuidor');
+  const assigned=stats.reduce((sum,row)=>sum+row.count,0),pending=clients.length-assigned;
+  const totals=Object.fromEntries(clientClassKeys.map(key=>[key,stats.reduce((sum,row)=>sum+row[key],0)]));
   const highest=Math.max(1,...stats.flatMap(row=>clientClassKeys.map(k=>row[k])));
   const n=x=>new Intl.NumberFormat('pt-PT').format(x);
-  const percent=x=>clients.length?new Intl.NumberFormat('pt-PT',{style:'percent',maximumFractionDigits:1}).format(x/clients.length):'0%';
-  const assigned=clients.length-(stats.find(row=>row.key==='sem_distribuidor')?.count||0);
+  const percentageFormat=new Intl.NumberFormat('pt-PT',{style:'percent',maximumFractionDigits:1});
+  const percent=x=>assigned?percentageFormat.format(x/assigned):'0%';
+  const portfolioPercent=(x,total)=>total?percentageFormat.format(x/total):'—';
   return `<section class="panel client-distributor-panel">
-    <div class="rappel-heading"><div><h2>Clientes e prospectos por distribuidor</h2><p class="compare-period">${n(assigned)} contactos atribuídos · ${n(clients.length-assigned)} sem distribuidor</p></div><b class="muted">${n(clients.length)} contactos</b></div>
+    <div class="rappel-heading"><div><h2>Clientes e prospectos por distribuidor</h2><p class="compare-period">Carteira comercial atribuída aos distribuidores</p></div><b class="muted">${n(assigned)} ${assigned===1?'contacto':'contactos'}</b></div>
+    ${pending?`<p class="muted">${n(pending)} ${pending===1?'ficha tem atribuição pendente':'fichas têm atribuição pendente'}. <button type="button" class="ghost" data-distributor-contacts="sem_distribuidor">Completar atribuições</button></p>`:''}
     ${distributorError?'<p class="muted">A lista de distribuidores está indisponível. São apresentadas as atribuições guardadas nas fichas.</p>':''}
     <div class="table-wrap"><table class="client-channel-table client-distributor-table" aria-label="Clientes e prospectos por distribuidor">
       <thead><tr><th>Distribuidor</th><th>Clientes</th><th>Prospectos</th><th>Por classificar</th><th>Total</th></tr></thead>
       <tbody>${stats.map(row=>`<tr>
         <th scope="row"><button type="button" class="channel-link" data-distributor-contacts="${esc(row.key)}">${esc(row.label)}</button></th>
-        ${clientClassKeys.map(key=>`<td><button type="button" class="channel-count class-${key}" data-distributor-contacts="${esc(row.key)}" data-distributor-class="${key}" aria-label="${esc(row.label)}, ${clientClassPlural[key]}: ${row[key]}"><b>${n(row[key])}</b><span class="channel-track" aria-hidden="true"><i style="width:${row[key]*100/highest}%"></i></span></button></td>`).join('')}
+        ${clientClassKeys.map(key=>`<td><button type="button" class="channel-count class-${key}" data-distributor-contacts="${esc(row.key)}" data-distributor-class="${key}" aria-label="${esc(row.label)}, ${clientClassPlural[key]}: ${row[key]}, ${portfolioPercent(row[key],row.count)} da carteira"><span class="distributor-count-value"><b>${n(row[key])}</b><small class="distributor-portfolio-percent">${portfolioPercent(row[key],row.count)}</small></span><span class="channel-track" aria-hidden="true"><i style="width:${row[key]*100/highest}%"></i></span></button></td>`).join('')}
         <td><b>${n(row.count)}</b><small class="channel-share">${percent(row.count)}</small></td>
       </tr>`).join('')}</tbody>
-      <tfoot><tr><th scope="row">Total</th>${clientClassKeys.map(key=>`<td><b>${n(totals[key])}</b></td>`).join('')}<td><b>${n(clients.length)}</b></td></tr></tfoot>
+      <tfoot><tr><th scope="row">Total</th>${clientClassKeys.map(key=>`<td><span class="distributor-count-value class-${key}"><b>${n(totals[key])}</b><small class="distributor-portfolio-percent">${portfolioPercent(totals[key],assigned)}</small></span></td>`).join('')}<td><b>${n(assigned)}</b></td></tr></tfoot>
     </table></div>
-    <p class="muted client-class-note">Seleciona um distribuidor ou uma quantidade para consultar as fichas correspondentes.</p>
+    <p class="muted client-class-note">As percentagens de clientes, prospectos e por classificar referem-se à carteira de cada distribuidor. A percentagem Total representa o peso na carteira atribuída. O traço indica uma carteira vazia. Seleciona uma quantidade para consultar as fichas correspondentes.</p>
   </section>`;
 }
 function clientCityDimension(client){
@@ -1924,7 +1930,7 @@ ${list.map(c=>{const assigned=clientProductData(c.refs).distribuidor;return `<tr
 <td>${esc(c.telefone||'—')}</td>
 <td>${esc(c.tipo||'—')}</td>
 <td>${esc(dashCity(c,false)||'—')}</td>
-<td class="assigned-distributor">${assigned?`<b>${esc(clientDistributorName(assigned))}</b>`:'<span class="muted">Sem distribuidor</span>'}</td>
+<td class="assigned-distributor">${assigned?`<b>${esc(clientDistributorName(assigned))}</b>`:'<span class="muted">Atribuição pendente</span>'}</td>
 <td><div class="actions">
 <button class="ghost" data-view="${c.id}">Ficha</button>
 ${role==='admin'?`<button class="secondary" data-edit="${c.id}">Editar</button>`:''}
@@ -1970,27 +1976,27 @@ function serializeClientProducts(products,notes,classification=null,distributor=
 // Associação por identificador do distribuidor existente; o nome guardado permite
 // consultar a ficha mesmo quando o catálogo está indisponível ao utilizador.
 function clientDistributorName(assigned){
-  if(!assigned)return 'Sem distribuidor atribuído';
+  if(!assigned)return 'Atribuição pendente';
   const current=distributors.find(d=>String(d.id)===assigned.id);
   return current?(current.nome||assigned.nome)+(current.ativo===false?' (inativo)':''):assigned.nome;
 }
 function clientDistributorOptions(assigned){
   const choices=distributors.map(d=>`<option value="${esc(d.id)}" ${String(d.id)===assigned?.id?'selected':''}>${esc(d.nome)}${d.cidade?' · '+esc(d.cidade):''}${d.ativo===false?' (inativo)':''}</option>`).join('');
   const missing=assigned&&!distributors.some(d=>String(d.id)===assigned.id)?`<option value="${esc(assigned.id)}" selected>${esc(assigned.nome)} (associação guardada)</option>`:'';
-  return `<option value="" ${!assigned?'selected':''}>Sem distribuidor atribuído</option>${missing}${choices}`;
+  return `<option value="" disabled ${!assigned?'selected':''}>Selecionar distribuidor</option>${missing}${choices}`;
 }
 function resolveClientDistributor(value,previous){
-  if(value===undefined||distributorError)return previous;
-  if(value==='')return null;
+  if(value===undefined||distributorError){if(previous)return previous;throw Error('É obrigatório atribuir um distribuidor ao cliente.');}
+  if(value==='')throw Error('É obrigatório selecionar um distribuidor.');
   const current=distributors.find(d=>String(d.id)===value);
   if(current)return {id:String(current.id),nome:String(current.nome||'Distribuidor')};
   if(previous?.id===value)return previous;
   throw Error('Seleciona um distribuidor válido da lista.');
 }
 function clientDistributorField(assigned){
-  return `<div class="field span3"><label for="clientDistributorId">Distribuidor atribuído</label>
-    <select id="clientDistributorId" name="clientDistributorId" ${distributorError?'disabled':''}>${clientDistributorOptions(assigned)}</select>
-    ${distributorError?'<small class="muted">A lista de distribuidores está indisponível; a associação guardada será mantida.</small>':''}</div>`;
+  return `<div class="field span3"><label for="clientDistributorId">Distribuidor atribuído *</label>
+    <select id="clientDistributorId" name="clientDistributorId" required ${distributorError?'disabled':''}>${clientDistributorOptions(assigned)}</select>
+    ${distributorError?`<small class="muted">A lista de distribuidores está indisponível. ${assigned?'A associação guardada será mantida.':'Não é possível guardar até selecionar um distribuidor.'}</small>`:!distributors.length&&!assigned?'<small class="muted">Cria primeiro um distribuidor no menu Distribuidores.</small>':''}</div>`;
 }
 function clientDistributorView(client){
   const assigned=clientProductData(client.refs).distribuidor;
