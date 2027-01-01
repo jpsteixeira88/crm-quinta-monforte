@@ -1502,17 +1502,18 @@ function bottleAverageData(facts,period){
   }
   return rows;
 }
-function bottleAveragePanel(rows){
+function bottleAveragePanel(rows,comparableRows=rows,selectedMonth=''){
   const names={global:'Todas as vendas',cliente:'Clientes',distribuidor:'Distribuidores'};
   const n=x=>new Intl.NumberFormat('pt-PT',{maximumFractionDigits:2}).format(x);
   const result=rows.map(row=>{
     const avg=row.years.map(v=>v.qty>0?v.cents/v.qty:null);
-    const change=dashChange(...avg);
-    return `<tr><th scope="row">${names[row.key]}</th>${row.years.map((v,i)=>`<td class="num"><b>${dashEuro(avg[i])}</b><span class="avg-sub">${v.qty?n(v.qty)+' garrafas · '+n(v.known)+' registos':'Sem quantidade disponível'}${v.missing?' · '+v.missing+' sem quantidade':''}</span></td>`).join('')}<td class="num ${change.className}">${change.delta}<span class="avg-sub">${change.rate}</span></td></tr>`;
+    const comparable=comparableRows.find(r=>r.key===row.key)||row;
+    const change=dashChange(...comparable.years.map(v=>v.qty>0?v.cents/v.qty:null));
+    return `<tr><th scope="row">${names[row.key]}</th>${row.years.map((v,i)=>`<td class="num"><b>${dashEuro(avg[i])}</b><span class="avg-sub">${v.qty?n(v.qty)+' garrafas · '+n(v.known)+' registos':v.missing?'Sem quantidade disponível':'Sem vendas registadas'}${v.missing?' · '+v.missing+' sem quantidade':''}</span></td>`).join('')}<td class="num ${change.className}">${change.delta}<span class="avg-sub">${change.rate}</span></td></tr>`;
   }).join('');
-  return `<div class="panel average-price-panel"><h2>Preço médio por garrafa vendida</h2><p class="compare-period">Clientes e distribuidores · período e filtros selecionados</p>
-  <div class="table-wrap"><table class="avg-table"><thead><tr><th>Comprador</th><th class="num">2026</th><th class="num">2027</th><th class="num">Diferença / var.</th></tr></thead><tbody>${result}</tbody></table></div>
-  <p class="muted" style="font-size:12px">O preço médio divide o valor vendido pelas garrafas registadas, incluindo o histórico mensal de 2026 com quantidades positivas. Registos sem quantidade positiva e encomendas anuladas são excluídos. Produtos gratuitos entram com o preço efetivo.</p></div>`;
+  return `<div class="panel average-price-panel"><h2>Preço médio por garrafa vendida</h2><p class="compare-period">Clientes e distribuidores · ${selectedMonth?dashMonths[Number(selectedMonth)-1]:'Total registado de cada ano'} · filtros selecionados</p>
+  <div class="table-wrap"><table class="avg-table"><thead><tr><th>Comprador</th><th class="num">2026</th><th class="num">2027</th><th class="num">Diferença / var. homóloga</th></tr></thead><tbody>${result}</tbody></table></div>
+  <p class="muted" style="font-size:12px">O preço médio divide o valor vendido pelas garrafas registadas, incluindo o histórico mensal de 2026 com quantidades positivas. Registos sem quantidade positiva e encomendas anuladas são excluídos. Produtos gratuitos entram com o preço efetivo. As médias mostram todos os registos do período selecionado; a diferença e a variação comparam apenas períodos homólogos disponíveis.</p></div>`;
 }
 
 function dashFacts(rows,today){
@@ -1620,7 +1621,7 @@ function dashData(facts,filters,today){
     ((b.values[1]??b.values[0]??0)-(a.values[1]??a.values[0]??0))||
     ((b.values[0]??0)-(a.values[0]??0))||a.label.localeCompare(b.label,'pt'));
   const buyerRankings=buyerMaps.map(map=>[...map.values()].filter(r=>r.cents>0).sort((a,b)=>b.cents-a.cents||a.label.localeCompare(b.label,'pt')||a.key.localeCompare(b.key)));
-  return {monthly,recordedMonthly,totals,recordedTotals,registeredCounts,historyCounts,recordedCounts,recordedHistoryCounts,buyerRankings,unassignedBuyerTotals,distributors:sort(maps.distributor),cities:sort(maps.city),period,averagePrices:bottleAverageData(visible,period)};
+  return {monthly,recordedMonthly,totals,recordedTotals,registeredCounts,historyCounts,recordedCounts,recordedHistoryCounts,buyerRankings,unassignedBuyerTotals,distributors:sort(maps.distributor),cities:sort(maps.city),period,averagePrices:bottleAverageData(visible,{include:f=>!selectedMonth||f.month===selectedMonth}),comparableAveragePrices:bottleAverageData(visible,period)};
 }
 function dashEuro(cents){
   return cents===null?'—':money(cents/100);
@@ -1700,7 +1701,7 @@ function dashResults(facts,filters,today){
       ${metrics('Variação homóloga',`<span class="${ch.className}">${ch.rate}</span>`)}
     </div>
     ${dashBuyerTop(data,filters.month)}
-    ${bottleAveragePanel(data.averagePrices)}
+    ${bottleAveragePanel(data.averagePrices,data.comparableAveragePrices,filters.month)}
     ${dashTrend(data.recordedMonthly,filters.month,today,data.period.historicalPartial,data.monthly)}
     <div class="dash-grid">
     ${dashRanking('Por distribuidor',data.distributors,'Sem encomendas diretas a distribuidores no período.')}
