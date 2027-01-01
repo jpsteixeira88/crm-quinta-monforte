@@ -598,30 +598,38 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 }
 @media(max-width:600px){#content[data-module="visitas"] .panel{padding:8px}#content[data-module="visitas"] td{font-size:13px}}
 
-/* Página inicial em largura total, com os módulos bem distribuídos. */
+/* Página inicial premium — a navegação usa toda a largura e adapta-se ao dispositivo. */
 #app.is-home .layout{display:block}
-#app.is-home main{max-width:none;width:100%;margin:0 auto;padding:clamp(22px,3vw,40px) clamp(12px,2vw,36px)}
+#app.is-home main{max-width:none;width:100%;margin:0 auto;padding:clamp(14px,2vw,32px) clamp(14px,2.4vw,44px) 24px}
 .home-page{width:100%;min-width:0}
-.home-grid{width:100%}
-.home-grid .home-module{min-width:0}
-@media(min-width:901px){
-  .home-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.2vw,22px)}
-  .home-grid:has(.home-module:nth-child(7)){min-height:clamp(372px,55vh,600px);grid-auto-rows:minmax(116px,1fr)}
-  .home-grid .home-module{min-height:124px;padding:clamp(16px,1.6vw,28px);gap:clamp(12px,1.2vw,20px)}
-  .home-icon-box{width:52px;height:52px}
-  .home-icon-box .nav-icon{width:27px;height:27px}
-  .home-module-label{font-size:clamp(16px,1.4vw,20px);overflow-wrap:anywhere}
-  .home-arrow{font-size:27px}
-}
-@media(max-width:900px){.home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){#app.is-home main{padding:25px 14px}}
+.home-hero{position:relative;display:flex;align-items:flex-end;min-height:clamp(176px,24vh,300px);overflow:hidden;border:1px solid #536345;border-radius:20px;margin-bottom:clamp(15px,2vw,25px);padding:clamp(22px,3.8vw,58px);background-color:#192c20;background-image:linear-gradient(90deg,rgba(10,21,15,.96) 0%,rgba(13,27,18,.84) 29%,rgba(13,27,18,.38) 57%,rgba(13,27,18,.08) 100%),linear-gradient(0deg,#10171399,transparent 58%),url("assets/home-vineyard.jpg");background-position:center,center,center 56%;background-size:cover;box-shadow:0 12px 32px #0003}
+.home-hero::before{content:"";position:absolute;left:0;top:24px;bottom:24px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,transparent,#d8b76c 38%,#9f7a3a 75%,transparent)}
+.home-hero-content{position:relative;max-width:70%;color:#f5f0e2}
+.home-hero-date{color:#e0c58c;font-size:clamp(12px,1vw,15px);font-weight:600;letter-spacing:.045em;text-transform:capitalize;margin:0 0 11px;text-shadow:0 1px 5px #0008}
+.home-page .home-hero h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,4.2vw,62px);font-weight:400;line-height:1.04;letter-spacing:-.025em;margin:0;text-shadow:0 2px 12px #0008;color:#f8f3e8}
+.home-hero-subtitle{margin:11px 0 0;font-size:clamp(13px,1.3vw,19px);font-weight:400;color:#deddd0;line-height:1.4;text-shadow:0 1px 5px #0008}
+.home-grid{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.2vw,19px);grid-auto-rows:minmax(clamp(104px,13.4vh,166px),1fr);align-content:start}
+.home-grid.home-grid-compact{grid-template-columns:repeat(3,minmax(0,1fr))}
+.home-grid .home-module{position:relative;text-align:left;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:clamp(12px,1.2vw,20px);min-width:0;min-height:0;padding:clamp(14px,1.65vw,27px);border:1px solid #374b3b;border-radius:15px;background:linear-gradient(135deg,#223127 0%,#1a271f 75%);color:#f5f2e9;box-shadow:0 4px 12px #0002;transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
+.home-grid .home-module:hover{background:linear-gradient(135deg,#2c4030,#1e3024);border-color:#b2965a;box-shadow:0 8px 20px #0004;transform:translateY(-2px);color:#f7e6bd}
+.home-grid .home-module:focus-visible{outline:2px solid #d5b16b;outline-offset:3px}
+.home-icon-box{display:grid;place-items:center;flex:none;width:clamp(43px,3.5vw,63px);height:clamp(43px,3.5vw,63px);border-radius:13px;border:1px solid #6c6941;color:#dfbe75;background:linear-gradient(145deg,#334537,#263c2d);box-shadow:inset 0 1px 0 #ffffff0b}
+.home-icon-box .nav-icon{width:clamp(23px,1.9vw,31px);height:clamp(23px,1.9vw,31px);stroke-width:1.65}
+.home-module-copy{display:grid;gap:6px;min-width:0;flex:1}
+.home-module-label{font-size:clamp(15px,1.4vw,22px);font-weight:650;line-height:1.2;overflow-wrap:normal}
+.home-module-detail{font-size:clamp(11px,.95vw,14px);line-height:1.3;color:#b1bdb1;font-weight:400}
+.home-arrow{display:initial;flex:none;margin-left:auto;color:#d4b16a;font-size:25px;font-weight:400;line-height:1}
+@media(min-width:1350px){.home-grid:has(.home-module:nth-child(10)){grid-template-columns:repeat(4,minmax(0,1fr));min-height:0;grid-auto-rows:minmax(clamp(112px,14.4vh,172px),1fr)}}
+@media(min-width:901px) and (max-width:1349px){.home-grid{grid-template-columns:repeat(3,minmax(0,1fr));min-height:0;grid-auto-rows:minmax(108px,1fr)}.home-grid:has(.home-module:nth-child(7)){min-height:0;grid-auto-rows:minmax(108px,1fr)}}
+@media(min-width:601px) and (max-width:900px){.home-grid,.home-grid.home-grid-compact{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(106px,1fr)}}
+@media(max-width:600px){#app.is-home main{padding:14px 12px 24px}.home-hero{min-height:175px;border-radius:14px;padding:24px 20px;background-position:center,center,64% center}.home-hero-content{max-width:90%}.home-hero-date{margin-bottom:8px;font-size:11px}.home-page .home-hero h1{font-size:33px}.home-hero-subtitle{font-size:12px}.home-grid,.home-grid.home-grid-compact{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;grid-auto-rows:minmax(116px,1fr)}.home-grid .home-module{flex-direction:column;justify-content:center;text-align:center;padding:11px 8px;gap:9px}.home-module-copy{flex:none;gap:4px}.home-module-label{font-size:13px}.home-module-detail{font-size:11px}.home-icon-box{width:42px;height:42px;border-radius:10px}.home-arrow{display:none}}
+@media(max-width:345px){.home-grid,.home-grid.home-grid-compact{grid-template-columns:1fr}.home-grid .home-module{flex-direction:row;text-align:left;justify-content:flex-start;min-height:90px;padding:12px}.home-module-copy{flex:1}.home-arrow{display:initial}}
+@media(prefers-reduced-motion:reduce){.home-grid .home-module{transition:none}.home-grid .home-module:hover{transform:none}}
 
 /* Anos de colheita: quatro dígitos completos nos campos editáveis. */
 .price-table-editable .pt-number.pt-year,.stock-table .stock-input.stock-year{width:124px;min-width:124px;max-width:none;min-height:40px;padding:8px 12px;font-size:16px;text-align:center;appearance:textfield;-moz-appearance:textfield}
 .price-table-editable .pt-number.pt-year::-webkit-inner-spin-button,.price-table-editable .pt-number.pt-year::-webkit-outer-spin-button,.stock-table .stock-input.stock-year::-webkit-inner-spin-button,.stock-table .stock-input.stock-year::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-@media(min-width:1350px){
-  .home-grid:has(.home-module:nth-child(10)){grid-template-columns:repeat(5,minmax(0,1fr));min-height:clamp(280px,42vh,440px);grid-auto-rows:minmax(124px,1fr)}
-}
+
 
 
 .dash-top-buyers{margin:18px 0}
@@ -4147,12 +4155,18 @@ function goToModule(target){
   window.scrollTo({top:0,behavior:'auto'});
   $('content').focus({preventScroll:true});
 }
+const homeModuleDetails={dashboard:'Indicadores e desempenho',objetivos:'Metas e evolução de 2027',comparador:'Evolução face ao ano anterior',relatorios:'Análises comerciais e exportações',clientes:'Carteira e fichas de clientes',oportunidades:'Prospectos e negociações',agenda:'Visitas e próximas ações',distribuidores:'Parceiros e cobertura comercial',vendas:'Encomendas e faturação',rappel:'Incentivos e escalões',produtos:'Catálogo de referências',stock2027:'Disponibilidade e movimentos'};
 function homePage(){
   const allowed=homeModules.filter(m=>!m.dashboardOnly&&(!m.admin||role==='admin'));
+  const date=new Intl.DateTimeFormat('pt-PT',{timeZone:'Europe/Lisbon',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
   return `<section class="home-page" aria-label="Página inicial">
-    <h1>Página inicial</h1>
-    <div class="home-grid">${allowed.map(m=>`<button type="button" class="home-module" data-home-page="${m.page}">
-      <span class="home-icon-box">${m.icon}</span><span class="home-module-label">${esc(m.label)}</span>
+    <section class="home-hero" aria-label="Gestão comercial"><div class="home-hero-content">
+      <p class="home-hero-date">${esc(date)}</p>
+      <h1>Gestão comercial</h1>
+      <p class="home-hero-subtitle">Quinta de Monforte</p>
+    </div></section>
+    <div class="home-grid ${allowed.length<=3?'home-grid-compact':''}">${allowed.map(m=>`<button type="button" class="home-module" data-home-page="${m.page}">
+      <span class="home-icon-box" aria-hidden="true">${m.icon}</span><span class="home-module-copy"><span class="home-module-label">${esc(m.label)}</span><span class="home-module-detail">${esc(homeModuleDetails[m.page]||'')}</span></span>
       <span class="home-arrow" aria-hidden="true">›</span></button>`).join('')}</div>
   </section>`;
 }
