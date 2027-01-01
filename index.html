@@ -610,6 +610,20 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
   .home-grid:has(.home-module:nth-child(10)){grid-template-columns:repeat(5,minmax(0,1fr));min-height:clamp(280px,42vh,440px);grid-auto-rows:minmax(124px,1fr)}
 }
 
+
+.dash-top-buyers{margin:18px 0}
+.dash-top-buyers>.dashboard-head,.dash-top-buyers>h2{margin-bottom:5px}
+.dash-top-buyers>.dash-grid{margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:720px){.dash-top-buyers>.dash-grid{grid-template-columns:1fr}}
+.dash-buyer-ranking h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:0 0 10px}
+.dash-legend-year{width:12px;height:12px}
+.dash-buyer-ranking table{min-width:310px;font-variant-numeric:tabular-nums}
+.dash-buyer-ranking td{vertical-align:middle}
+.dash-buyer-ranking .num{text-align:right;white-space:nowrap;min-width:110px}
+.dash-buyer-ranking .buyer-position{color:var(--gold);font-weight:bold;width:60px}
+.dash-buyer-ranking .label-sub{display:block;color:var(--m);font-size:11px;margin-top:3px}
+.dash-buyer-ranking .dash-track{display:block;height:4px;background:var(--b);border-radius:4px;overflow:hidden;margin-top:5px}
+.dash-buyer-ranking .dash-track i{height:100%;display:block}
 </style>
 </head>
 <body>
@@ -1391,8 +1405,12 @@ function dashFacts(rows,today){
       key:String(buyer?.id||raw),label:String(buyer?.nome||unresolvedLabel),sub:buyer?.empresa&&buyer.empresa!==buyer.nome?buyer.empresa:''
     }:null;
     const city=dashCity(buyer,direct);
+    const meta=historical?history2026Meta(order.produtos):null;
+    const buyerKey=meta?(meta.buyerId||''):direct?String(buyer?.id||raw):String(order.contacto||'');
+    const buyerLabel=String(buyer?.nome||order.nome||(direct&&raw&&!/^[a-f0-9-]{36}$/i.test(raw)?raw:'')||'').trim();
+    const buyerGroup=buyerKey&&buyerLabel&&direct!==null?{key:(direct?'d:':'c:')+buyerKey,label:buyerLabel,type:direct?'Distribuidor':'Cliente'}:null;
     return [{date,year:Number(date.slice(0,4))-2026,month:Number(date.slice(5,7)),cents,
-      direct,historical,distributor,bottles:soldBottleStats(order),city:historical&&!buyer?null:{key:city?'city:'+dashNormalize(city):'unknown',label:city||'Sem cidade'}}];
+      direct,historical,distributor,buyerGroup,bottles:soldBottleStats(order),city:historical&&!buyer?null:{key:city?'city:'+dashNormalize(city):'unknown',label:city||'Sem cidade'}}];
   });
 }
 function dashOptions(facts,dimension){
@@ -1440,10 +1458,23 @@ function dashData(facts,filters,today){
   const monthly=Array.from({length:12},(_,i)=>[2026,2027].map(y=>
     today>=y+'-'+String(i+1).padStart(2,'0')+'-01'?0:null));
   const totals=period.available.map(ok=>ok?0:null);
+  const recordedMonthly=monthly.map(pair=>[...pair]),selectedMonth=Number(filters.month)||0;
+  const recordedTotals=[2026,2027].map(y=>today>=y+'-'+(selectedMonth?String(selectedMonth).padStart(2,'0'):'01')+'-01'?0:null);
+  const recordedCounts=[0,0],recordedHistoryCounts=[0,0],buyerMaps=[new Map(),new Map()];
+  const unassignedBuyerTotals=[0,0];
   const maps={distributor:new Map(),city:new Map()};
   const registeredCounts=[0,0],historyCounts=[0,0];
   const partial=period.cutoff&&today.startsWith('2027')&&today<'2027-12-31';
   for(const f of visible){
+    recordedMonthly[f.month-1][f.year]+=f.cents;
+    if(!selectedMonth||f.month===selectedMonth){
+      recordedTotals[f.year]+=f.cents;
+      if(f.historical)recordedHistoryCounts[f.year]++;else recordedCounts[f.year]++;
+      if(f.buyerGroup){
+        const {key,label,type}=f.buyerGroup,map=buyerMaps[f.year],row=map.get(key)||{key,label,type,cents:0};
+        row.cents+=f.cents;map.set(key,row);
+      }else unassignedBuyerTotals[f.year]+=f.cents;
+    }
     const comparableMonth=partial&&!historicalPartial&&f.year===0&&f.month===Number(today.slice(5,7))&&f.date.slice(5)>period.cutoff;
     if(!comparableMonth)monthly[f.month-1][f.year]+=f.cents;
     if(!period.include(f))continue;
@@ -1463,7 +1494,8 @@ function dashData(facts,filters,today){
   const sort=groups=>[...groups.values()].sort((a,b)=>
     ((b.values[1]??b.values[0]??0)-(a.values[1]??a.values[0]??0))||
     ((b.values[0]??0)-(a.values[0]??0))||a.label.localeCompare(b.label,'pt'));
-  return {monthly,totals,registeredCounts,historyCounts,distributors:sort(maps.distributor),cities:sort(maps.city),period,averagePrices:bottleAverageData(visible,period)};
+  const buyerRankings=buyerMaps.map(map=>[...map.values()].filter(r=>r.cents>0).sort((a,b)=>b.cents-a.cents||a.label.localeCompare(b.label,'pt')||a.key.localeCompare(b.key)));
+  return {monthly,recordedMonthly,totals,recordedTotals,registeredCounts,historyCounts,recordedCounts,recordedHistoryCounts,buyerRankings,unassignedBuyerTotals,distributors:sort(maps.distributor),cities:sort(maps.city),period,averagePrices:bottleAverageData(visible,period)};
 }
 function dashEuro(cents){
   return cents===null?'—':money(cents/100);
@@ -1485,7 +1517,21 @@ function dashRanking(title,groups,empty){
           ${cell(a,0)}${cell(b,1)}<td class="${change.className}">${change.delta}<span class="label-sub ${change.className}">${change.rate}</span></td></tr>`;
       }).join('')||`<tr><td colspan="4" class="empty">${empty}</td></tr>`}</tbody></table></div></div>`;
 }
-function dashTrend(monthly,selected,today,historicalPartial=false){
+function dashBuyerRanking(groups,year,available){
+  const peak=Math.max(1,...groups.slice(0,10).map(g=>g.cents));
+  return `<div class="panel dash-buyer-ranking"><h3><span class="dash-legend-year dash-year${year===2026?'26':'27'}"></span>Top ${year}</h3>
+    <div class="table-wrap"><table aria-label="Top de compras ${year}"><thead><tr><th>Posição</th><th>Comprador</th><th class="num">Compras</th></tr></thead><tbody>
+    ${groups.slice(0,10).map((g,i)=>`<tr><td class="buyer-position">${i+1}º</td><td><b>${esc(g.label)}</b><span class="label-sub">${g.type}</span></td><td class="num"><b>${dashEuro(g.cents)}</b><span class="dash-track"><i class="dash-year${year===2026?'26':'27'}" style="width:${g.cents*100/peak}%"></i></span></td></tr>`).join('')||`<tr><td colspan="3" class="empty">${available?'Sem compras positivas associadas a compradores.':'Período ainda não iniciado.'}</td></tr>`}
+    </tbody></table></div></div>`;
+}
+function dashBuyerTop(data,month){
+  const selected=Number(month)||0;
+  const period=selected?dashMonths[selected-1]:'Total registado de cada ano';
+  return `<section class="dash-top-buyers"><h2>Top de compras · 2026 e 2027</h2><p class="compare-period">${period} · 10 maiores compradores por valor de compras</p>
+  <div class="dash-grid">${dashBuyerRanking(data.buyerRankings[0],2026,data.recordedTotals[0]!==null)}${dashBuyerRanking(data.buyerRankings[1],2027,data.recordedTotals[1]!==null)}</div>
+  ${data.unassignedBuyerTotals.some(n=>n!==0)?`<p class="muted" style="font-size:12px">Vendas sem comprador individual identificado, incluídas nos totais mas não no Top: 2026 ${dashEuro(data.recordedTotals[0]===null?null:data.unassignedBuyerTotals[0])} · 2027 ${dashEuro(data.recordedTotals[1]===null?null:data.unassignedBuyerTotals[1])}.</p>`:''}</section>`;
+}
+function dashTrend(monthly,selected,today,historicalPartial=false,comparableMonthly=monthly){
   const max=Math.max(0,...monthly.flat().map(n=>Math.abs(n??0)));
   const rough=Math.max(100,max)/4;
   const power=Math.pow(10,Math.floor(Math.log10(rough)));
@@ -1494,11 +1540,15 @@ function dashTrend(monthly,selected,today,historicalPartial=false){
   const compact=new Intl.NumberFormat('pt-PT',{notation:'compact',maximumFractionDigits:2});
   const axis=[1,.75,.5,.25,0].map(r=>`<span>${compact.format(peak*r/100)} €</span>`).join('');
   const stick=(n,i)=>n===null?'<span></span>':`<span class="dash-stick dash-year${i===0?'26':'27'}" style="height:${Math.abs(n)*100/peak}%" title="${i===0?'2026':'2027'} · ${dashEuro(n)}"></span>`;
+  const inProgress=historyMonthInProgress(today),current=inProgress?Number(today.slice(5,7))-1:-1;
   const detail=monthly.map((m,i)=>{
-    const ch=historicalPartial&&i===Number(today.slice(5,7))-1?{delta:'—',rate:'—',className:''}:dashChange(...m);
-    return `<tr><th scope="row">${dashMonths[i]}</th><td>${dashEuro(m[0])}</td><td>${dashEuro(m[1])}</td><td class="${ch.className}">${ch.delta}</td><td class="${ch.className}">${ch.rate}</td></tr>`;
+    const ch=historicalPartial&&i===current?{delta:'—',rate:'—',className:''}:dashChange(...comparableMonthly[i]);
+    const note=i===current&&!historicalPartial?`<span class="compare-homologous-note">Homólogo até dia ${today.slice(8)}: ${dashEuro(comparableMonthly[i][0])}</span>`:'';
+    return `<tr><th scope="row">${dashMonths[i]}${i===current?' · 2027 parcial':''}</th><td>${dashEuro(m[0])}${note}</td><td>${dashEuro(m[1])}</td><td class="${ch.className}">${ch.delta}</td><td class="${ch.className}">${ch.rate}</td></tr>`;
   }).join('');
-  const partial=historicalPartial?' O mês em curso mostra o total mensal de 2026 e as vendas parciais de 2027, sem variação comparável.':today.startsWith('2027')&&today<'2027-12-31'?' O mês em curso compara até ao mesmo dia de 2026.':'';
+  const full=[0,1].map(y=>monthly.every(m=>m[y]===null)?null:monthly.reduce((sum,m)=>sum+(m[y]||0),0));
+  const annualChange=today>='2027-12-31'?dashChange(...full):{delta:'—',rate:'—',className:''};
+  const partial=historicalPartial?' O mês em curso mostra o total mensal de 2026 e as vendas parciais de 2027, sem variação comparável.':inProgress?' O gráfico mostra todos os valores registados; a variação do mês em curso compara até ao mesmo dia de 2026.':'';
   return `<div class="panel"><h2>Evolução mensal</h2><p class="compare-period">Janeiro a dezembro · todos os meses dos compradores selecionados</p>
     <div class="dash-legend"><span><i class="dash-year26"></i>2026</span><span><i class="dash-year27"></i>2027</span></div>
     <div class="dash-trend-scroll"><div class="dash-trend">
@@ -1508,27 +1558,30 @@ function dashTrend(monthly,selected,today,historicalPartial=false){
       </div>
     </div><div class="dash-trend-note">As barras representam os valores absolutos das vendas; os meses futuros não têm barra.${partial}</div></div>
     <details><summary>Ver tabela mensal e diferenças</summary><div class="table-wrap"><table class="compare">
-      <thead><tr><th>Mês</th><th>2026</th><th>2027</th><th>Diferença</th><th>Variação</th></tr></thead><tbody>${detail}</tbody></table></div></details>
+      <thead><tr><th>Mês</th><th>2026</th><th>2027</th><th>Diferença</th><th>Variação</th></tr></thead><tbody>${detail}</tbody><tfoot><tr class="compare-total"><th scope="row">Total registado</th><td>${dashEuro(full[0])}</td><td>${dashEuro(full[1])}</td><td class="${annualChange.className}">${annualChange.delta}</td><td class="${annualChange.className}">${annualChange.rate}</td></tr></tfoot></table></div></details>
     </div>`;
 }
 function dashResults(facts,filters,today){
   const data=dashData(facts,filters,today);
-  const [a,b]=data.totals,ch=dashChange(a,b);
-  return `<div class="dashboard-head"><p class="compare-period">${data.period.label}</p>
+  const [a,b]=data.recordedTotals,ch=dashChange(...data.totals);
+  const comparisonLabel=data.totals.every(n=>n===null)&&data.period.historicalPartial?'Sem meses completos para comparar':data.period.label;
+  const detail=i=>data.recordedTotals[i]===null?'Período futuro':data.recordedCounts[i]+' encomendas'+(data.recordedHistoryCounts[i]?' · '+data.recordedHistoryCounts[i]+' registos históricos':'');
+  return `<div class="dashboard-head"><p class="compare-period">Comparação homóloga · ${comparisonLabel}</p>
     <div class="dash-legend" style="margin:0"><span><i class="dash-year26"></i>2026</span><span><i class="dash-year27"></i>2027</span></div></div>
     <div class="cards compare-summary">
-      ${metrics('Vendas 2026',dashEuro(a),a===null?'Período futuro':data.registeredCounts[0]+' encomendas'+(data.historyCounts[0]?' · '+data.historyCounts[0]+' registos históricos':''))}
-      ${metrics('Vendas 2027',dashEuro(b),b===null?'Período futuro':data.registeredCounts[1]+' encomendas')}
-      ${metrics('Diferença',`<span class="${ch.className}">${ch.delta}</span>`)}
-      ${metrics('Variação',`<span class="${ch.className}">${ch.rate}</span>`)}
+      ${metrics('Total de vendas 2026',dashEuro(a),detail(0))}
+      ${metrics('Total de vendas 2027',dashEuro(b),detail(1))}
+      ${metrics('Diferença homóloga',`<span class="${ch.className}">${ch.delta}</span>`)}
+      ${metrics('Variação homóloga',`<span class="${ch.className}">${ch.rate}</span>`)}
     </div>
+    ${dashBuyerTop(data,filters.month)}
     ${bottleAveragePanel(data.averagePrices)}
-    ${dashTrend(data.monthly,filters.month,today,data.period.historicalPartial)}
+    ${dashTrend(data.recordedMonthly,filters.month,today,data.period.historicalPartial,data.monthly)}
     <div class="dash-grid">
     ${dashRanking('Por distribuidor',data.distributors,'Sem encomendas diretas a distribuidores no período.')}
     ${dashRanking('Por cidade',data.cities,'Sem encomendas no período.')}
     </div>
-    <p class="muted" style="font-size:12px">Encomendas registadas, sem anuladas. A cidade corresponde à ficha atual do comprador. Vendas a distribuidores são as encomendas diretas, sem duplicar vendas a clientes. O traço indica um período futuro ou uma variação sem base de comparação.</p>
+    <p class="muted" style="font-size:12px">Os totais e o Top de compras incluem os valores registados até à data. A diferença, a variação e as tabelas por distribuidor e cidade comparam períodos equivalentes. Encomendas anuladas excluídas; a cidade corresponde à ficha atual do comprador.</p>
     ${distributorError?' <p class="error">Não foi possível carregar as fichas de distribuidores. As cidades e nomes de algumas encomendas podem estar incompletos.</p>':''}`;
 }
 function dashboardComparison(){
@@ -1537,7 +1590,7 @@ function dashboardComparison(){
   return `<section class="dash-compare">
     <div class="dashboard-head"><div><h2>Comparação de vendas · 2026 vs 2027</h2><p class="compare-period">Análise mensal, por distribuidor e por cidade</p></div></div>
     <div class="toolbar">
-      <div class="field"><label for="dashPeriod">Período</label><select id="dashPeriod"><option value="">Acumulado comparável</option>${dashMonths.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('')}</select></div>
+      <div class="field"><label for="dashPeriod">Período</label><select id="dashPeriod"><option value="">Total registado do ano</option>${dashMonths.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('')}</select></div>
       <div class="field"><label for="dashChannel">Comprador</label><select id="dashChannel"><option value="">Todos</option><option value="cliente">Clientes</option><option value="distribuidor">Distribuidores</option></select></div>
       <div class="field"><label for="dashDistributor">Distribuidor</label><select id="dashDistributor"><option value="">Todos</option>${options('distributor')}</select></div>
       <div class="field"><label for="dashCity">Cidade</label><select id="dashCity"><option value="">Todas</option>${options('city')}</select></div>
@@ -1703,6 +1756,8 @@ let today=lisbonDate();
 let sales=orders.filter(o=>dashNormalize(o.estado)!=='anulada'&&o.data&&String(o.data).slice(0,10)<=today);
 let total=sales.reduce((s,o)=>s+Number(o.valor||0),0);
 let yr=Number(today.slice(0,4));
+const years=compareSales(orders,'',today).months;
+const yearTotals=[0,1].map(y=>years.every(month=>month[y]===null)?null:years.reduce((sum,month)=>sum+(month[y]||0),0));
 
 let annual=sales.filter(o=>(o.data||'').startsWith(String(yr)))
 .reduce((s,o)=>s+Number(o.valor||0),0);
@@ -1720,7 +1775,9 @@ return `<h1>Dashboard comercial</h1>
 ${metrics('Contactos registados',clients.length)}
 ${metrics('Encomendas',sales.filter(o=>!isHistory2026(o)).length,sales.some(isHistory2026)?'Histórico mensal separado':'')}
 ${metrics('Faturação total',money(total))}
-${metrics('Faturação '+yr,money(annual))}
+${metrics('Faturação 2026',dashEuro(yearTotals[0]))}
+${metrics('Faturação 2027',dashEuro(yearTotals[1]))}
+${yr!==2026&&yr!==2027?metrics('Faturação '+yr,money(annual)):''}
 ${metrics('Faturação este mês',money(monthly))}
 ${metrics('Visitas futuras',up)}
 </div>
