@@ -640,6 +640,10 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .distributor-clients-table td,.distributor-clients-table th{padding:9px 8px;vertical-align:middle}
 .distributor-clients-table td:first-child{min-width:130px;overflow-wrap:anywhere}
 .distributor-clients-table td:last-child{white-space:nowrap}
+
+.client-distributor-table{min-width:620px}
+.client-distributor-table th[scope="row"]{min-width:160px}
+.client-distributor-panel .rappel-heading{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -1304,6 +1308,48 @@ function dashboardClientChannels(){
     <p class="muted client-class-note">Clica num canal ou numa quantidade para consultar as fichas correspondentes. Canais antigos diferentes das quatro opções ficam em «Outros canais»; fichas sem canal ficam em «Sem canal».</p>
   </section>`;
 }
+// Carteira por distribuidor, agrupada pelo ID (incluindo os que não têm contactos).
+function clientDistributorDimension(client){
+  const assigned=clientProductData(client?.refs).distribuidor;
+  return assigned?{key:'distributor:'+assigned.id,label:clientDistributorName(assigned)}:{key:'sem_distribuidor',label:'Sem distribuidor'};
+}
+function clientDistributorStats(rows){
+  const groups=new Map();
+  const make=(key,label)=>({key,label,cliente:0,prospecto:0,por_classificar:0,count:0});
+  if(role==='admin')for(const d of distributors){
+    const id=String(d.id);
+    groups.set('distributor:'+id,make('distributor:'+id,clientDistributorName({id,nome:d.nome||'Distribuidor'})));
+  }
+  groups.set('sem_distribuidor',make('sem_distribuidor','Sem distribuidor'));
+  for(const client of rows){
+    const dim=clientDistributorDimension(client);
+    const group=groups.get(dim.key)||make(dim.key,dim.label);
+    group[clientClassification(client)]++;group.count++;
+    groups.set(dim.key,group);
+  }
+  return [...groups.values()].sort((a,b)=>(a.key==='sem_distribuidor'?1:0)-(b.key==='sem_distribuidor'?1:0)||b.count-a.count||a.label.localeCompare(b.label,'pt'));
+}
+function dashboardClientDistributors(){
+  const stats=clientDistributorStats(clients),totals=clientClassStats(clients);
+  const highest=Math.max(1,...stats.flatMap(row=>clientClassKeys.map(k=>row[k])));
+  const n=x=>new Intl.NumberFormat('pt-PT').format(x);
+  const percent=x=>clients.length?new Intl.NumberFormat('pt-PT',{style:'percent',maximumFractionDigits:1}).format(x/clients.length):'0%';
+  const assigned=clients.length-(stats.find(row=>row.key==='sem_distribuidor')?.count||0);
+  return `<section class="panel client-distributor-panel">
+    <div class="rappel-heading"><div><h2>Clientes e prospectos por distribuidor</h2><p class="compare-period">${n(assigned)} contactos atribuídos · ${n(clients.length-assigned)} sem distribuidor</p></div><b class="muted">${n(clients.length)} contactos</b></div>
+    ${distributorError?'<p class="muted">A lista de distribuidores está indisponível. São apresentadas as atribuições guardadas nas fichas.</p>':''}
+    <div class="table-wrap"><table class="client-channel-table client-distributor-table" aria-label="Clientes e prospectos por distribuidor">
+      <thead><tr><th>Distribuidor</th><th>Clientes</th><th>Prospectos</th><th>Por classificar</th><th>Total</th></tr></thead>
+      <tbody>${stats.map(row=>`<tr>
+        <th scope="row"><button type="button" class="channel-link" data-distributor-contacts="${esc(row.key)}">${esc(row.label)}</button></th>
+        ${clientClassKeys.map(key=>`<td><button type="button" class="channel-count class-${key}" data-distributor-contacts="${esc(row.key)}" data-distributor-class="${key}" aria-label="${esc(row.label)}, ${clientClassPlural[key]}: ${row[key]}"><b>${n(row[key])}</b><span class="channel-track" aria-hidden="true"><i style="width:${row[key]*100/highest}%"></i></span></button></td>`).join('')}
+        <td><b>${n(row.count)}</b><small class="channel-share">${percent(row.count)}</small></td>
+      </tr>`).join('')}</tbody>
+      <tfoot><tr><th scope="row">Total</th>${clientClassKeys.map(key=>`<td><b>${n(totals[key])}</b></td>`).join('')}<td><b>${n(clients.length)}</b></td></tr></tfoot>
+    </table></div>
+    <p class="muted client-class-note">Seleciona um distribuidor ou uma quantidade para consultar as fichas correspondentes.</p>
+  </section>`;
+}
 function clientCityDimension(client){
   const city=dashCity(client,false);
   return {key:city?'city:'+dashNormalize(city):'unknown',label:city||'Sem cidade'};
@@ -1341,18 +1387,21 @@ function dashboardClientCities(){
     </div>
     </section>`;
 }
-let clientCityFilter='',clientClassFilter='',clientChannelFilter='';
+let clientCityFilter='',clientClassFilter='',clientChannelFilter='',clientDistributorFilter='';
 function bindCityClients(){
+  document.querySelectorAll('[data-distributor-contacts]').forEach(button=>button.onclick=()=>{
+    clientDistributorFilter=button.dataset.distributorContacts;clientClassFilter=button.dataset.distributorClass||'';clientCityFilter='';clientChannelFilter='';window.cs='';page='clientes';render();
+  });
   document.querySelectorAll('[data-channel-contacts]').forEach(button=>button.onclick=()=>{
-    clientChannelFilter=button.dataset.channelContacts;clientClassFilter=button.dataset.channelClass||'';clientCityFilter='';window.cs='';page='clientes';render();
+    clientChannelFilter=button.dataset.channelContacts;clientClassFilter=button.dataset.channelClass||'';clientCityFilter='';clientDistributorFilter='';window.cs='';page='clientes';render();
   });
   document.querySelectorAll('[data-client-class]').forEach(button=>button.onclick=()=>{
-    clientClassFilter=button.dataset.clientClass;clientCityFilter='';clientChannelFilter='';window.cs='';page='clientes';render();
+    clientClassFilter=button.dataset.clientClass;clientCityFilter='';clientChannelFilter='';clientDistributorFilter='';window.cs='';page='clientes';render();
   });
   document.querySelectorAll('[data-city-clients]').forEach(button=>{
     button.onclick=()=>{
       clientCityFilter=button.dataset.cityClients;
-      clientClassFilter='';clientChannelFilter='';
+      clientClassFilter='';clientChannelFilter='';clientDistributorFilter='';
       window.cs='';
       page='clientes';
       render();
@@ -1799,6 +1848,7 @@ ${metrics('Visitas futuras',up)}
 </div>
 ${dashboardClientClassification()}
 ${dashboardClientChannels()}
+${dashboardClientDistributors()}
 ${dashboardClientCities()}
 ${dashboardDistributorMap()}
 ${dashboardRappelPanel()}
@@ -1839,9 +1889,11 @@ let s=window.cs||'';
 
 const cities=clientCityStats(clients).sort((a,b)=>a.label.localeCompare(b.label,'pt'));
 const channels=clientChannelStats(clients);
+const distributorGroups=clientDistributorStats(clients);
+if(clientDistributorFilter&&!distributorGroups.some(g=>g.key===clientDistributorFilter))clientDistributorFilter='';
 if(clientChannelFilter&&!channels.some(c=>c.key===clientChannelFilter))clientChannelFilter='';
 if(clientCityFilter&&!cities.some(c=>c.key===clientCityFilter))clientCityFilter='';
-let list=clients.filter(c=>(!clientCityFilter||clientCityDimension(c).key===clientCityFilter)&&(!clientClassFilter||clientClassification(c)===clientClassFilter)&&(!clientChannelFilter||clientChannelDimension(c).key===clientChannelFilter)&&[
+let list=clients.filter(c=>(!clientCityFilter||clientCityDimension(c).key===clientCityFilter)&&(!clientClassFilter||clientClassification(c)===clientClassFilter)&&(!clientChannelFilter||clientChannelDimension(c).key===clientChannelFilter)&&(!clientDistributorFilter||clientDistributorDimension(c).key===clientDistributorFilter)&&[
 c.nome,c.empresa,c.local,c.cidade,c.estado,c.telefone,c.email,c.tipo,clientProductData(c.refs).distribuidor?clientDistributorName(clientProductData(c.refs).distribuidor):''
 ].map(dashNormalize).join(' ').includes(dashNormalize(s)));
 
@@ -1855,6 +1907,8 @@ ${cities.map(c=>`<option value="${esc(c.key)}" ${clientCityFilter===c.key?'selec
 ${clientClassKeys.map(k=>`<option value="${k}" ${clientClassFilter===k?'selected':''}>${clientClassPlural[k]}</option>`).join('')}</select>
 <select id="clientChannelFilter" aria-label="Filtrar por canal ou tipo"><option value="">Todos os canais</option>
 ${channels.map(c=>`<option value="${esc(c.key)}" ${clientChannelFilter===c.key?'selected':''}>${esc(c.label)}</option>`).join('')}</select>
+<select id="clientDistributorFilter" aria-label="Filtrar por distribuidor"><option value="">Todos os distribuidores</option>
+${distributorGroups.map(g=>`<option value="${esc(g.key)}" ${clientDistributorFilter===g.key?'selected':''}>${esc(g.label)} (${g.count})</option>`).join('')}</select>
 <span class="muted">${list.length} ${list.length===1?'contacto':'contactos'}</span>
 ${role==='admin'?'<button id="addClient">+ Novo cliente</button>':''}
 </div>
@@ -3925,6 +3979,7 @@ $('addClient')?.addEventListener('click',()=>openClient());
 $('clientCityFilter')?.addEventListener('change',e=>{clientCityFilter=e.target.value;render()});
 $('clientClassFilter')?.addEventListener('change',e=>{clientClassFilter=e.target.value;render()});
 $('clientChannelFilter')?.addEventListener('change',e=>{clientChannelFilter=e.target.value;render()});
+$('clientDistributorFilter')?.addEventListener('change',e=>{clientDistributorFilter=e.target.value;render()});
 
 $('searchClient')?.addEventListener('input',e=>{
 window.cs=e.target.value;
