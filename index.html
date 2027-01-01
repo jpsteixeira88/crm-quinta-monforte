@@ -393,6 +393,18 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .rappel-table th small{display:block;color:var(--m);font-weight:400;margin-top:4px}
 .rappel-bar{height:5px;margin-top:7px;min-width:76px}
 .rappel-amount{color:var(--gold);font-weight:bold}
+.rappel-main-table{min-width:1190px}
+.rappel-main-table .rappel-tier-col{min-width:270px;white-space:normal}
+.rappel-tier-heading{display:grid;grid-template-columns:70px minmax(88px,1fr) minmax(76px,.85fr);gap:8px;align-items:end;margin-top:5px;color:var(--m);font-weight:400;font-size:10px;line-height:1.2}
+.rappel-tier-heading span:not(:first-child){text-align:right}
+.rappel-tier-list{display:grid;gap:3px;min-width:252px}
+.rappel-tier-line{display:grid;grid-template-columns:70px minmax(88px,1fr) minmax(76px,.85fr);align-items:center;gap:8px;padding:4px 6px;background:#223128;border:1px solid #35443a;border-radius:5px;font-size:12px;line-height:1.15}
+.rappel-tier-line span{white-space:nowrap}
+.rappel-tier-line .tier-name{font-weight:600;color:#d4dacf}
+.rappel-tier-line .tier-sales{text-align:right;color:var(--m);font-weight:400}
+.rappel-tier-line strong{text-align:right;color:var(--gold);font-weight:700}
+.rappel-tier-line.tier-reached{border-color:#6b906d;background:#233d2c}
+.rappel-tier-line.tier-reached .tier-name{color:#a7d6a8}
 .rappel-table button{white-space:nowrap;font-size:12px;padding:8px 10px}
 .rappel-note,.rappel-warning{font-size:12px;line-height:1.55}
 .rappel-warning{color:#f3d9a1;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:12px}
@@ -3592,6 +3604,22 @@ function rappelCalculate(months,plan,type,index){
 }
 const rappelPct=v=>v===null?'—':new Intl.NumberFormat('pt-PT',{maximumFractionDigits:2}).format(v)+'%';
 const rappelEuro=v=>v===null?'—':money(v/100);
+// Simula o prémio exatamente no volume mínimo de vendas necessário para cada escalão.
+function rappelTierForecast(target,tiers){
+  if(!(target>0)||!Array.isArray(tiers))return [];
+  return tiers.map(tier=>{
+    let sales=Math.ceil(target*tier.threshold/100);
+    // Ajusta a eventuais erros de vírgula flutuante, usando a mesma regra que rappelCalculate.
+    if(sales>0&&(sales-1)*100/target>=tier.threshold)sales--;
+    if(sales*100/target<tier.threshold)sales++;
+    return {...tier,sales,amount:Math.round(sales*tier.rate/100)};
+  });
+}
+function rappelTierForecastView(row){
+  const values=rappelTierForecast(row.target,row.plan.tiers);
+  if(!values.length)return '<span class="muted">—</span>';
+  return `<div class="rappel-tier-list">${values.map(t=>`<div class="rappel-tier-line ${row.progress!==null&&row.progress>=t.threshold?'tier-reached':''}" title="Com ${rappelEuro(t.sales)} de vendas, ou ${rappelPct(t.threshold)} do objetivo, a taxa de ${rappelPct(t.rate)} corresponde a ${rappelEuro(t.amount)} de rappel em produto"><span class="tier-name">${rappelPct(t.threshold)} · ${rappelPct(t.rate)}</span><span class="tier-sales">${rappelEuro(t.sales)}</span><strong>${rappelEuro(t.amount)}</strong></div>`).join('')}</div>`;
+}
 function rappelProgress(v){
   return v===null?'<span class="muted">Sem objetivo</span>':`<b class="${v>=100?'rise':''}">${rappelPct(v)}</b><div class="bar rappel-bar" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,v))}%"></i></div>`;
 }
@@ -3655,9 +3683,9 @@ function rappelResults(){
   </div>
   ${facts.unlinkedCount?`<p class="rappel-warning" role="status">${facts.unlinkedCount} encomenda(s) de distribuidor sem ficha associada neste ano (${rappelEuro(facts.unlinked)}). Não incluídas nos cálculos.</p>`:''}
   <section class="panel"><div class="rappel-heading"><h2>${esc(label)} · ${rappelYear}</h2><span class="muted">${rows.length} distribuidores</span></div>
-    <div class="table-wrap"><table class="rappel-table"><thead><tr><th>Distribuidor</th><th>Objetivo</th><th>Vendas</th><th>Realização</th><th>Falta para objetivo</th><th>Taxa</th><th>Rappel estimado</th><th></th></tr></thead>
-    <tbody>${rows.map(r=>`<tr><th scope="row">${esc(r.d.nome)}<small>${esc(r.d.cidade||'')}${r.d.ativo===false?' · Inativo':''}</small></th><td>${r.target>0?rappelEuro(r.target):'—'}</td><td><b>${rappelEuro(r.sales)}</b></td><td>${rappelProgress(r.progress)}</td><td>${rappelEuro(r.remaining)}</td><td>${r.progress===null?'—':rappelPct(r.rate)}</td><td class="rappel-amount">${rappelEuro(r.amount)}</td><td><button type="button" class="secondary" data-rappel-edit="${esc(r.d.id)}">${r.configured?'Editar plano':'Definir plano'}</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Sem distribuidores.</td></tr>'}</tbody></table></div>
-    <p class="muted rappel-note">A taxa atingida aplica-se ao total de vendas do período. São consideradas encomendas diretas a distribuidores até hoje, excluindo anuladas. O valor apresentado é uma estimativa em produto, não um pagamento automático. O acompanhamento mensal e anual não acumula com o rappel semestral.</p>
+    <div class="table-wrap"><table class="rappel-table rappel-main-table"><thead><tr><th>Distribuidor</th><th>Objetivo</th><th>Vendas</th><th>Realização</th><th>Falta para objetivo</th><th>Taxa</th><th>Rappel estimado</th><th class="rappel-tier-col">Rappel por patamar<div class="rappel-tier-heading"><span>Obj. · Taxa</span><span>Vendas mín.</span><span>A receber</span></div></th><th></th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><th scope="row">${esc(r.d.nome)}<small>${esc(r.d.cidade||'')}${r.d.ativo===false?' · Inativo':''}</small></th><td>${r.target>0?rappelEuro(r.target):'—'}</td><td><b>${rappelEuro(r.sales)}</b></td><td>${rappelProgress(r.progress)}</td><td>${rappelEuro(r.remaining)}</td><td>${r.progress===null?'—':rappelPct(r.rate)}</td><td class="rappel-amount">${rappelEuro(r.amount)}</td><td class="rappel-tier-col">${rappelTierForecastView(r)}</td><td><button type="button" class="secondary" data-rappel-edit="${esc(r.d.id)}">${r.configured?'Editar plano':'Definir plano'}</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">Sem distribuidores.</td></tr>'}</tbody></table></div>
+    <p class="muted rappel-note">A taxa atingida aplica-se ao total de vendas do período. São consideradas encomendas diretas a distribuidores até hoje, excluindo anuladas. O valor apresentado é uma estimativa em produto, não um pagamento automático. A coluna Rappel por patamar apresenta o volume mínimo de vendas necessário e o respetivo prémio em produto, calculado à taxa de cada escalão sobre esse volume (não são prémios cumulativos). O acompanhamento mensal e anual não acumula com o rappel semestral.</p>
   </section>`;
 }
 function rappelPage(){
