@@ -624,6 +624,12 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .dash-buyer-ranking .label-sub{display:block;color:var(--m);font-size:11px;margin-top:3px}
 .dash-buyer-ranking .dash-track{display:block;height:4px;background:var(--b);border-radius:4px;overflow:hidden;margin-top:5px}
 .dash-buyer-ranking .dash-track i{height:100%;display:block}
+
+.client-distributor-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.client-distributor-head>div{min-width:0;overflow-wrap:anywhere}
+.client-distributor-view{margin-top:8px}
+.client-distributor-view h2{margin-bottom:6px}
+#clientDistributorForm .toolbar{margin-bottom:0}
 </style>
 </head>
 <body>
@@ -1875,11 +1881,11 @@ function clientProductData(value){
       const data=JSON.parse(original);
       if(Array.isArray(data.produtos)&&data.produtos.every(p=>p&&typeof p.id==='string'&&typeof p.nome==='string')){
         const unique=new Map(data.produtos.map(p=>[p.id,{id:p.id,nome:p.nome}]));
-        return {produtos:[...unique.values()],notas:typeof data.notas==='string'?data.notas:'',classificacaoComercial:normalizeClientClass(data.classificacaoComercial)};
+        return {produtos:[...unique.values()],notas:typeof data.notas==='string'?data.notas:'',classificacaoComercial:normalizeClientClass(data.classificacaoComercial),distribuidor:normalizeClientDistributor(data.distribuidor)};
       }
     }catch{}
   }
-  return {produtos:[],notas:original,classificacaoComercial:null};
+  return {produtos:[],notas:original,classificacaoComercial:null,distribuidor:null};
 }
 function catalogName(wine){
   return [wine.nome,wine.ano].filter(Boolean).join(' · ');
@@ -1888,9 +1894,78 @@ function currentClientProductName(product){
   const wine=wines.find(w=>w.id===product.id);
   return wine?catalogName(wine):product.nome;
 }
-function serializeClientProducts(products,notes,classification=null){
-  if(!products.length&&!classification)return notes;
-  return JSON.stringify({versao:1,produtos:products,notas:notes,...(classification?{classificacaoComercial:classification}:{})});
+function normalizeClientDistributor(value){
+  return value&&typeof value.id==='string'&&value.id.trim()&&typeof value.nome==='string'?{id:value.id,nome:value.nome}:null;
+}
+function serializeClientProducts(products,notes,classification=null,distributor=null){
+  distributor=normalizeClientDistributor(distributor);
+  if(!products.length&&!classification&&!distributor)return notes;
+  return JSON.stringify({versao:1,produtos:products,notas:notes,...(classification?{classificacaoComercial:classification}:{}),...(distributor?{distribuidor:distributor}:{})});
+}
+// Associação por identificador do distribuidor existente; o nome guardado permite
+// consultar a ficha mesmo quando o catálogo está indisponível ao utilizador.
+function clientDistributorName(assigned){
+  if(!assigned)return 'Sem distribuidor atribuído';
+  const current=distributors.find(d=>String(d.id)===assigned.id);
+  return current?(current.nome||assigned.nome)+(current.ativo===false?' (inativo)':''):assigned.nome;
+}
+function clientDistributorOptions(assigned){
+  const choices=distributors.map(d=>`<option value="${esc(d.id)}" ${String(d.id)===assigned?.id?'selected':''}>${esc(d.nome)}${d.cidade?' · '+esc(d.cidade):''}${d.ativo===false?' (inativo)':''}</option>`).join('');
+  const missing=assigned&&!distributors.some(d=>String(d.id)===assigned.id)?`<option value="${esc(assigned.id)}" selected>${esc(assigned.nome)} (associação guardada)</option>`:'';
+  return `<option value="" ${!assigned?'selected':''}>Sem distribuidor atribuído</option>${missing}${choices}`;
+}
+function resolveClientDistributor(value,previous){
+  if(value===undefined||distributorError)return previous;
+  if(value==='')return null;
+  const current=distributors.find(d=>String(d.id)===value);
+  if(current)return {id:String(current.id),nome:String(current.nome||'Distribuidor')};
+  if(previous?.id===value)return previous;
+  throw Error('Seleciona um distribuidor válido da lista.');
+}
+function clientDistributorField(assigned){
+  return `<div class="field span3"><label for="clientDistributorId">Distribuidor atribuído</label>
+    <select id="clientDistributorId" name="clientDistributorId" ${distributorError?'disabled':''}>${clientDistributorOptions(assigned)}</select>
+    ${distributorError?'<small class="muted">A lista de distribuidores está indisponível; a associação guardada será mantida.</small>':''}</div>`;
+}
+function clientDistributorView(client){
+  const assigned=clientProductData(client.refs).distribuidor;
+  return `<section class="client-products client-distributor-view"><div class="client-distributor-head"><div><h2>Distribuidor atribuído</h2><b>${esc(clientDistributorName(assigned))}</b></div>
+  ${role==='admin'?`<button id="manageClientDistributor" type="button" class="secondary">${assigned?'Alterar distribuidor':'+ Atribuir distribuidor'}</button>`:''}</div></section>`;
+}
+function openClientDistributor(id){
+  if(role!=='admin')return;
+  const client=clients.find(c=>c.id===id);
+  if(!client)return;
+  const data=clientProductData(client.refs);
+  $('modalTitle').textContent='Atribuir distribuidor · '+client.nome;
+  $('modalBody').innerHTML=`<form id="clientDistributorForm">
+    ${clientDistributorField(data.distribuidor)}
+    ${!distributorError&&!distributors.length?'<p class="muted">Não existem distribuidores registados. Podes criá-los no menu Distribuidores.</p>':''}
+    <p id="clientDistributorMessage" role="alert" aria-live="polite"></p>
+    <div class="toolbar"><button id="saveClientDistributor" type="submit" ${distributorError?'disabled':''}>Guardar atribuição</button><button type="button" class="ghost" id="cancelClientDistributor">Voltar à ficha</button></div>
+  </form>`;
+  $('modal').classList.remove('hidden');
+  $('cancelClientDistributor').onclick=()=>viewClient(id);
+  const form=$('clientDistributorForm'),save=$('saveClientDistributor'),message=$('clientDistributorMessage');
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(role!=='admin'||save.disabled||distributorError)return;
+    save.disabled=true;
+    message.textContent='A guardar…';
+    try{
+      const assigned=resolveClientDistributor($('clientDistributorId').value,data.distribuidor);
+      const refs=serializeClientProducts(data.produtos,data.notas,data.classificacaoComercial,assigned);
+      let request=db.from('contactos').update({refs,updated_at:new Date().toISOString()}).eq('id',id);
+      request=client.refs==null?request.is('refs',null):request.eq('refs',client.refs);
+      const result=await request.select('id').single();
+      if(result.error)throw result.error;
+      client.refs=refs;
+      if(form.isConnected!==false&&!$('modal').classList.contains('hidden'))viewClient(id);
+    }catch(error){
+      message.textContent='Não foi possível guardar a atribuição. '+(error.message||'Tenta novamente.');
+      save.disabled=false;
+    }
+  };
 }
 function clientRefsSummary(value){
   const data=clientProductData(value);
@@ -1943,7 +2018,7 @@ function bindClientProducts(refs){
     }
   };
   draw();
-  return (classification=data.classificacaoComercial)=>serializeClientProducts(data.produtos.map(p=>({id:p.id,nome:currentClientProductName(p)})),$('clientProductNotes').value,classification);
+  return (classification=data.classificacaoComercial,distributor=data.distribuidor)=>serializeClientProducts(data.produtos.map(p=>({id:p.id,nome:currentClientProductName(p)})),$('clientProductNotes').value,classification,distributor);
 }
 function clientProductsView(refs){
   const data=clientProductData(refs);
@@ -1981,6 +2056,7 @@ return t==='textarea'
 ?`<div class="field span3"><label>${l}</label><textarea name="${k}">${esc(val)}</textarea></div>`
 :`<div class="field"><label>${l}</label><input name="${k}" value="${esc(val)}"></div>`;
 }).join('')}
+${clientDistributorField(clientProductData(editing.refs).distribuidor)}
 ${clientProductsEditor(editing.refs)}
 </div>
 <button type="submit">Guardar cliente</button>
@@ -1998,7 +2074,10 @@ if(!d.nome.trim())return alert('Indica o nome do cliente.');
 const classification=normalizeClientClass(d.classificacaoComercial)||clientClassification(editing);
 if(d.classificacaoComercial&&!normalizeClientClass(d.classificacaoComercial))return alert('Seleciona uma classificação válida.');
 delete d.classificacaoComercial;
-d.refs=saveClientRefs(classification);
+let assigned;
+try{assigned=resolveClientDistributor(d.clientDistributorId,clientProductData(editing.refs).distribuidor)}catch(error){return alert(error.message)}
+delete d.clientDistributorId;
+d.refs=saveClientRefs(classification,assigned);
 
 d.updated_at=new Date().toISOString();
 
@@ -2121,7 +2200,8 @@ ${cf.filter(([k])=>k!=='refs'&&k!=='classificacaoComercial'&&c[k]).map(([k,l])=>
 `<div class="field"><label>${esc(l)}</label>${esc(c[k])}</div>`
 ).join('')}
 <div class="field"><label>Classificação comercial</label>${clientClassPill(c)}</div>
-</div>${clientProductsView(c.refs)}${purchaseHistory('cliente',id)}`;
+</div>${clientDistributorView(c)}${clientProductsView(c.refs)}${purchaseHistory('cliente',id)}`;
+if(role==='admin')$('manageClientDistributor').onclick=()=>openClientDistributor(id);
 bindPurchaseHistory('cliente',id);
 
 $('modal').classList.remove('hidden');
