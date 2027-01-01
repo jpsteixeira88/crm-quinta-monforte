@@ -2565,9 +2565,13 @@ function stockOverview(rows){
     return stats;
   },{units:0,cents:0,unknown:0,noPrice:0,attention:0,zero:0});
 }
+// A referência de 2026 é histórica e não pertence ao inventário físico de 2027.
+function stockInventoryRows(){
+  return wines.filter(w=>!['qta monforte 2026','quinta de monforte 2026'].includes(dashNormalize(w.nome).replace(/^qta\./,'qta')));
+}
 function stockMetrics(){
-  const stats=stockOverview(wines),n=x=>new Intl.NumberFormat('pt-PT').format(x);
-  return `${metrics('Referências',n(wines.length))}
+  const inventory=stockInventoryRows(),stats=stockOverview(inventory),n=x=>new Intl.NumberFormat('pt-PT').format(x);
+  return `${metrics('Referências',n(inventory.length))}
     ${metrics('Garrafas em stock',n(stats.units),stats.unknown?stats.unknown+' referências por registar':'Contagem registada')}
     ${metrics('Valor ao preço de catálogo',money(stats.cents/100),stats.noPrice?stats.noPrice+' referências sem preço':'Preço unitário × quantidade')}
     ${metrics('Referências a repor',n(stats.attention),n(stats.zero)+' sem stock')}`;
@@ -2586,7 +2590,8 @@ function stockRow(w,i){
 }
 function stockPage(){
   if(role!=='admin')return '';
-  const unavailable=wines.length&&!wines.some(w=>Object.prototype.hasOwnProperty.call(w,'stock')&&Object.prototype.hasOwnProperty.call(w,'minimo'));
+  const inventory=stockInventoryRows();
+  const unavailable=inventory.length&&!inventory.some(w=>Object.prototype.hasOwnProperty.call(w,'stock')&&Object.prototype.hasOwnProperty.call(w,'minimo'));
   if(unavailable)return `<h1>Stock 2027</h1><div class="panel error">Não foi possível encontrar os campos de stock no catálogo de produtos.</div>`;
   return `<h1>Stock 2027</h1>
     <p class="subtitle">Inventário de garrafas da Quinta de Monforte · contagem manual por referência</p>
@@ -2608,7 +2613,7 @@ function stockPage(){
       <div class="stock-scroll"><table class="stock-table" aria-label="Inventário de stock 2027">
         <thead><tr><th>Produto</th><th>Ano</th><th class="num">Preço (€)</th><th class="num">Stock (gfs.)</th>
           <th class="num">Mínimo (gfs.)</th><th class="num">Valor de catálogo</th><th>Estado</th><th>Notas do produto</th></tr></thead>
-        <tbody>${wines.map(stockRow).join('')||'<tr><td colspan="8" class="empty">Adiciona os produtos no catálogo para iniciar o inventário.</td></tr>'}
+        <tbody>${inventory.map(stockRow).join('')||'<tr><td colspan="8" class="empty">Adiciona os produtos no catálogo para iniciar o inventário.</td></tr>'}
           <tr id="stockNoResults" hidden><td colspan="8" class="empty">Nenhum produto corresponde aos filtros.</td></tr></tbody>
       </table></div>
       <p class="muted" style="font-size:12px">O ano de colheita, o preço unitário e as notas são editáveis nesta tabela e atualizam também o catálogo. O stock é contado manualmente em garrafas e o valor utiliza o preço comercial do produto.</p>
@@ -2679,18 +2684,18 @@ async function saveStockChanges(){
 }
 function bindStockPage(){
   if(!$('saveStock'))return;
-  const search=$('stockSearch'),filter=$('stockFilter');
+  const search=$('stockSearch'),filter=$('stockFilter'),inventory=stockInventoryRows();
   function filterRows(){
     const query=dashNormalize(search.value),value=filter.value;
     let count=0;
-    wines.forEach((w,i)=>{
+    inventory.forEach((w,i)=>{
       const status=stockStatus(w).key;
       const matches=(!query||dashNormalize([w.nome,stockRawValue(w,'ano'),stockRawValue(w,'notas')].filter(Boolean).join(' ')).includes(query))&&
         (!value||(value==='attention'?['zero','low','minimum'].includes(status):status===value));
       $('inv-row-'+i).hidden=!matches;
       if(matches)count++;
     });
-    $('stockNoResults').hidden=!wines.length||count>0;
+    $('stockNoResults').hidden=!inventory.length||count>0;
   }
   function updateSummary(){
     $('stockSummary').innerHTML=stockMetrics();
@@ -2699,7 +2704,7 @@ function bindStockPage(){
     if(stockDrafts.size&&!stockMessageError)stockSetMessage(stockDrafts.size+' '+(stockDrafts.size===1?'referência com alterações por guardar.':'referências com alterações por guardar.'));
     else if(!stockDrafts.size&&!stockMessageError&&stockMessage.includes('por guardar'))stockSetMessage('');
   }
-  wines.forEach((w,i)=>stockFields.forEach(field=>{
+  inventory.forEach((w,i)=>stockFields.forEach(field=>{
     const input=$('inv-'+field+'-'+i);
     input.oninput=()=>{
       if(stockSaving)return;
@@ -3447,7 +3452,7 @@ function stockExportRows(){
   if(role!=='admin')return [];
   const text=v=>{const s=String(v??'');return /^[\s]*[=+@-]|^[\t\r\n]/.test(s)?"'"+s:s};
   const decimal=v=>v===null?'':v.toFixed(2).replace('.',',');
-  return wines.map(w=>{
+  return stockInventoryRows().map(w=>{
     const quantity=stockNumber(w.stock),minimum=stockNumber(w.minimo);
     const parsed=stockFieldChange('preco',w.preco);
     const price=parsed.valid?parsed.value:null;
