@@ -753,7 +753,7 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 <button type="button" data-page="clientes" class="nav-button" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M3 20v-2.5a6 6 0 0 1 12 0V20M16.5 5.2a3.3 3.3 0 0 1 0 6.4M17 14a5 5 0 0 1 4 5v1"/></svg><span class="nav-text">Clientes</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="oportunidades" class="nav-button admin-only"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg><span class="nav-text">Oportunidades</span><span class="nav-indicator" aria-hidden="true"></span></button>
 
-<button type="button" data-page="visitas" class="nav-button"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4m9-4v4M3.5 10h17m-12 5 2.5 2.5 4.5-5"/></svg><span class="nav-text">Visitas</span><span class="nav-indicator" aria-hidden="true"></span></button>
+<button type="button" data-page="visitas" class="nav-button hidden"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4m9-4v4M3.5 10h17m-12 5 2.5 2.5 4.5-5"/></svg><span class="nav-text">Visitas</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="agenda" class="nav-button"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h2m4 0h4m-10 4h2m4 0h4"/></svg><span class="nav-text">Agenda comercial</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="distribuidores" class="nav-button admin-only" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h11v12H3zM14 9h4l3 4v4.5h-7"/><circle cx="7" cy="18.2" r="2"/><circle cx="18" cy="18.2" r="2"/></svg><span class="nav-text">Distribuidores</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="vendas" class="nav-button admin-only" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2"/><rect x="9" y="2.8" width="6" height="3.5" rx="1.2"/><path d="M8.5 11h7M8.5 15h7"/></svg><span class="nav-text">Vendas</span><span class="nav-indicator" aria-hidden="true"></span></button>
@@ -2133,23 +2133,35 @@ function clientDistributorName(assigned){
   const current=distributors.find(d=>String(d.id)===assigned.id);
   return current?(current.nome||assigned.nome)+(current.ativo===false?' (inativo)':''):assigned.nome;
 }
-function clientDistributorOptions(assigned){
+function clientDistributorOptions(assigned,required=true){
   const choices=distributors.map(d=>`<option value="${esc(d.id)}" ${String(d.id)===assigned?.id?'selected':''}>${esc(d.nome)}${d.cidade?' · '+esc(d.cidade):''}${d.ativo===false?' (inativo)':''}</option>`).join('');
   const missing=assigned&&!distributors.some(d=>String(d.id)===assigned.id)?`<option value="${esc(assigned.id)}" selected>${esc(assigned.nome)} (associação guardada)</option>`:'';
-  return `<option value="" disabled ${!assigned?'selected':''}>Selecionar distribuidor</option>${missing}${choices}`;
+  return `<option value="" ${required?'disabled':''} ${!assigned?'selected':''}>${required?'Selecionar distribuidor':'Sem distribuidor atribuído'}</option>${missing}${choices}`;
 }
-function resolveClientDistributor(value,previous){
-  if(value===undefined||distributorError){if(previous)return previous;throw Error('É obrigatório atribuir um distribuidor ao cliente.');}
-  if(value==='')throw Error('É obrigatório selecionar um distribuidor.');
+function resolveClientDistributor(value,previous,required=true){
+  if(value===undefined||distributorError){if(previous)return previous;if(!required)return null;throw Error('É obrigatório atribuir um distribuidor ao cliente.');}
+  if(value===''){if(!required)return null;throw Error('É obrigatório selecionar um distribuidor para o cliente.');}
   const current=distributors.find(d=>String(d.id)===value);
   if(current)return {id:String(current.id),nome:String(current.nome||'Distribuidor')};
   if(previous?.id===value)return previous;
   throw Error('Seleciona um distribuidor válido da lista.');
 }
-function clientDistributorField(assigned){
-  return `<div class="field span3"><label for="clientDistributorId">Distribuidor atribuído *</label>
-    <select id="clientDistributorId" name="clientDistributorId" required ${distributorError?'disabled':''}>${clientDistributorOptions(assigned)}</select>
-    ${distributorError?`<small class="muted">A lista de distribuidores está indisponível. ${assigned?'A associação guardada será mantida.':'Não é possível guardar até selecionar um distribuidor.'}</small>`:!distributors.length&&!assigned?'<small class="muted">Cria primeiro um distribuidor no menu Distribuidores.</small>':''}</div>`;
+function clientDistributorHint(assigned,required){
+  if(distributorError)return 'A lista de distribuidores está indisponível. '+(assigned?'A associação guardada será mantida.':required?'Não é possível guardar até selecionar um distribuidor.':'Podes guardar o prospecto sem distribuidor.');
+  if(!distributors.length&&!assigned)return required?'Cria primeiro um distribuidor no menu Distribuidores.':'Podes guardar sem distribuidor e atribuí-lo quando converteres em cliente.';
+  return required?'':'Opcional enquanto for prospecto; obrigatório na conversão para cliente.';
+}
+function clientDistributorField(assigned,required=true){
+  return `<div class="field span3"><label id="clientDistributorLabel" for="clientDistributorId">Distribuidor atribuído${required?' *':' (opcional)'}</label>
+    <select id="clientDistributorId" name="clientDistributorId" ${required?'required':''} ${distributorError?'disabled':''}>${clientDistributorOptions(assigned,required)}</select>
+    <small id="clientDistributorHint" class="muted">${esc(clientDistributorHint(assigned,required))}</small></div>`;
+}
+function setClientDistributorRequired(required,assigned){
+  const select=$('clientDistributorId');if(!select)return;
+  select.required=required;
+  if(select.options.length){select.options[0].disabled=required;select.options[0].textContent=required?'Selecionar distribuidor':'Sem distribuidor atribuído';}
+  $('clientDistributorLabel').textContent='Distribuidor atribuído'+(required?' *':' (opcional)');
+  $('clientDistributorHint').textContent=clientDistributorHint(assigned,required);
 }
 function clientDistributorView(client){
   const assigned=clientProductData(client.refs).distribuidor;
@@ -2163,7 +2175,7 @@ function openClientDistributor(id,returnDistributorId=null){
   const data=clientProductData(client.refs);
   $('modalTitle').textContent='Atribuir distribuidor · '+client.nome;
   $('modalBody').innerHTML=`<form id="clientDistributorForm">
-    ${clientDistributorField(data.distribuidor)}
+    ${clientDistributorField(data.distribuidor,clientClassification(client)!=='prospecto')}
     ${!distributorError&&!distributors.length?'<p class="muted">Não existem distribuidores registados. Podes criá-los no menu Distribuidores.</p>':''}
     <p id="clientDistributorMessage" role="alert" aria-live="polite"></p>
     <div class="toolbar"><button id="saveClientDistributor" type="submit" ${distributorError?'disabled':''}>Guardar atribuição</button><button type="button" class="ghost" id="cancelClientDistributor">Voltar à ficha</button></div>
@@ -2177,7 +2189,7 @@ function openClientDistributor(id,returnDistributorId=null){
     save.disabled=true;
     message.textContent='A guardar…';
     try{
-      const assigned=resolveClientDistributor($('clientDistributorId').value,data.distribuidor);
+      const assigned=resolveClientDistributor($('clientDistributorId').value,data.distribuidor,clientClassification(client)!=='prospecto');
       const refs=serializeClientProducts(data.produtos,data.notas,data.classificacaoComercial,assigned,data.oportunidade,data.condicoes);
       let request=db.from('contactos').update({refs,updated_at:new Date().toISOString()}).eq('id',id);
       request=client.refs==null?request.is('refs',null):request.eq('refs',client.refs);
@@ -2286,7 +2298,7 @@ return t==='textarea'
 ?`<div class="field span3"><label>${l}</label><textarea name="${k}">${esc(val)}</textarea></div>`
 :`<div class="field"><label>${l}</label><input name="${k}" value="${esc(val)}"></div>`;
 }).join('')}
-${clientDistributorField(clientProductData(editing.refs).distribuidor)}
+${clientDistributorField(clientProductData(editing.refs).distribuidor,!isProspect&&clientClassification(editing)!=='prospecto')}
 ${clientProductsEditor(editing.refs)}
 </div>
 <div class="toolbar"><button type="submit">${isProspect?(id?'Guardar prospecto':'Guardar e acompanhar prospecto'):'Guardar cliente'}</button><button type="button" class="ghost" id="cancelClientForm">Cancelar</button></div>
@@ -2294,6 +2306,8 @@ ${clientProductsEditor(editing.refs)}
 
 $('modal').classList.remove('hidden');
 const saveClientRefs=bindClientProducts(editing.refs);
+const classificationSelect=$('clientClassification');
+if(classificationSelect)classificationSelect.onchange=()=>setClientDistributorRequired(classificationSelect.value!=='prospecto',clientProductData(editing.refs).distribuidor);
 $('cancelClientForm').onclick=()=>isProspect&&id?viewClient(id):close();
 
 $('clientForm').onsubmit=async e=>{
@@ -2309,9 +2323,14 @@ const classification=normalizeClientClass(d.classificacaoComercial)||clientClass
 if(d.classificacaoComercial&&!normalizeClientClass(d.classificacaoComercial))return alert('Seleciona uma classificação válida.');
 delete d.classificacaoComercial;
 let assigned;
-try{assigned=resolveClientDistributor(d.clientDistributorId,clientProductData(editing.refs).distribuidor)}catch(error){return alert(error.message)}
+try{assigned=resolveClientDistributor(d.clientDistributorId,clientProductData(editing.refs).distribuidor,classification!=='prospecto')}catch(error){return alert(error.message)}
 delete d.clientDistributorId;
 d.refs=saveClientRefs(classification,assigned);
+if(id&&classification==='cliente'&&clientClassification(editing)==='prospecto'){
+  const updated=clientProductData(d.refs);
+  const won=normalizeOpportunity({...clientOpportunity(editing),etapa:'conquistado',atualizadoEm:lisbonDate()});
+  d.refs=serializeClientProducts(updated.produtos,updated.notas,'cliente',assigned,won,updated.condicoes);
+}
 
 d.updated_at=new Date().toISOString();
 
@@ -2463,10 +2482,10 @@ $('modal').classList.remove('hidden');
 
 
 function visitsPage(){
-return `<h1>Visitas</h1>
-<p class="subtitle">Agenda e histórico de visitas comerciais</p>
+return `<h1>Histórico de visitas</h1>
+<p class="subtitle">Consulta e gestão das visitas comerciais</p>
 <div class="toolbar">
-<button id="addVisit">+ Registar visita</button><button type="button" class="secondary" id="visitsAgendaOpen">Abrir agenda</button>
+<button id="addVisit">+ Registar visita</button><button type="button" class="secondary" id="visitsAgendaOpen">Voltar à agenda</button>
 </div>
 <div class="panel">
 <div class="table-wrap">
@@ -4099,7 +4118,7 @@ await load();
 render();
 }
 
-const homeModules=[{"page":"dashboard","admin":true,"label":"Dashboard","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/></svg>"},{"page":"objetivos","admin":true,"label":"Objetivos 2027","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/></svg>"},{"page":"comparador","admin":true,"label":"Comparador de vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20V4m0 16h16M8 16l4-5 4 2 4-7\"/><path d=\"M16 6h4v4\"/></svg>"},{"page":"relatorios","admin":true,"label":"Relatórios","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.5 3.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.5z\"/><path d=\"M13 3.5V10h7M8 16v-3m4 3v-5m4 5v-2\"/></svg>"},{"page":"clientes","admin":false,"label":"Clientes","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.3\"/><path d=\"M3 20v-2.5a6 6 0 0 1 12 0V20M16.5 5.2a3.3 3.3 0 0 1 0 6.4M17 14a5 5 0 0 1 4 5v1\"/></svg>"},{"page":"oportunidades","admin":true,"label":"Oportunidades","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5h18l-7 8v5l-4 2v-7z\"/></svg>"},{"page":"alertas","admin":true,"dashboardOnly":true,"label":"Alertas comerciais","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4\"/></svg>"},{"page":"visitas","admin":false,"label":"Visitas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5.5\" width=\"17\" height=\"15\" rx=\"2\"/><path d=\"M7.5 3.5v4m9-4v4M3.5 10h17m-12 5 2.5 2.5 4.5-5\"/></svg>"},{"page":"agenda","admin":false,"label":"Agenda comercial","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 3v4M17 3v4M3 10h18M7 14h2m4 0h4m-10 4h2m4 0h4\"/></svg>"},{"page":"distribuidores","admin":true,"label":"Distribuidores","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h11v12H3zM14 9h4l3 4v4.5h-7\"/><circle cx=\"7\" cy=\"18.2\" r=\"2\"/><circle cx=\"18\" cy=\"18.2\" r=\"2\"/></svg>"},{"page":"vendas","admin":true,"label":"Vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"4.5\" width=\"14\" height=\"16\" rx=\"2\"/><rect x=\"9\" y=\"2.8\" width=\"6\" height=\"3.5\" rx=\"1.2\"/><path d=\"M8.5 11h7M8.5 15h7\"/></svg>"},{"page":"produtos","admin":true,"label":"Produtos","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3h4v5c0 1.7 3 2.5 3 5v6.5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V13c0-2.5 3-3.3 3-5zM10 5h4M7 14.5h10M7 18h10\"/></svg>"},{"page":"stock2027","admin":true,"label":"Stock 2027","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 8l9-4.5L21 8v9l-9 4.5L3 17zM3 8l9 4.5L21 8M12 12.5v9M7.5 5.8l9 4.5\"/></svg>"}];
+const homeModules=[{"page":"dashboard","admin":true,"label":"Dashboard","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/></svg>"},{"page":"objetivos","admin":true,"label":"Objetivos 2027","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/></svg>"},{"page":"comparador","admin":true,"label":"Comparador de vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20V4m0 16h16M8 16l4-5 4 2 4-7\"/><path d=\"M16 6h4v4\"/></svg>"},{"page":"relatorios","admin":true,"label":"Relatórios","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.5 3.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.5z\"/><path d=\"M13 3.5V10h7M8 16v-3m4 3v-5m4 5v-2\"/></svg>"},{"page":"clientes","admin":false,"label":"Clientes","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.3\"/><path d=\"M3 20v-2.5a6 6 0 0 1 12 0V20M16.5 5.2a3.3 3.3 0 0 1 0 6.4M17 14a5 5 0 0 1 4 5v1\"/></svg>"},{"page":"oportunidades","admin":true,"label":"Oportunidades","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5h18l-7 8v5l-4 2v-7z\"/></svg>"},{"page":"alertas","admin":true,"dashboardOnly":true,"label":"Alertas comerciais","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4\"/></svg>"},{"page":"visitas","admin":false,"dashboardOnly":true,"label":"Visitas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5.5\" width=\"17\" height=\"15\" rx=\"2\"/><path d=\"M7.5 3.5v4m9-4v4M3.5 10h17m-12 5 2.5 2.5 4.5-5\"/></svg>"},{"page":"agenda","admin":false,"label":"Agenda comercial","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 3v4M17 3v4M3 10h18M7 14h2m4 0h4m-10 4h2m4 0h4\"/></svg>"},{"page":"distribuidores","admin":true,"label":"Distribuidores","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h11v12H3zM14 9h4l3 4v4.5h-7\"/><circle cx=\"7\" cy=\"18.2\" r=\"2\"/><circle cx=\"18\" cy=\"18.2\" r=\"2\"/></svg>"},{"page":"vendas","admin":true,"label":"Vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"4.5\" width=\"14\" height=\"16\" rx=\"2\"/><rect x=\"9\" y=\"2.8\" width=\"6\" height=\"3.5\" rx=\"1.2\"/><path d=\"M8.5 11h7M8.5 15h7\"/></svg>"},{"page":"produtos","admin":true,"label":"Produtos","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3h4v5c0 1.7 3 2.5 3 5v6.5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V13c0-2.5 3-3.3 3-5zM10 5h4M7 14.5h10M7 18h10\"/></svg>"},{"page":"stock2027","admin":true,"label":"Stock 2027","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 8l9-4.5L21 8v9l-9 4.5L3 17zM3 8l9 4.5L21 8M12 12.5v9M7.5 5.8l9 4.5\"/></svg>"}];
 homeModules.splice(homeModules.findIndex(m=>m.page==='vendas')+1,0,{"page": "rappel", "admin": true, "label": "Rappel", "icon": "<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"3\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/><path d=\"M5 19 19 5\"/></svg>"});
 function goToModule(target){
   if(target!=='inicio'&&!homeModules.some(m=>m.page===target&&(!m.admin||role==='admin')))return;
@@ -4319,15 +4338,18 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
     $('modal').classList.remove('hidden');return;
   }
   const op=clientOpportunity(client)||normalizeOpportunity({etapa:'identificado',responsavel:client.resp||'',decisor:client.pessoa_contacto||''});
+  const assignedDistributor=clientProductData(client.refs).distribuidor;
+  const needsConversion=clientClassification(client)!=='cliente';
   $('modalTitle').textContent=(clientClassification(client)==='prospecto'?'Prospecto · ':'Oportunidade · ')+client.nome;
   $('modalBody').innerHTML=`<form id="opportunityForm">
     <div class="opportunity-contact-summary"><div><label>Cliente / prospecto</label><b>${esc(client.nome)} · ${clientClassLabels[clientClassification(client)]}</b></div><div><label>Distribuidor atribuído</label><b>${esc(clientDistributorName(clientProductData(client.refs).distribuidor))}</b></div><div><label>Canal / Cidade</label><b>${esc([client.tipo,dashCity(client,false)].filter(Boolean).join(' · ')||'—')}</b></div></div>
     <section class="opportunity-form-section"><h3>1. Estratégia comercial</h3><div class="form-grid">
-      <div class="field"><label>Etapa *</label><select name="etapa" required>${opportunityStages.map(([k,l])=>`<option value="${k}" ${op.etapa===k?'selected':''}>${l}</option>`).join('')}</select></div>
+      <div class="field"><label>Etapa *</label><select name="etapa" id="opportunityStage" required>${opportunityStages.map(([k,l])=>`<option value="${k}" ${op.etapa===k?'selected':''}>${l}</option>`).join('')}</select></div>
       ${opportunitySelect('prioridade','Prioridade',op.prioridade)}${opportunitySelect('tipo','Tipo de oportunidade',op.tipo)}
       <div class="field"><label>Responsável comercial</label><input name="responsavel" value="${esc(op.responsavel)}" placeholder="Nome do comercial"></div>
       <div class="field"><label>Pessoa de contacto / decisor</label><input name="decisor" value="${esc(op.decisor||client.pessoa_contacto||'')}" placeholder="Ex.: proprietário, chefe de sala"></div>
       ${opportunitySelect('origem','Origem da oportunidade',op.origem)}
+      ${needsConversion?clientDistributorField(assignedDistributor,op.etapa==='conquistado'):''}
     </div></section>
     <section class="opportunity-form-section"><h3>2. Potencial de negócio</h3><div class="form-grid">
       <div class="field"><label for="oppValue">Valor estimado (€)</label><input id="oppValue" name="valor" type="number" min="0" max="1000000000" step="0.01" value="${op.valorCentimos===null?'':(op.valorCentimos/100).toFixed(2)}" placeholder="0,00"></div>
@@ -4349,7 +4371,7 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
       ${opportunitySelect('motivoPerda','Motivo de não concretização (se aplicável)',op.motivoPerda)}
       <div class="field span3"><label>Notas da oportunidade</label><textarea name="notas" rows="3">${esc(op.notas)}</textarea></div>
     </div></section>
-    <p class="muted opportunity-save-note">${clientClassification(client)==='prospecto'?'Ao converter, a mesma ficha passa à lista de clientes e o acompanhamento fica no histórico de oportunidades. Nenhuma venda é criada automaticamente.':'Nenhuma venda é criada automaticamente.'}</p><p id="opportunityMessage" role="alert" aria-live="polite"></p>
+    <p class="muted opportunity-save-note">${clientClassification(client)==='prospecto'?'Ao converter, é obrigatório atribuir um distribuidor. A mesma ficha passa à lista de clientes, mantendo o histórico de oportunidades. Nenhuma venda é criada automaticamente.':'Nenhuma venda é criada automaticamente.'}</p><p id="opportunityMessage" role="alert" aria-live="polite"></p>
     <div class="toolbar opportunity-form-actions"><button type="submit" id="saveOpportunity">Guardar oportunidade</button>${clientClassification(client)==='prospecto'?'<button type="submit" class="secondary" id="convertOpportunity">Converter em cliente</button>':''}<button type="button" class="ghost" id="cancelOpportunity">Cancelar</button></div></form>`;
   $('modal').classList.remove('hidden');
   const form=$('opportunityForm'),save=$('saveOpportunity'),message=$('opportunityMessage');
@@ -4357,12 +4379,18 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
   const valueInput=$('oppValue'),probabilityInput=$('oppProbability');
   const updateWeighted=()=>{const v=String(valueInput.value??'').trim(),p=String(probabilityInput.value??'').trim();const cents=v===''?null:opportunityInt(Math.round(Number(v)*100),100000000000),prob=p===''?null:opportunityInt(Number(p),100);const value=opportunityWeightedValue(cents,prob);$('oppWeightedValue').textContent=value===null?'—':money(value/100)};
   valueInput.oninput=updateWeighted;probabilityInput.oninput=updateWeighted;
+  if(needsConversion)$('opportunityStage').onchange=()=>setClientDistributorRequired($('opportunityStage').value==='conquistado',assignedDistributor);
   $('cancelOpportunity').onclick=()=>fromClient?viewClient(id,returnDistributorId):close();
   form.onsubmit=async e=>{
     e.preventDefault();if(role!=='admin'||save.disabled)return;
     const fields=Object.fromEntries(new FormData(form));
     if(e.submitter?.id==='convertOpportunity')fields.etapa='conquistado';
-    const converting=clientClassification(client)==='prospecto'&&fields.etapa==='conquistado';
+    const converting=needsConversion&&fields.etapa==='conquistado';
+    let selectedDistributor=assignedDistributor;
+    if(needsConversion){
+      try{selectedDistributor=resolveClientDistributor(fields.clientDistributorId,assignedDistributor,converting);}
+      catch(error){message.textContent=error.message;const select=$('clientDistributorId');if(select&&!select.disabled)select.focus();return;}
+    }
     if(converting&&!confirm('Converter '+client.nome+' em cliente? A ficha e o histórico serão mantidos.'))return;
     const raw=String(fields.valor??'').trim(),cents=raw===''?null:Math.round(Number(raw)*100);
     const probRaw=String(fields.probabilidade??'').trim(),qtyRaw=String(fields.garrafasEstimadas??'').trim();
@@ -4371,7 +4399,7 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
     const next=normalizeOpportunity({...fields,valorCentimos:cents,probabilidade:prob,garrafasEstimadas:qty,produtosInteresse:readOpportunityProducts(),atualizadoEm:lisbonDate()});
     const convertButton=$('convertOpportunity');
     save.disabled=true;if(convertButton)convertButton.disabled=true;message.textContent='A guardar…';
-    try{await persistOpportunity(client,next)}
+    try{await persistOpportunity(client,next,selectedDistributor)}
     catch(error){message.textContent='Não foi possível guardar. '+(error.message||'Tenta novamente.');save.disabled=false;if(convertButton)convertButton.disabled=false;return;}
     if(converting){showConvertedClient(client);return;}
     render();
@@ -4379,11 +4407,13 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
   };
 }
 // A conversão é uma atualização da mesma ficha (contactos.id permanece igual).
-async function persistOpportunity(client,next){
+async function persistOpportunity(client,next,assigned=undefined){
   if(role!=='admin')throw Error('Sem permissão para guardar a oportunidade.');
   const data=clientProductData(client.refs),oldRefs=client.refs;
   const classification=next.etapa==='conquistado'?'cliente':data.classificacaoComercial||clientClassification(client);
-  const refs=serializeClientProducts(data.produtos,data.notas,classification,data.distribuidor,next,data.condicoes);
+  const distributor=assigned===undefined?data.distribuidor:normalizeClientDistributor(assigned);
+  if(classification==='cliente'&&clientClassification(client)!=='cliente'&&!distributor)throw Error('Atribui um distribuidor antes de converter em cliente.');
+  const refs=serializeClientProducts(data.produtos,data.notas,classification,distributor,next,data.condicoes);
   const updated_at=new Date().toISOString();
   let query=db.from('contactos').update({refs,updated_at}).eq('id',client.id);
   query=oldRefs==null?query.is('refs',null):query.eq('refs',oldRefs);
@@ -4400,12 +4430,37 @@ async function convertProspect(id,button){
   if(role!=='admin'||button?.disabled)return;
   const client=clients.find(c=>c.id===id);
   if(!client||clientClassification(client)!=='prospecto')return;
+  const next=normalizeOpportunity({...clientOpportunity(client),etapa:'conquistado',atualizadoEm:lisbonDate()});
+  const assigned=clientProductData(client.refs).distribuidor;
+  if(!assigned){openProspectConversion(client,next,!$('modal').classList.contains('hidden'));return;}
   if(!confirm('Converter '+client.nome+' em cliente? A ficha e o histórico serão mantidos.'))return;
   if(button)button.disabled=true;
-  const next=normalizeOpportunity({...clientOpportunity(client),etapa:'conquistado',atualizadoEm:lisbonDate()});
-  try{await persistOpportunity(client,next)}
+  try{await persistOpportunity(client,next,assigned)}
   catch(error){if(button)button.disabled=false;err(error);return}
   showConvertedClient(client);
+}
+function openProspectConversion(client,next,returnToCard=false){
+  if(role!=='admin'||clientClassification(client)!=='prospecto')return;
+  $('modalTitle').textContent='Converter em cliente · '+client.nome;
+  $('modalBody').innerHTML=`<form id="prospectConversionForm">
+    <p class="muted">Seleciona o distribuidor que irá acompanhar este cliente. A ficha e o histórico comercial serão mantidos.</p>
+    ${clientDistributorField(null,true)}
+    <p id="prospectConversionMessage" role="alert" aria-live="polite"></p>
+    <div class="toolbar"><button type="submit" id="confirmProspectConversion" ${distributorError||!distributors.length?'disabled':''}>Confirmar conversão</button><button type="button" class="ghost" id="cancelProspectConversion">Cancelar</button></div>
+  </form>`;
+  $('modal').classList.remove('hidden');
+  $('cancelProspectConversion').onclick=()=>returnToCard?viewClient(client.id):close();
+  const save=$('confirmProspectConversion'),message=$('prospectConversionMessage');
+  $('prospectConversionForm').onsubmit=async e=>{
+    e.preventDefault();if(role!=='admin'||save.disabled)return;
+    let assigned;
+    try{assigned=resolveClientDistributor($('clientDistributorId').value,null,true)}
+    catch(error){message.textContent=error.message;return}
+    save.disabled=true;message.textContent='A converter…';
+    try{await persistOpportunity(client,next,assigned)}
+    catch(error){message.textContent='Não foi possível converter. '+(error.message||'Tenta novamente.');save.disabled=false;return}
+    showConvertedClient(client);
+  };
 }
 // Alertas calculados a partir dos registos carregados; não enviam mensagens externas.
 const commercialAlertCategories=[['compras','Compras sem registo recente'],['objetivos','Objetivos de distribuidores'],['visitas','Visitas em atraso'],['prospectos','Acompanhamento comercial'],['stock','Stock a repor'],['rappel','Próximos escalões de rappel']];
@@ -4548,7 +4603,7 @@ function agendaPage(){
   const range=agendaMode==='day'?agendaDateLabel(anchor,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):agendaMode==='month'?agendaDateLabel(anchor,{month:'long',year:'numeric'}):`${dt(days[0])} – ${dt(days[days.length-1])}`;
   const progress=week.done*100/weeklyVisitGoal;
   return `<h1>Agenda comercial</h1><p class="subtitle">Visitas e próximas ações comerciais · indicadores semanais antes dos filtros</p><div class="cards goal-kpis">${metrics('Objetivo de visitas / semana',weeklyVisitGoal,'Referência · '+dt(week.start)+' a '+dt(week.end))}${metrics('Visitas realizadas',week.done,rappelPct(progress)+' do objetivo')}${metrics('Visitas agendadas',week.scheduled)}${metrics('Visitas em falta',Math.max(0,weeklyVisitGoal-week.done))}</div>
-  <section class="panel"><div class="toolbar agenda-toolbar"><div class="agenda-modes">${[['day','Dia'],['week','Semana'],['month','Mês']].map(([key,label])=>`<button type="button" class="${agendaMode===key?'':'ghost'}" data-agenda-mode="${key}" aria-pressed="${agendaMode===key}">${label}</button>`).join('')}</div><button type="button" class="ghost" id="agendaPrev" aria-label="Período anterior">‹</button><button type="button" class="ghost" id="agendaToday">Hoje</button><button type="button" class="ghost" id="agendaNext" aria-label="Período seguinte">›</button><input id="agendaDate" type="date" aria-label="Escolher data" value="${anchor}"><b class="agenda-range">${esc(range)}</b><button type="button" id="agendaAddVisit">+ Registar visita</button></div>
+  <section class="panel"><div class="toolbar agenda-toolbar"><div class="agenda-modes">${[['day','Dia'],['week','Semana'],['month','Mês']].map(([key,label])=>`<button type="button" class="${agendaMode===key?'':'ghost'}" data-agenda-mode="${key}" aria-pressed="${agendaMode===key}">${label}</button>`).join('')}</div><button type="button" class="ghost" id="agendaPrev" aria-label="Período anterior">‹</button><button type="button" class="ghost" id="agendaToday">Hoje</button><button type="button" class="ghost" id="agendaNext" aria-label="Período seguinte">›</button><input id="agendaDate" type="date" aria-label="Escolher data" value="${anchor}"><b class="agenda-range">${esc(range)}</b><button type="button" class="secondary" id="agendaVisits">Visitas / Histórico</button><button type="button" id="agendaAddVisit">+ Registar visita</button></div>
   <div class="toolbar"><select id="agendaCity" aria-label="Cidade"><option value="">Todas as cidades</option>${options(cities,agendaCity)}</select><select id="agendaDistributor" aria-label="Distribuidor"><option value="">Todos os distribuidores</option>${options(distribution,agendaDistributor)}</select><select id="agendaResponsible" aria-label="Responsável"><option value="">Todos os responsáveis</option>${options(responsibles,agendaResponsible)}</select></div>
   <div class="table-wrap"><div class="agenda-grid ${agendaMode==='day'?'agenda-day':agendaMode==='month'?'agenda-month':'agenda-week'}">${days.map(day=>{const events=filtered.filter(a=>a.date===day),outside=agendaMode==='month'&&day.slice(0,7)!==anchor.slice(0,7),visible=agendaMode==='month'?events.slice(0,2):events;return `<section class="agenda-day-cell ${day===today?'today':''} ${outside?'outside-month':''}"><div class="agenda-day-heading"><button type="button" class="ghost" data-agenda-day="${day}">${esc(agendaDateLabel(day,{weekday:'short',day:'numeric',month:'short'}))}</button><button type="button" class="ghost" data-agenda-add="${day}" aria-label="Registar visita em ${dt(day)}">+</button></div>${visible.map(agendaEvent).join('')}${events.length>visible.length?`<button type="button" class="ghost agenda-more" data-agenda-day="${day}">+ ${events.length-visible.length} ações</button>`:!events.length?'<small class="muted agenda-empty">Sem ações</small>':''}</section>`}).join('')}</div></div></section>`;
 }
@@ -4559,6 +4614,7 @@ function bindAgenda(){
   $('agendaPrev').onclick=()=>move(-1);$('agendaNext').onclick=()=>move(1);$('agendaToday').onclick=()=>{agendaAnchor=lisbonDate();render()};$('agendaDate').onchange=e=>{if(crmDate(e.target.value)){agendaAnchor=e.target.value;render()}};
   $('agendaCity').onchange=e=>{agendaCity=e.target.value;render()};$('agendaDistributor').onchange=e=>{agendaDistributor=e.target.value;render()};$('agendaResponsible').onchange=e=>{agendaResponsible=e.target.value;render()};
   $('agendaAddVisit').onclick=()=>openVisit(null,current());
+  $('agendaVisits').onclick=()=>goToModule('visitas');
   document.querySelectorAll('[data-agenda-day]').forEach(b=>b.onclick=()=>{agendaAnchor=b.dataset.agendaDay;agendaMode='day';render()});
   document.querySelectorAll('[data-agenda-add]').forEach(b=>b.onclick=()=>openVisit(null,b.dataset.agendaAdd));
   document.querySelectorAll('[data-agenda-kind]').forEach(b=>b.onclick=()=>{if(b.dataset.agendaKind==='opportunity'){if(role==='admin')openOpportunity(b.dataset.agendaId);else viewClient(b.dataset.agendaId)}else openVisit(b.dataset.agendaId)});
@@ -4774,7 +4830,7 @@ function downloadOrderPdf(id){
 
 function render(){
 document.querySelectorAll('#nav button').forEach(b=>{
-  const active=b.dataset.page===page;
+  const active=b.dataset.page===(page==='visitas'?'agenda':page);
   b.classList.toggle('active',active);
   if(active)b.setAttribute('aria-current','page');
   else b.removeAttribute('aria-current');
@@ -4842,7 +4898,7 @@ document.querySelectorAll('[data-view]').forEach(b=>
 b.onclick=()=>viewClient(b.dataset.view)
 );
 
-$('addVisit')?.addEventListener('click',openVisit);
+$('addVisit')?.addEventListener('click',()=>openVisit());
 $('visitsAgendaOpen')?.addEventListener('click',()=>goToModule('agenda'));
 $('compareShortcut')?.addEventListener('click',()=>{page='comparador';render()});
 $('compareChannel')?.addEventListener('change',e=>{
