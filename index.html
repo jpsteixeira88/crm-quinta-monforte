@@ -57,6 +57,8 @@ th{color:var(--gold);font-size:12px}
 td{font-size:13px}
 .actions button{padding:7px 9px;font-size:12px}
 .form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.client-detail-grid > .field{min-width:0;overflow-wrap:anywhere;word-break:normal}
+.client-detail-grid .client-detail-value{display:block;min-width:0;max-width:100%;overflow-wrap:anywhere;line-height:1.4;white-space:pre-wrap}
 .span2{grid-column:span 2}
 .span3{grid-column:1/-1}
 .modal{position:fixed;inset:0;background:#000b;z-index:9;display:grid;place-items:center;padding:16px}
@@ -2420,9 +2422,9 @@ if(!c)return;
 
 $('modalTitle').textContent='Ficha de cliente · '+c.nome;
 
-$('modalBody').innerHTML=`${role==='admin'&&returnDistributorId?'<div class="toolbar"><button type="button" class="ghost" id="backToAssignedDistributor">← Voltar à ficha do distribuidor</button></div>':''}<div class="form-grid">
+$('modalBody').innerHTML=`${role==='admin'&&returnDistributorId?'<div class="toolbar"><button type="button" class="ghost" id="backToAssignedDistributor">← Voltar à ficha do distribuidor</button></div>':''}<div class="form-grid client-detail-grid">
 ${cf.filter(([k])=>k!=='refs'&&k!=='classificacaoComercial'&&(k==='morada'||k==='codigo_postal'||c[k])).map(([k,l])=>
-`<div class="field"${k==='morada'?' style="min-width:0;overflow-wrap:anywhere"':''}><label>${esc(l)}</label>${esc(c[k]||'—')}</div>`
+`<div class="field"><label>${esc(l)}</label><div class="client-detail-value">${esc(c[k]||'—')}</div></div>`
 ).join('')}
 <div class="field"><label>Classificação comercial</label>${clientClassPill(c)}</div>
 </div>${clientDistributorView(c)}${clientOpportunityView(c)}${clientProductsView(c.refs)}${commercialConditionsView('cliente',c)}${purchaseHistory('cliente',id)}`;
