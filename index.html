@@ -2457,7 +2457,7 @@ ${visits.map(v=>{
 const c=clients.find(x=>String(x.id)===String(v.contacto));
 return `<tr>
 <td>${dt(v.data)}</td>
-<td><b>${esc(c?.nome||v.nome||'—')}</b><br>
+<td><b>${esc(visitDisplayTitle(v,c,'—'))}</b><br>
 <span class="muted">${esc(c?.empresa||'')}</span></td>
 <td>${esc(c?.local||'—')}</td>
 <td>${esc(c?.telefone||'—')}</td>
@@ -2476,17 +2476,26 @@ return `<tr>
 </div>
 </div>`;
 }
+function visitDisplayTitle(visit,client=null,fallback='Visita'){
+  return String(visit?.nome||'').trim()||String(client?.nome||'').trim()||fallback;
+}
 function openVisit(id=null,preferredDate=null){
   const current = visits.find(v=>v.id===id) || null;
+  if(id&&!current)return;
+  const linkedClient=clients.find(c=>String(c.id)===String(current?.contacto||''));
+  const preservedLink=role==='admin'&&current?.contacto&&!linkedClient?current.contacto:null;
 
   $('modalTitle').textContent = current ? 'Editar visita' : 'Registar visita';
 
   $('modalBody').innerHTML = `<form id="visitForm">
   <div class="form-grid">
-  <div class="field span2"><label>Cliente *</label>
-  <select name="contacto" required>
-  <option value="">Selecionar cliente</option>
-  ${clients.map(c=>`<option value="${c.id}" ${current?.contacto===c.id?'selected':''}>${esc(c.nome)} — ${esc(c.local||'')}</option>`).join('')}
+  <div class="field span2"><label for="visitTitleInput">Cliente / compromisso *</label>
+  <input id="visitTitleInput" name="nome" required autocomplete="off" placeholder="Escrever cliente, reunião ou compromisso" value="${esc(current?visitDisplayTitle(current,linkedClient,''):'')}">
+  <label for="visitLinkedClient" style="margin-top:8px">Associar a um cliente ${role==='admin'?'(opcional)':'*'}</label>
+  <select id="visitLinkedClient" name="contacto" ${role==='admin'?'':'required'}>
+  <option value="">${role==='admin'?'Sem cliente associado':'Selecionar cliente'}</option>
+  ${preservedLink?`<option value="${esc(preservedLink)}" selected>Ficha de cliente indisponível · manter associação</option>`:''}
+  ${clients.map(c=>`<option value="${esc(c.id)}" ${String(current?.contacto||'')===String(c.id)?'selected':''}>${esc(c.nome)}${c.local?' — '+esc(c.local):''}</option>`).join('')}
   </select></div>
   <div class="field"><label>Data *</label>
   <input name="data" type="date" required value="${current?.data||crmDate(preferredDate)||lisbonDate()}"></div>
@@ -2513,16 +2522,31 @@ function openVisit(id=null,preferredDate=null){
 
   $('modal').classList.remove('hidden');
 
+  const visitTitleInput=$('visitTitleInput'),visitLinkedClient=$('visitLinkedClient');
+  let automaticTitle=linkedClient?.nome||'';
+  visitLinkedClient.onchange=()=>{
+    const chosen=clients.find(c=>String(c.id)===visitLinkedClient.value);
+    const previous=automaticTitle;
+    automaticTitle=chosen?.nome||'';
+    // Preenche o nome só se o texto estiver vazio ou corresponder à seleção anterior.
+    // Um assunto escrito manualmente pode ficar ligado à ficha sem ser substituído.
+    if(!String(visitTitleInput.value||'').trim()||String(visitTitleInput.value).trim()===previous)visitTitleInput.value=automaticTitle;
+  };
+  let saving=false;
   $('visitForm').onsubmit = async e=>{
     e.preventDefault();
-
-    let d=Object.fromEntries(new FormData(e.target).entries());
-    let c=clients.find(x=>x.id===d.contacto);
+    if(saving)return;
+    const d=Object.fromEntries(new FormData(e.target).entries());
+    const contactId=String(d.contacto||'').trim(),c=clients.find(x=>String(x.id)===contactId);
+    if(contactId&&!c&&contactId!==String(preservedLink||''))return err('Seleciona uma ficha de cliente válida.');
+    if(role!=='admin'&&!c)return err('Seleciona um cliente da tua carteira antes de guardar.');
+    const title=String(d.nome??c?.nome??current?.nome??'').trim();
+    if(!title)return err('Escreve o nome do cliente ou do compromisso.');
 
     let obj={
       owner_id:current?.owner_id||user.id,
-      contacto:d.contacto,
-      nome:c?.nome||'',
+      contacto:c?.id??(preservedLink&&contactId===String(preservedLink)?preservedLink:null),
+      nome:title,
       data:d.data,
       hora:d.hora||null,
       tipo:d.tipo,
@@ -2533,14 +2557,17 @@ function openVisit(id=null,preferredDate=null){
       notas:d.notas
     };
 
-    let r=current
-      ? await db.from('visitas').update(obj).eq('id',current.id)
-      : await db.from('visitas').insert(obj);
-
-    if(r.error)return err(r.error);
-
-    close();
-    await refresh();
+    saving=true;
+    try{
+      const r=current
+        ? await db.from('visitas').update(obj).eq('id',current.id)
+        : await db.from('visitas').insert(obj);
+      if(r.error)throw r.error;
+      close();
+      await refresh();
+    }catch(error){
+      err(error);
+    }finally{saving=false}
   };
 }
 
@@ -4441,12 +4468,12 @@ function agendaWeekStart(date){const d=new Date(date+'T00:00:00Z');return agenda
 function agendaDays(anchor,mode){if(mode==='day')return [anchor];if(mode==='week')return Array.from({length:7},(_,i)=>agendaShift(agendaWeekStart(anchor),i));const first=anchor.slice(0,7)+'-01',start=agendaWeekStart(first),next=new Date(first+'T00:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);const last=agendaShift(next.toISOString().slice(0,10),-1),length=crmDaysBetween(start,agendaWeekStart(last))+7;return Array.from({length},(_,i)=>agendaShift(start,i))}
 function agendaItems(){
   const byClient=new Map(clients.map(c=>[String(c.id),c]));const result=[];
-  const clientFields=(c,resp)=>({clientId:c?.id||'',city:c?dashCity(c,false)||'Sem cidade':'Sem cidade',distributorKey:c?clientDistributorDimension(c).key:'sem_distribuidor',distributor:c?clientDistributorName(clientProductData(c.refs).distribuidor):'Atribuição pendente',responsavel:String(resp||'Por definir')});
+  const clientFields=(c,resp)=>({clientId:c?.id||'',city:c?dashCity(c,false)||'Sem cidade':'Sem cidade',distributorKey:c?clientDistributorDimension(c).key:'sem_distribuidor',distributor:c?clientDistributorName(clientProductData(c.refs).distribuidor):'Sem cliente associado',responsavel:String(resp||'Por definir')});
   const followed=new Set();
   for(const v of visits){const c=byClient.get(String(v.contacto||'')),day=crmDate(v.data),next=crmDate(v.seguinte),fields=clientFields(c,v.resp||c?.resp),status=dashNormalize(v.estado);if(!day||!c&&role!=='admin')continue;
-    result.push({...fields,id:v.id,kind:'visit',date:day,time:v.hora?String(v.hora).slice(0,5):'',title:c?.nome||v.nome||'Visita',detail:v.tipo||'Visita comercial',status:v.estado||'Por definir'});
-    const key=String(v.contacto)+'|'+next;
-    if(next&&status!=='cancelada'&&!followed.has(key)){followed.add(key);result.push({...fields,id:v.id,kind:'follow',date:next,time:'',title:c?.nome||v.nome||'Contacto',detail:'Próximo contacto da visita',status:'A acompanhar'})}
+    result.push({...fields,id:v.id,kind:'visit',date:day,time:v.hora?String(v.hora).slice(0,5):'',title:visitDisplayTitle(v,c),detail:v.tipo||'Visita comercial',status:v.estado||'Por definir'});
+    const key=(v.contacto?'client:'+String(v.contacto):'visit:'+String(v.id))+'|'+next;
+    if(next&&status!=='cancelada'&&!followed.has(key)){followed.add(key);result.push({...fields,id:v.id,kind:'follow',date:next,time:'',title:visitDisplayTitle(v,c,'Contacto'),detail:'Próximo contacto da visita',status:'A acompanhar'})}
   }
   for(const c of clients){const op=clientOpportunity(c);if(!op||!op.proximaData||opportunityClosed(op.etapa))continue;result.push({...clientFields(c,op.responsavel||c.resp),id:c.id,kind:'opportunity',date:op.proximaData,time:'',title:c.nome,detail:op.proximaAcao||'Próxima ação de oportunidade',status:'A acompanhar'})}
   return result.sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99')||String(a.title).localeCompare(String(b.title),'pt'));
