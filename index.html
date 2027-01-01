@@ -668,7 +668,7 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .opportunity-stage .channel-track{margin:0;width:100%}.opportunity-stage .channel-track i{background:var(--gold)}
 .opportunity-stage:hover,.commercial-alert-card:hover,.stage-selected{border-color:var(--gold);background:#29392e}
 .commercial-alert-card.has-alerts{border-left:3px solid var(--gold)}
-.opportunity-table{min-width:860px}.commercial-alert-table{min-width:710px}.opportunity-table td,.commercial-alert-table td{vertical-align:middle;white-space:normal;overflow-wrap:anywhere}
+.opportunity-table{min-width:860px}.opportunity-table td .actions{flex-wrap:wrap}.commercial-alert-table{min-width:710px}.opportunity-table td,.commercial-alert-table td{vertical-align:middle;white-space:normal;overflow-wrap:anywhere}
 .opportunity-pill,.commercial-priority{display:inline-block;font-size:12px;border:1px solid var(--b);border-radius:6px;padding:5px 8px;white-space:normal}
 .opportunity-pill.won,.commercial-priority.follow{color:#87d3a6;border-color:#587f65}.opportunity-pill.lost,.commercial-priority.urgent,.commercial-overdue{color:#ed9a92;border-color:#a45e56;font-weight:600}.commercial-priority.attention{color:var(--gold);border-color:#88774e}
 #opportunitySearch{flex:1 1 270px;max-width:420px;min-width:180px}
@@ -1461,10 +1461,10 @@ function dashboardClientCities(){
 let clientCityFilter='',clientClassFilter='',clientChannelFilter='',clientDistributorFilter='';
 function bindCityClients(){
   document.querySelectorAll('[data-distributor-contacts]').forEach(button=>button.onclick=()=>{
-    clientDistributorFilter=button.dataset.distributorContacts;clientClassFilter=button.dataset.distributorClass||'';clientCityFilter='';clientChannelFilter='';window.cs='';page='clientes';render();
+    clientDistributorFilter=button.dataset.distributorContacts;clientClassFilter=button.dataset.distributorClass||'todos';clientCityFilter='';clientChannelFilter='';window.cs='';page='clientes';render();
   });
   document.querySelectorAll('[data-channel-contacts]').forEach(button=>button.onclick=()=>{
-    clientChannelFilter=button.dataset.channelContacts;clientClassFilter=button.dataset.channelClass||'';clientCityFilter='';clientDistributorFilter='';window.cs='';page='clientes';render();
+    clientChannelFilter=button.dataset.channelContacts;clientClassFilter=button.dataset.channelClass||'todos';clientCityFilter='';clientDistributorFilter='';window.cs='';page='clientes';render();
   });
   document.querySelectorAll('[data-client-class]').forEach(button=>button.onclick=()=>{
     clientClassFilter=button.dataset.clientClass;clientCityFilter='';clientChannelFilter='';clientDistributorFilter='';window.cs='';page='clientes';render();
@@ -1472,7 +1472,7 @@ function bindCityClients(){
   document.querySelectorAll('[data-city-clients]').forEach(button=>{
     button.onclick=()=>{
       clientCityFilter=button.dataset.cityClients;
-      clientClassFilter='';clientChannelFilter='';clientDistributorFilter='';
+      clientClassFilter='todos';clientChannelFilter='';clientDistributorFilter='';
       window.cs='';
       page='clientes';
       render();
@@ -2051,7 +2051,7 @@ const distributorGroups=clientDistributorStats(clients);
 if(clientDistributorFilter&&!distributorGroups.some(g=>g.key===clientDistributorFilter))clientDistributorFilter='';
 if(clientChannelFilter&&!channels.some(c=>c.key===clientChannelFilter))clientChannelFilter='';
 if(clientCityFilter&&!cities.some(c=>c.key===clientCityFilter))clientCityFilter='';
-let list=clients.filter(c=>(!clientCityFilter||clientCityDimension(c).key===clientCityFilter)&&(!clientClassFilter||clientClassification(c)===clientClassFilter)&&(!clientChannelFilter||clientChannelDimension(c).key===clientChannelFilter)&&(!clientDistributorFilter||clientDistributorDimension(c).key===clientDistributorFilter)&&[
+let list=clients.filter(c=>(!clientCityFilter||clientCityDimension(c).key===clientCityFilter)&&(clientClassFilter==='todos'||(clientClassFilter?clientClassification(c)===clientClassFilter:clientClassification(c)!=='prospecto'))&&(!clientChannelFilter||clientChannelDimension(c).key===clientChannelFilter)&&(!clientDistributorFilter||clientDistributorDimension(c).key===clientDistributorFilter)&&[
 c.nome,c.empresa,c.local,c.cidade,c.estado,c.telefone,c.email,c.tipo,clientProductData(c.refs).distribuidor?clientDistributorName(clientProductData(c.refs).distribuidor):''
 ].map(dashNormalize).join(' ').includes(dashNormalize(s)));
 
@@ -2061,7 +2061,7 @@ return `<h1>Clientes</h1>
 <input id="searchClient" placeholder="Pesquisar cliente, cidade, distribuidor..." value="${esc(s)}">
 <select id="clientCityFilter" aria-label="Filtrar clientes por cidade"><option value="">Todas as cidades</option>
 ${cities.map(c=>`<option value="${esc(c.key)}" ${clientCityFilter===c.key?'selected':''}>${esc(c.label)} (${c.count})</option>`).join('')}</select>
-<select id="clientClassFilter" aria-label="Filtrar classificação"><option value="">Todas as classificações</option>
+<select id="clientClassFilter" aria-label="Filtrar classificação"><option value="">Clientes e por classificar</option><option value="todos" ${clientClassFilter==='todos'?'selected':''}>Todos os contactos</option>
 ${clientClassKeys.map(k=>`<option value="${k}" ${clientClassFilter===k?'selected':''}>${clientClassPlural[k]}</option>`).join('')}</select>
 <select id="clientChannelFilter" aria-label="Filtrar por canal ou tipo"><option value="">Todos os canais</option>
 ${channels.map(c=>`<option value="${esc(c.key)}" ${clientChannelFilter===c.key?'selected':''}>${esc(c.label)}</option>`).join('')}</select>
@@ -2256,17 +2256,20 @@ function clientProductsView(refs){
   </section>`;
 }
 
-function openClient(id){
+function openClient(id=null,{prospect=false}={}){
 if(role!=='admin')return;
 editing=id?clients.find(c=>c.id===id):{};
 if(!editing)return;
+const isProspect=prospect&&(!id||clientClassification(editing)==='prospecto');
 
-$('modalTitle').textContent=id?'Editar ficha de cliente':'Novo cliente';
+$('modalTitle').textContent=isProspect?(id?'Editar ficha de prospecto':'Novo prospecto'):(id?'Editar ficha de cliente':'Novo cliente');
 
 $('modalBody').innerHTML=`<form id="clientForm">
 <div class="form-grid">
 ${cf.filter(([k])=>k!=='refs'&&k!=='potnotas').map(([k,l,t])=>{
 let val=editing[k]??'';
+if(k==='nome'&&isProspect)return `<div class="field"><label for="prospectName">Nome do prospecto *</label><input id="prospectName" name="nome" required value="${esc(val)}"></div>`;
+if(k==='classificacaoComercial'&&isProspect)return '<div class="field"><label>Classificação comercial</label><input name="classificacaoComercial" type="hidden" value="prospecto"><span class="client-class-pill class-prospecto">Prospecto</span></div>';
 if(k==='classificacaoComercial')return `<div class="field"><label for="clientClassification">Classificação comercial</label><select name="classificacaoComercial" id="clientClassification">${clientClassKeys.map(k=>`<option value="${k}" ${clientClassification(editing)===k?'selected':''}>${clientClassLabels[k]}</option>`).join('')}</select></div>`;
 if(k==='tipo'){
   const current=String(val);
@@ -2286,18 +2289,20 @@ return t==='textarea'
 ${clientDistributorField(clientProductData(editing.refs).distribuidor)}
 ${clientProductsEditor(editing.refs)}
 </div>
-<button type="submit">Guardar cliente</button>
+<div class="toolbar"><button type="submit">${isProspect?(id?'Guardar prospecto':'Guardar e acompanhar prospecto'):'Guardar cliente'}</button><button type="button" class="ghost" id="cancelClientForm">Cancelar</button></div>
 </form>`;
 
 $('modal').classList.remove('hidden');
 const saveClientRefs=bindClientProducts(editing.refs);
+$('cancelClientForm').onclick=()=>isProspect&&id?viewClient(id):close();
 
 $('clientForm').onsubmit=async e=>{
 e.preventDefault();
 
 let d=Object.fromEntries(new FormData(e.target).entries());
 
-if(!d.nome.trim())return alert('Indica o nome do cliente.');
+if(!d.nome.trim())return alert(isProspect?'Indica o nome do prospecto.':'Indica o nome do cliente.');
+d.nome=d.nome.trim();
 d.morada=d.morada.trim();
 d.codigo_postal=d.codigo_postal.trim();
 const classification=normalizeClientClass(d.classificacaoComercial)||clientClassification(editing);
@@ -2312,12 +2317,25 @@ d.updated_at=new Date().toISOString();
 
 if(role==='admin'&&!id)d.owner_id=user.id;
 
-let r=id
-?await db.from('contactos').update(d).eq('id',id)
-:await db.from('contactos').insert(d);
-
-if(r.error)return err(r.error);
-
+const submit=e.target.querySelector('button[type="submit"]');
+if(submit.disabled)return;
+submit.disabled=true;
+let r;
+try{
+  if(isProspect){
+    const query=id?db.from('contactos').update(d).eq('id',id):db.from('contactos').insert(d);
+    r=await query.select('*').single();
+  }else{
+    r=id?await db.from('contactos').update(d).eq('id',id):await db.from('contactos').insert(d);
+  }
+  if(r.error)throw r.error;
+}catch(error){submit.disabled=false;return err(error)}
+if(isProspect){
+  clients=[...clients.filter(c=>c.id!==r.data.id),r.data].sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt'));
+  if(id){render();viewClient(r.data.id);}
+  else{opportunityStageFilter='';opportunitySearch='';render();openOpportunity(r.data.id);}
+  return;
+}
 close();
 await refresh();
 };
@@ -2422,18 +2440,20 @@ function viewClient(id,returnDistributorId=null){
 let c=clients.find(x=>x.id===id);
 if(!c)return;
 
-$('modalTitle').textContent='Ficha de cliente · '+c.nome;
+$('modalTitle').textContent=(clientClassification(c)==='prospecto'?'Ficha de prospecto · ':'Ficha de cliente · ')+c.nome;
 
 $('modalBody').innerHTML=`${role==='admin'&&returnDistributorId?'<div class="toolbar"><button type="button" class="ghost" id="backToAssignedDistributor">← Voltar à ficha do distribuidor</button></div>':''}<div class="form-grid client-detail-grid">
 ${cf.filter(([k])=>k!=='refs'&&k!=='classificacaoComercial'&&(k==='morada'||k==='codigo_postal'||c[k])).map(([k,l])=>
 `<div class="field"><label>${esc(l)}</label><div class="client-detail-value">${esc(c[k]||'—')}</div></div>`
 ).join('')}
 <div class="field"><label>Classificação comercial</label>${clientClassPill(c)}</div>
-</div>${clientDistributorView(c)}${clientOpportunityView(c)}${clientProductsView(c.refs)}${commercialConditionsView('cliente',c)}${purchaseHistory('cliente',id)}`;
+</div>${role==='admin'&&clientClassification(c)==='prospecto'?'<div class="toolbar"><button type="button" id="editProspect" class="secondary">Editar ficha de prospecto</button><button type="button" id="convertProspectFromCard">Converter em cliente</button></div>':''}${clientDistributorView(c)}${clientOpportunityView(c)}${clientProductsView(c.refs)}${commercialConditionsView('cliente',c)}${purchaseHistory('cliente',id)}`;
 if(role==='admin'){
   $('manageClientDistributor').onclick=()=>openClientDistributor(id,returnDistributorId);
   if($('manageCommercialConditions'))$('manageCommercialConditions').onclick=()=>openCommercialConditions('cliente',id,returnDistributorId);
   $('manageOpportunity').onclick=()=>openOpportunity(id,true,returnDistributorId);
+  if($('editProspect'))$('editProspect').onclick=()=>openClient(id,{prospect:true});
+  if($('convertProspectFromCard'))$('convertProspectFromCard').onclick=e=>convertProspect(id,e.currentTarget);
   if(returnDistributorId)$('backToAssignedDistributor').onclick=()=>viewDistributor(returnDistributorId);
 }
 bindPurchaseHistory('cliente',id);
@@ -4195,7 +4215,7 @@ function bindEmailsPage(){
   $('copyFilteredEmails').onclick=()=>copyClientEmails(current());
 }
 
-// Oportunidade comercial: uma ficha de acompanhamento por contacto existente.
+// Oportunidade comercial: o prospecto é um contacto classificado, convertido sem duplicar a ficha.
 const opportunityStages=[['identificado','Prospecto identificado'],['contacto','Primeiro contacto'],['reuniao','Reunião comercial'],['prova','Prova de vinhos'],['proposta','Proposta comercial'],['primeira_encomenda','Primeira encomenda'],['conquistado','Cliente conquistado'],['perdido','Não convertido']];
 const opportunityLabels=Object.fromEntries(opportunityStages);
 const opportunityClosed=stage=>['conquistado','perdido'].includes(stage);
@@ -4246,17 +4266,19 @@ function dashboardOpportunities(){
 }
 function opportunitiesPage(){
   const all=opportunityRows(),stats=opportunityStats(all),today=lisbonDate();
-  const list=all.filter(({client,op})=>(!opportunityStageFilter||op.etapa===opportunityStageFilter)&&dashNormalize([client.nome,client.empresa,clientDistributorName(clientProductData(client.refs).distribuidor),op.responsavel,op.decisor,op.proximaAcao,op.tipo,op.origem,...op.produtosInteresse.map(currentClientProductName)].join(' ')).includes(dashNormalize(opportunitySearch)));
+  const list=all.filter(({client,op})=>(opportunityStageFilter==='todos'||(opportunityStageFilter?op.etapa===opportunityStageFilter:!opportunityClosed(op.etapa)))&&dashNormalize([client.nome,client.empresa,clientDistributorName(clientProductData(client.refs).distribuidor),op.responsavel,op.decisor,op.proximaAcao,op.tipo,op.origem,...op.produtosInteresse.map(currentClientProductName)].join(' ')).includes(dashNormalize(opportunitySearch)));
   const peak=Math.max(1,...Object.values(stats.counts));
-  return `<h1>Oportunidades comerciais</h1><p class="subtitle">Acompanhamento de contactos e negociações</p>
+  return `<h1>Oportunidades comerciais</h1><p class="subtitle">Registo e acompanhamento de prospectos até à conquista do cliente</p>
   <div class="cards commercial-kpis">${metrics('Em acompanhamento',stats.open)}${metrics('Clientes conquistados',stats.won)}${metrics('Valor estimado em aberto',money(stats.value/100),'Estimativa, não faturação')}${metrics('Ações em atraso',stats.overdue)}</div>
-  <section class="panel"><div class="rappel-heading"><h2>Funil comercial</h2><button id="newOpportunity" type="button">+ Nova oportunidade</button></div>
+  <section class="panel"><div class="rappel-heading"><h2>Funil comercial</h2><div class="actions"><button id="linkOpportunity" type="button" class="ghost">Associar contacto existente</button><button id="newOpportunity" type="button">+ Novo prospecto</button></div></div>
   <div class="opportunity-funnel">${opportunityStages.map(([key,label])=>`<button type="button" class="opportunity-stage ${opportunityStageFilter===key?'stage-selected':''}" data-opportunity-stage="${key}" aria-pressed="${opportunityStageFilter===key}"><span>${label}</span><b>${stats.counts[key]}</b><span class="channel-track"><i style="width:${stats.counts[key]*100/peak}%"></i></span></button>`).join('')}</div></section>
-  <section class="panel"><div class="toolbar"><input id="opportunitySearch" aria-label="Pesquisar oportunidades" placeholder="Pesquisar cliente, distribuidor, responsável..." value="${esc(opportunitySearch)}"><select id="opportunityStageFilter" aria-label="Etapa"><option value="">Todas as etapas</option>${opportunityStages.map(([k,l])=>`<option value="${k}" ${opportunityStageFilter===k?'selected':''}>${l}</option>`).join('')}</select><span class="muted">${list.length} oportunidades</span></div>
-  <div class="table-wrap"><table class="opportunity-table"><thead><tr><th>Contacto / Distribuidor</th><th>Etapa</th><th>Responsável</th><th>Próxima ação</th><th>Data</th><th>Valor estimado</th><th>Ações</th></tr></thead><tbody>${list.map(({client,op})=>`<tr><td><b>${esc(client.nome)}</b><br><span class="muted">${esc(clientDistributorName(clientProductData(client.refs).distribuidor))}</span></td><td><span class="opportunity-pill ${op.etapa==='conquistado'?'won':op.etapa==='perdido'?'lost':''}">${opportunityLabels[op.etapa]}</span>${op.prioridade?`<br><small class="opportunity-priority ${op.prioridade==='Alta'?'high':''}">Prioridade ${esc(op.prioridade.toLowerCase())}</small>`:''}</td><td>${esc(op.responsavel||client.resp||'—')}${op.decisor?`<br><small class="muted">Decisor: ${esc(op.decisor)}</small>`:''}</td><td>${esc(op.proximaAcao||'—')}</td><td class="${op.proximaData&&op.proximaData<today&&!opportunityClosed(op.etapa)?'commercial-overdue':''}">${op.proximaData?dt(op.proximaData):'—'}</td><td>${op.valorCentimos===null?'—':money(op.valorCentimos/100)}${op.probabilidade!==null?`<br><small class="muted">${op.probabilidade}% de probabilidade</small>`:''}${op.garrafasEstimadas!==null?`<br><small class="muted">${op.garrafasEstimadas} garrafas</small>`:''}</td><td><div class="actions"><button class="ghost" data-opportunity-client="${esc(client.id)}">Ficha</button><button class="secondary" data-opportunity-edit="${esc(client.id)}">Editar</button></div></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Não existem oportunidades nesta seleção.</td></tr>'}</tbody></table></div></section>`;
+  <section class="panel"><div class="toolbar"><input id="opportunitySearch" aria-label="Pesquisar oportunidades" placeholder="Pesquisar cliente, distribuidor, responsável..." value="${esc(opportunitySearch)}"><select id="opportunityStageFilter" aria-label="Etapa"><option value="">Em acompanhamento</option><option value="todos" ${opportunityStageFilter==='todos'?'selected':''}>Todas as etapas (histórico)</option>${opportunityStages.map(([k,l])=>`<option value="${k}" ${opportunityStageFilter===k?'selected':''}>${l}</option>`).join('')}</select><span class="muted">${list.length} oportunidades</span></div>
+  <div class="table-wrap"><table class="opportunity-table"><thead><tr><th>Contacto / Distribuidor</th><th>Etapa</th><th>Responsável</th><th>Próxima ação</th><th>Data</th><th>Valor estimado</th><th>Ações</th></tr></thead><tbody>${list.map(({client,op})=>`<tr><td><b>${esc(client.nome)}</b><br><span class="muted">${esc(clientDistributorName(clientProductData(client.refs).distribuidor))}</span></td><td><span class="opportunity-pill ${op.etapa==='conquistado'?'won':op.etapa==='perdido'?'lost':''}">${opportunityLabels[op.etapa]}</span>${op.prioridade?`<br><small class="opportunity-priority ${op.prioridade==='Alta'?'high':''}">Prioridade ${esc(op.prioridade.toLowerCase())}</small>`:''}</td><td>${esc(op.responsavel||client.resp||'—')}${op.decisor?`<br><small class="muted">Decisor: ${esc(op.decisor)}</small>`:''}</td><td>${esc(op.proximaAcao||'—')}</td><td class="${op.proximaData&&op.proximaData<today&&!opportunityClosed(op.etapa)?'commercial-overdue':''}">${op.proximaData?dt(op.proximaData):'—'}</td><td>${op.valorCentimos===null?'—':money(op.valorCentimos/100)}${op.probabilidade!==null?`<br><small class="muted">${op.probabilidade}% de probabilidade</small>`:''}${op.garrafasEstimadas!==null?`<br><small class="muted">${op.garrafasEstimadas} garrafas</small>`:''}</td><td><div class="actions"><button class="ghost" data-opportunity-client="${esc(client.id)}">Ficha</button><button class="secondary" data-opportunity-edit="${esc(client.id)}">Editar</button>${clientClassification(client)==='prospecto'? `<button type="button" data-opportunity-convert="${esc(client.id)}">Converter em cliente</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Não existem oportunidades nesta seleção.</td></tr>'}</tbody></table></div></section>`;
 }
 function bindOpportunities(){
-  $('newOpportunity').onclick=()=>openOpportunity();
+  $('newOpportunity').onclick=()=>openClient(null,{prospect:true});
+  $('linkOpportunity').onclick=()=>openOpportunity();
+  document.querySelectorAll('[data-opportunity-convert]').forEach(b=>b.onclick=()=>convertProspect(b.dataset.opportunityConvert,b));
   $('opportunityStageFilter').onchange=e=>{opportunityStageFilter=e.target.value;render()};
   $('opportunitySearch').oninput=e=>{opportunitySearch=e.target.value;const pos=e.target.selectionStart;render();$('opportunitySearch').focus();$('opportunitySearch').setSelectionRange(pos,pos)};
   document.querySelectorAll('[data-opportunity-stage]').forEach(b=>b.onclick=()=>{opportunityStageFilter=opportunityStageFilter===b.dataset.opportunityStage?'':b.dataset.opportunityStage;render()});
@@ -4291,13 +4313,13 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
   const client=id?clients.find(c=>c.id===id):null;
   if(id&&!client)return;
   if(!client){
-    $('modalTitle').textContent='Nova oportunidade';
-    $('modalBody').innerHTML=`<form id="chooseOpportunityClient"><div class="field"><label for="opportunityClientSelect">Contacto existente *</label><select required id="opportunityClientSelect"><option value="">Escolher cliente ou prospecto</option>${clients.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)} · ${clientClassLabels[clientClassification(c)]}${clientOpportunity(c)?' · '+opportunityLabels[clientOpportunity(c).etapa]:''}</option>`).join('')}</select></div>${!clients.length?'<p class="muted">Cria primeiro uma ficha na página Clientes.</p>':''}<button type="submit" ${!clients.length?'disabled':''}>Continuar</button></form>`;
+    $('modalTitle').textContent='Associar contacto existente';
+    $('modalBody').innerHTML=`<form id="chooseOpportunityClient"><div class="field"><label for="opportunityClientSelect">Contacto existente *</label><select required id="opportunityClientSelect"><option value="">Escolher cliente ou prospecto</option>${clients.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)} · ${clientClassLabels[clientClassification(c)]}${clientOpportunity(c)?' · '+opportunityLabels[clientOpportunity(c).etapa]:''}</option>`).join('')}</select></div>${!clients.length?'<p class="muted">Ainda não existem contactos. Usa Novo prospecto para criar uma ficha.</p>':''}<button type="submit" ${!clients.length?'disabled':''}>Continuar</button></form>`;
     $('chooseOpportunityClient').onsubmit=e=>{e.preventDefault();if($('opportunityClientSelect').value)openOpportunity($('opportunityClientSelect').value)};
     $('modal').classList.remove('hidden');return;
   }
   const op=clientOpportunity(client)||normalizeOpportunity({etapa:'identificado',responsavel:client.resp||'',decisor:client.pessoa_contacto||''});
-  $('modalTitle').textContent='Oportunidade · '+client.nome;
+  $('modalTitle').textContent=(clientClassification(client)==='prospecto'?'Prospecto · ':'Oportunidade · ')+client.nome;
   $('modalBody').innerHTML=`<form id="opportunityForm">
     <div class="opportunity-contact-summary"><div><label>Cliente / prospecto</label><b>${esc(client.nome)} · ${clientClassLabels[clientClassification(client)]}</b></div><div><label>Distribuidor atribuído</label><b>${esc(clientDistributorName(clientProductData(client.refs).distribuidor))}</b></div><div><label>Canal / Cidade</label><b>${esc([client.tipo,dashCity(client,false)].filter(Boolean).join(' · ')||'—')}</b></div></div>
     <section class="opportunity-form-section"><h3>1. Estratégia comercial</h3><div class="form-grid">
@@ -4327,8 +4349,8 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
       ${opportunitySelect('motivoPerda','Motivo de não concretização (se aplicável)',op.motivoPerda)}
       <div class="field span3"><label>Notas da oportunidade</label><textarea name="notas" rows="3">${esc(op.notas)}</textarea></div>
     </div></section>
-    <p class="muted opportunity-save-note">Ao selecionar «Cliente conquistado», a classificação da ficha passa a Cliente. Nenhuma venda é criada automaticamente.</p><p id="opportunityMessage" role="alert" aria-live="polite"></p>
-    <div class="toolbar opportunity-form-actions"><button type="submit" id="saveOpportunity">Guardar oportunidade</button><button type="button" class="ghost" id="cancelOpportunity">Cancelar</button></div></form>`;
+    <p class="muted opportunity-save-note">${clientClassification(client)==='prospecto'?'Ao converter, a mesma ficha passa à lista de clientes e o acompanhamento fica no histórico de oportunidades. Nenhuma venda é criada automaticamente.':'Nenhuma venda é criada automaticamente.'}</p><p id="opportunityMessage" role="alert" aria-live="polite"></p>
+    <div class="toolbar opportunity-form-actions"><button type="submit" id="saveOpportunity">Guardar oportunidade</button>${clientClassification(client)==='prospecto'?'<button type="submit" class="secondary" id="convertOpportunity">Converter em cliente</button>':''}<button type="button" class="ghost" id="cancelOpportunity">Cancelar</button></div></form>`;
   $('modal').classList.remove('hidden');
   const form=$('opportunityForm'),save=$('saveOpportunity'),message=$('opportunityMessage');
   const readOpportunityProducts=bindOpportunityProducts(op.produtosInteresse);
@@ -4339,24 +4361,51 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
   form.onsubmit=async e=>{
     e.preventDefault();if(role!=='admin'||save.disabled)return;
     const fields=Object.fromEntries(new FormData(form));
+    if(e.submitter?.id==='convertOpportunity')fields.etapa='conquistado';
+    const converting=clientClassification(client)==='prospecto'&&fields.etapa==='conquistado';
+    if(converting&&!confirm('Converter '+client.nome+' em cliente? A ficha e o histórico serão mantidos.'))return;
     const raw=String(fields.valor??'').trim(),cents=raw===''?null:Math.round(Number(raw)*100);
     const probRaw=String(fields.probabilidade??'').trim(),qtyRaw=String(fields.garrafasEstimadas??'').trim();
     const prob=probRaw===''?null:opportunityInt(Number(probRaw),100),qty=qtyRaw===''?null:opportunityInt(Number(qtyRaw),1000000000);
     if(!Object.hasOwn(opportunityLabels,fields.etapa)||cents!==null&&(!Number.isSafeInteger(cents)||cents<0||cents>100000000000)||[fields.proximaData,fields.ultimoContacto,fields.fechoPrevisto].some(date=>date&&!crmDate(date))||fields.ultimoContacto>lisbonDate()||probRaw!==''&&prob===null||qtyRaw!==''&&qty===null){message.textContent='Verifica a etapa, datas, valor, quantidade e probabilidade (0–100%).';return;}
     const next=normalizeOpportunity({...fields,valorCentimos:cents,probabilidade:prob,garrafasEstimadas:qty,produtosInteresse:readOpportunityProducts(),atualizadoEm:lisbonDate()});
-    const data=clientProductData(client.refs);
-    const classification=next.etapa==='conquistado'?'cliente':data.classificacaoComercial||clientClassification(client);
-    const oldRefs=client.refs;
-    const refs=serializeClientProducts(data.produtos,data.notas,classification,data.distribuidor,next,data.condicoes);
-    save.disabled=true;message.textContent='A guardar…';
-    try{
-      let request=db.from('contactos').update({refs,updated_at:new Date().toISOString()}).eq('id',id);
-      request=oldRefs==null?request.is('refs',null):request.eq('refs',oldRefs);
-      const result=await request.select('id').single();if(result.error)throw result.error;
-    }catch(error){message.textContent='Não foi possível guardar. '+(error.message||'Tenta novamente.');save.disabled=false;return;}
-    client.refs=refs;render();
+    const convertButton=$('convertOpportunity');
+    save.disabled=true;if(convertButton)convertButton.disabled=true;message.textContent='A guardar…';
+    try{await persistOpportunity(client,next)}
+    catch(error){message.textContent='Não foi possível guardar. '+(error.message||'Tenta novamente.');save.disabled=false;if(convertButton)convertButton.disabled=false;return;}
+    if(converting){showConvertedClient(client);return;}
+    render();
     if(form.isConnected!==false&&!$('modal').classList.contains('hidden')){if(fromClient)viewClient(id,returnDistributorId);else close()}
   };
+}
+// A conversão é uma atualização da mesma ficha (contactos.id permanece igual).
+async function persistOpportunity(client,next){
+  if(role!=='admin')throw Error('Sem permissão para guardar a oportunidade.');
+  const data=clientProductData(client.refs),oldRefs=client.refs;
+  const classification=next.etapa==='conquistado'?'cliente':data.classificacaoComercial||clientClassification(client);
+  const refs=serializeClientProducts(data.produtos,data.notas,classification,data.distribuidor,next,data.condicoes);
+  const updated_at=new Date().toISOString();
+  let query=db.from('contactos').update({refs,updated_at}).eq('id',client.id);
+  query=oldRefs==null?query.is('refs',null):query.eq('refs',oldRefs);
+  const result=await query.select('id').single();
+  if(result.error)throw result.error;
+  client.refs=refs;client.updated_at=updated_at;
+}
+function showConvertedClient(client){
+  close();opportunityStageFilter='';opportunitySearch='';
+  clientCityFilter='';clientChannelFilter='';clientDistributorFilter='';clientClassFilter='cliente';window.cs=client.nome;
+  goToModule('clientes');
+}
+async function convertProspect(id,button){
+  if(role!=='admin'||button?.disabled)return;
+  const client=clients.find(c=>c.id===id);
+  if(!client||clientClassification(client)!=='prospecto')return;
+  if(!confirm('Converter '+client.nome+' em cliente? A ficha e o histórico serão mantidos.'))return;
+  if(button)button.disabled=true;
+  const next=normalizeOpportunity({...clientOpportunity(client),etapa:'conquistado',atualizadoEm:lisbonDate()});
+  try{await persistOpportunity(client,next)}
+  catch(error){if(button)button.disabled=false;err(error);return}
+  showConvertedClient(client);
 }
 // Alertas calculados a partir dos registos carregados; não enviam mensagens externas.
 const commercialAlertCategories=[['compras','Compras sem registo recente'],['objetivos','Objetivos de distribuidores'],['visitas','Visitas em atraso'],['prospectos','Acompanhamento comercial'],['stock','Stock a repor'],['rappel','Próximos escalões de rappel']];
