@@ -630,6 +630,14 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .client-distributor-view{margin-top:8px}
 .client-distributor-view h2{margin-bottom:6px}
 #clientDistributorForm .toolbar{margin-bottom:0}
+
+.distributor-clients-view{margin-top:8px}
+.distributor-clients-view .client-distributor-head{margin-bottom:10px}
+.distributor-clients-view .client-distributor-head h2{margin-bottom:0}
+.distributor-clients-table{width:100%;min-width:540px}
+.distributor-clients-table td,.distributor-clients-table th{padding:9px 8px;vertical-align:middle}
+.distributor-clients-table td:first-child{min-width:130px;overflow-wrap:anywhere}
+.distributor-clients-table td:last-child{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1932,7 +1940,7 @@ function clientDistributorView(client){
   return `<section class="client-products client-distributor-view"><div class="client-distributor-head"><div><h2>Distribuidor atribuído</h2><b>${esc(clientDistributorName(assigned))}</b></div>
   ${role==='admin'?`<button id="manageClientDistributor" type="button" class="secondary">${assigned?'Alterar distribuidor':'+ Atribuir distribuidor'}</button>`:''}</div></section>`;
 }
-function openClientDistributor(id){
+function openClientDistributor(id,returnDistributorId=null){
   if(role!=='admin')return;
   const client=clients.find(c=>c.id===id);
   if(!client)return;
@@ -1945,7 +1953,7 @@ function openClientDistributor(id){
     <div class="toolbar"><button id="saveClientDistributor" type="submit" ${distributorError?'disabled':''}>Guardar atribuição</button><button type="button" class="ghost" id="cancelClientDistributor">Voltar à ficha</button></div>
   </form>`;
   $('modal').classList.remove('hidden');
-  $('cancelClientDistributor').onclick=()=>viewClient(id);
+  $('cancelClientDistributor').onclick=()=>viewClient(id,returnDistributorId);
   const form=$('clientDistributorForm'),save=$('saveClientDistributor'),message=$('clientDistributorMessage');
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -1960,7 +1968,7 @@ function openClientDistributor(id){
       const result=await request.select('id').single();
       if(result.error)throw result.error;
       client.refs=refs;
-      if(form.isConnected!==false&&!$('modal').classList.contains('hidden'))viewClient(id);
+      if(form.isConnected!==false&&!$('modal').classList.contains('hidden'))viewClient(id,returnDistributorId);
     }catch(error){
       message.textContent='Não foi possível guardar a atribuição. '+(error.message||'Tenta novamente.');
       save.disabled=false;
@@ -2189,19 +2197,22 @@ function bindPurchaseHistory(kind,id){
   };
 }
 
-function viewClient(id){
+function viewClient(id,returnDistributorId=null){
 let c=clients.find(x=>x.id===id);
 if(!c)return;
 
 $('modalTitle').textContent='Ficha de cliente · '+c.nome;
 
-$('modalBody').innerHTML=`<div class="form-grid">
+$('modalBody').innerHTML=`${role==='admin'&&returnDistributorId?'<div class="toolbar"><button type="button" class="ghost" id="backToAssignedDistributor">← Voltar à ficha do distribuidor</button></div>':''}<div class="form-grid">
 ${cf.filter(([k])=>k!=='refs'&&k!=='classificacaoComercial'&&c[k]).map(([k,l])=>
 `<div class="field"><label>${esc(l)}</label>${esc(c[k])}</div>`
 ).join('')}
 <div class="field"><label>Classificação comercial</label>${clientClassPill(c)}</div>
 </div>${clientDistributorView(c)}${clientProductsView(c.refs)}${purchaseHistory('cliente',id)}`;
-if(role==='admin')$('manageClientDistributor').onclick=()=>openClientDistributor(id);
+if(role==='admin'){
+  $('manageClientDistributor').onclick=()=>openClientDistributor(id,returnDistributorId);
+  if(returnDistributorId)$('backToAssignedDistributor').onclick=()=>viewDistributor(returnDistributorId);
+}
 bindPurchaseHistory('cliente',id);
 
 $('modal').classList.remove('hidden');
@@ -3462,6 +3473,23 @@ function bindDistributors(){
   $('activeFilter').onchange=filter;
 }
 
+// A carteira é derivada da ligação guardada na própria ficha de cliente.
+// Usa sempre o ID do distribuidor, mesmo quando o nome é alterado.
+function distributorAssignedClients(distributorId){
+  if(role!=='admin'||distributorId==null)return [];
+  return clients.filter(c=>clientProductData(c.refs).distribuidor?.id===String(distributorId))
+    .sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt',{sensitivity:'base'}));
+}
+function distributorClientsView(distributorId){
+  const assigned=distributorAssignedClients(distributorId);
+  return `<section class="client-products distributor-clients-view">
+    <div class="client-distributor-head"><h2>Clientes atribuídos</h2><span class="muted">${assigned.length} ${assigned.length===1?'ficha':'fichas'}</span></div>
+    ${assigned.length?`<div class="table-wrap"><table aria-label="Clientes atribuídos ao distribuidor" class="distributor-clients-table">
+      <thead><tr><th>Cliente / Empresa</th><th>Classificação</th><th>Cidade</th><th>Canal / Tipo</th><th>Ações</th></tr></thead>
+      <tbody>${assigned.map(c=>`<tr><td><b>${esc(c.nome||'—')}</b>${c.empresa&&c.empresa!==c.nome?`<br><span class="muted">${esc(c.empresa)}</span>`:''}</td><td>${clientClassPill(c)}</td><td>${esc(dashCity(c,false)||'—')}</td><td>${esc(c.tipo||'—')}</td><td><button type="button" class="ghost" data-assigned-client="${esc(c.id)}">Ficha</button></td></tr>`).join('')}</tbody>
+    </table></div>`:'<p class="muted">Ainda não existem clientes atribuídos a este distribuidor.</p>'}
+  </section>`;
+}
 function viewDistributor(id){
   if(role!=='admin')return;
   const item=distributors.find(d=>d.id===id);
@@ -3477,7 +3505,8 @@ function viewDistributor(id){
     ${fields.filter(([k])=>k==='observacoes'?distributorNotes(item):item[k]).map(([k,l])=>
       `<div class="field"><label>${l}</label>${esc(k==='observacoes'?distributorNotes(item):item[k])}</div>`).join('')}
     <div class="field"><label>Estado</label>${item.ativo?'Ativo':'Inativo'}</div>
-    </div>${purchaseHistory('distribuidor',id)}`;
+    </div>${distributorClientsView(id)}${purchaseHistory('distribuidor',id)}`;
+  document.querySelectorAll('#modalBody [data-assigned-client]').forEach(button=>button.onclick=()=>viewClient(button.dataset.assignedClient,id));
   bindPurchaseHistory('distribuidor',id);
   $('modal').classList.remove('hidden');
 }
