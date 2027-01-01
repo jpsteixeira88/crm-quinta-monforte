@@ -682,6 +682,20 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 #opportunityForm .span3{grid-column:1/-1}
 .opportunity-view-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px;margin-top:12px;padding-top:12px;border-top:1px solid var(--b)}
 .opportunity-view-details label{display:block;color:var(--m);font-size:12px;margin-bottom:4px}.opportunity-view-details span{white-space:pre-line;overflow-wrap:anywhere}
+
+/* Objetivos, agenda e avaliação comercial */
+.goal-kpis{grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:10px}
+.goal-table{min-width:680px;font-variant-numeric:tabular-nums}.goal-table th,.goal-table td{vertical-align:middle}.goal-table th[scope="row"]{color:var(--t)}.goal-table tfoot{background:var(--p2);font-weight:bold}
+.goal-table .rappel-bar{min-width:75px}
+#content[data-module="objetivos"],#content[data-module="agenda"]{width:100%;max-width:none}
+.agenda-toolbar{flex-wrap:wrap}.agenda-modes{display:flex;gap:4px}.agenda-range{text-transform:capitalize;flex:1;min-width:140px}.agenda-toolbar #agendaDate{width:auto;max-width:160px}
+.agenda-grid{display:grid;gap:7px;align-items:start}.agenda-week,.agenda-month{grid-template-columns:repeat(7,minmax(128px,1fr));min-width:940px}.agenda-day{grid-template-columns:1fr;min-width:0}
+.agenda-day-cell{background:var(--p2);border:1px solid var(--b);border-radius:8px;min-height:180px;padding:8px;min-width:0}.agenda-month .agenda-day-cell{min-height:126px}.agenda-day-cell.today{border-color:var(--gold)}.agenda-day-cell.outside-month{opacity:.6}
+.agenda-day-heading{display:flex;gap:5px;align-items:center;justify-content:space-between;margin-bottom:8px}.agenda-day-heading button{font-size:12px;padding:5px 6px;text-transform:capitalize;white-space:normal}.agenda-day-heading button:last-child{flex-shrink:0}
+.agenda-event{display:flex;flex-direction:column;gap:5px;text-align:left;background:var(--p);border:1px solid var(--b);border-left:3px solid var(--gold);color:var(--t);padding:8px;width:100%;margin-bottom:6px;min-width:0;font-size:12px;border-radius:6px;overflow-wrap:anywhere;white-space:normal}.agenda-event b{font-size:13px}.agenda-event small,.agenda-event-time{font-size:10px;color:var(--m)}.agenda-event.done{border-left-color:#87d3a6}.agenda-event.cancelled{opacity:.55;border-left-color:#9c9d9a}.agenda-event.overdue{border-left-color:#ed9a92}.agenda-event:hover{border-color:var(--gold)}
+.agenda-empty{display:block;color:var(--m);font-size:12px;padding:8px 0}.agenda-more{width:100%;font-size:12px}.agenda-day .agenda-event{font-size:14px}.agenda-day .agenda-day-cell{min-height:150px}
+.distributor-evaluation-cards{grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:8px;margin-top:12px}.distributor-evaluation-cards .card{padding:10px}.distributor-evaluation-cards .metric{font-size:18px;overflow-wrap:anywhere}.evaluation-status{border:1px solid var(--b);background:var(--p);padding:9px 10px;border-radius:7px}.evaluation-status.good{border-color:#5b946d;color:#87d3a6}.evaluation-status.attention{border-color:#88774e;color:var(--gold)}.evaluation-status.critical{border-color:#a45e56;color:#ed9a92}
+@media(max-width:600px){.goal-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.distributor-evaluation-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.agenda-range{flex-basis:100%}.agenda-week,.agenda-month{min-width:910px}.agenda-toolbar #agendaDate{max-width:150px}}
 </style>
 </head>
 <body>
@@ -721,6 +735,7 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 <div class="nav-heading"><span>Menu principal</span></div>
 <div class="nav-label admin-only">VISÃO GERAL</div>
 <button type="button" data-page="dashboard" class="nav-button admin-only active" aria-current="page"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.3"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.3"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.3"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.3"/></svg><span class="nav-text">Dashboard</span><span class="nav-indicator" aria-hidden="true"></span></button>
+<button type="button" data-page="objetivos" class="nav-button admin-only"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span class="nav-text">Objetivos 2027</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="comparador" class="nav-button admin-only" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4m0 16h16M8 16l4-5 4 2 4-7"/><path d="M16 6h4v4"/></svg><span class="nav-text">Comparador de vendas</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="relatorios" class="nav-button admin-only" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.5z"/><path d="M13 3.5V10h7M8 16v-3m4 3v-5m4 5v-2"/></svg><span class="nav-text">Relatórios</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <div class="nav-label">GESTÃO COMERCIAL</div>
@@ -728,6 +743,7 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 <button type="button" data-page="oportunidades" class="nav-button admin-only"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg><span class="nav-text">Oportunidades</span><span class="nav-indicator" aria-hidden="true"></span></button>
 
 <button type="button" data-page="visitas" class="nav-button"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4m9-4v4M3.5 10h17m-12 5 2.5 2.5 4.5-5"/></svg><span class="nav-text">Visitas</span><span class="nav-indicator" aria-hidden="true"></span></button>
+<button type="button" data-page="agenda" class="nav-button"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h2m4 0h4m-10 4h2m4 0h4"/></svg><span class="nav-text">Agenda comercial</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="distribuidores" class="nav-button admin-only" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h11v12H3zM14 9h4l3 4v4.5h-7"/><circle cx="7" cy="18.2" r="2"/><circle cx="18" cy="18.2" r="2"/></svg><span class="nav-text">Distribuidores</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="vendas" class="nav-button admin-only" ><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2"/><rect x="9" y="2.8" width="6" height="3.5" rx="1.2"/><path d="M8.5 11h7M8.5 15h7"/></svg><span class="nav-text">Vendas</span><span class="nav-indicator" aria-hidden="true"></span></button>
 <button type="button" data-page="rappel" class="nav-button admin-only"><svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="17" r="3"/><path d="M5 19 19 5"/></svg><span class="nav-text">Rappel</span><span class="nav-indicator" aria-hidden="true"></span></button>
@@ -1898,12 +1914,7 @@ ${dashboardClientCities()}
 ${dashboardDistributorMap()}
 ${dashboardRappelPanel()}
 ${dashboardComparison()}
-<div class="panel">
-<h2>Objetivo anual de referência — 250.000 €</h2>
-<div class="metric">${Math.min(100,annual/250000*100).toFixed(1)}%</div>
-<div class="bar"><i style="width:${Math.min(100,annual/250000*100)}%"></i></div>
-<p class="muted">${money(annual)} realizados de 250.000 €. Objetivo de referência.</p>
-</div>
+${dashboardCommercialObjectives()}
 <div class="panel">
 <div class="toolbar"><button id="compareShortcut">Comparar vendas de 2026 e 2027</button></div>
 <h2>Últimas encomendas</h2>
@@ -2327,7 +2338,7 @@ function visitsPage(){
 return `<h1>Visitas</h1>
 <p class="subtitle">Agenda e histórico de visitas comerciais</p>
 <div class="toolbar">
-<button id="addVisit">+ Registar visita</button>
+<button id="addVisit">+ Registar visita</button><button type="button" class="secondary" id="visitsAgendaOpen">Abrir agenda</button>
 </div>
 <div class="panel">
 <div class="table-wrap">
@@ -2367,7 +2378,7 @@ return `<tr>
 </div>
 </div>`;
 }
-function openVisit(id=null){
+function openVisit(id=null,preferredDate=null){
   const current = visits.find(v=>v.id===id) || null;
 
   $('modalTitle').textContent = current ? 'Editar visita' : 'Registar visita';
@@ -2380,7 +2391,7 @@ function openVisit(id=null){
   ${clients.map(c=>`<option value="${c.id}" ${current?.contacto===c.id?'selected':''}>${esc(c.nome)} — ${esc(c.local||'')}</option>`).join('')}
   </select></div>
   <div class="field"><label>Data *</label>
-  <input name="data" type="date" required value="${current?.data||new Date().toISOString().slice(0,10)}"></div>
+  <input name="data" type="date" required value="${current?.data||crmDate(preferredDate)||lisbonDate()}"></div>
   <div class="field"><label>Hora</label>
   <input name="hora" type="time" value="${current?.hora||''}"></div>
   <div class="field"><label>Tipo</label>
@@ -2391,6 +2402,7 @@ function openVisit(id=null){
   <select name="estado">
   ${['Realizada','Agendada','Cancelada'].map(x=>`<option ${current?.estado===x?'selected':''}>${x}</option>`).join('')}
   </select></div>
+  ${role==='admin'?`<div class="field"><label>Responsável comercial</label><input name="resp" list="visitResponsibleOptions" value="${esc(current?.resp||profile?.nome||user?.email||'')}" placeholder="Nome do comercial"><datalist id="visitResponsibleOptions">${[...new Set([...visits.map(v=>v.resp),...distributors.map(d=>distributorRappelData(d.observacoes).responsaveis[2027]),...clients.map(c=>clientOpportunity(c)?.responsavel)].filter(Boolean))].map(name=>`<option value="${esc(name)}"></option>`).join('')}</datalist></div>`:''}
   <div class="field"><label>Próximo contacto</label>
   <input name="seguinte" type="date" value="${current?.seguinte||''}"></div>
   <div class="field"><label>Resultado</label>
@@ -2410,7 +2422,7 @@ function openVisit(id=null){
     let c=clients.find(x=>x.id===d.contacto);
 
     let obj={
-      owner_id:user.id,
+      owner_id:current?.owner_id||user.id,
       contacto:d.contacto,
       nome:c?.nome||'',
       data:d.data,
@@ -2419,7 +2431,7 @@ function openVisit(id=null){
       estado:d.estado,
       seguinte:d.seguinte||null,
       resultado:d.resultado,
-      resp:profile.nome||user.email,
+      resp:role==='admin'&&String(d.resp||'').trim()?String(d.resp).trim():current?.resp||profile?.nome||user.email,
       notas:d.notas
     };
 
@@ -3280,14 +3292,16 @@ function distributorRappelData(value){
     try{
       const data=JSON.parse(texto);
       if(typeof data.texto==='string'&&data.planos&&typeof data.planos==='object'&&!Array.isArray(data.planos)&&
-        Object.entries(data.planos).every(([y,p])=>/^20\d{2}$/.test(y)&&rappelPlanValid(p)))return {texto:data.texto,planos:data.planos};
+        Object.entries(data.planos).every(([y,p])=>/^20\d{2}$/.test(y)&&rappelPlanValid(p)))return {texto:data.texto,planos:data.planos,responsaveis:normalizeDistributorResponsibles(data.responsaveis)};
     }catch{}
   }
-  return {texto,planos:{}};
+  return {texto,planos:{},responsaveis:{}};
 }
 function distributorNotes(d){return distributorRappelData(d.observacoes).texto}
-function encodeDistributorNotes(texto,planos){
-  return Object.keys(planos).length?JSON.stringify({crmRappel:1,texto:String(texto??''),planos}):(texto??null);
+function normalizeDistributorResponsibles(value){return value&&typeof value==='object'&&!Array.isArray(value)?Object.fromEntries(Object.entries(value).filter(([year,name])=>/^20\d{2}$/.test(year)&&typeof name==='string'&&name.trim()).map(([year,name])=>[year,name.trim()])):{}}
+function encodeDistributorNotes(texto,planos,responsaveis={}){
+  const names=normalizeDistributorResponsibles(responsaveis);
+  return Object.keys(planos).length||Object.keys(names).length?JSON.stringify({crmRappel:1,texto:String(texto??''),planos,...(Object.keys(names).length?{responsaveis:names}:{})}):(texto??null);
 }
 let rappelYear=2027,rappelPeriod='half',rappelMonth=1,rappelHalf=1,rappelSelected='';
 function rappelPeriodList(){
@@ -3431,11 +3445,12 @@ function rappelReadForm(form){
     tiers:Array.from({length:5},(_,i)=>({threshold:Number(read('threshold'+i)),rate:Number(read('rate'+i))}))};
 }
 function rappelSplit(cents,count){return Array.from({length:count},(_,i)=>Math.floor(cents/count)+(i<cents%count?1:0))}
-async function saveRappelPlan(d,year,plan){
+async function saveRappelPlan(d,year,plan,responsavel=undefined){
   if(role!=='admin'||!rappelPlanValid(plan)||!/^20\d{2}$/.test(year))throw Error('Plano inválido.');
   const original=d.observacoes??null;
-  const {texto,planos}=distributorRappelData(original);
-  const updated=encodeDistributorNotes(texto,{...planos,[year]:plan});
+  const {texto,planos,responsaveis}=distributorRappelData(original);
+  if(responsavel!==undefined){const name=String(responsavel??'').trim();if(name)responsaveis[year]=name;else delete responsaveis[year]}
+  const updated=encodeDistributorNotes(texto,{...planos,[year]:plan},responsaveis);
   let q=db.from('distribuidores').update({observacoes:updated}).eq('id',d.id);
   q=original===null?q.is('observacoes',null):q.eq('observacoes',original);
   const result=await q.select('id,observacoes').single();
@@ -3452,6 +3467,7 @@ function openRappelPlan(id){
   const line=(p)=>{const r=rappelCalculate(sales,plan,p.type,p.index),name=p.type==='annual'?'annual':p.type==='half'?'half'+p.index:'month'+p.index;return `<tr><th scope="row">${p.label}</th><td>${targetInput(name,r.target,p.label)}</td><td>${rappelEuro(r.sales)}</td><td data-rappel-result="${name}">${r.progress===null?'—':rappelPct(r.progress)}</td><td data-rappel-value="${name}">${rappelEuro(r.amount)}</td></tr>`};
   $('modalTitle').textContent='Plano Rappel · '+d.nome+' · '+year;
   $('modalBody').innerHTML=`<form id="rappelForm">
+  <div class="field"><label for="rappelResponsible">Responsável comercial · ${year}</label><input id="rappelResponsible" name="responsavelComercial" value="${esc(distributorRappelData(d.observacoes).responsaveis[year]||'')}" placeholder="Nome do comercial responsável pelo distribuidor"></div>
   <div class="rappel-heading"><h2>Objetivos de faturação (€)</h2><button class="ghost" type="button" id="rappelSplit">Distribuir objetivo anual</button></div>
   <p class="muted">Define os valores de cada período ou distribui igualmente a meta anual pelos meses e semestres. Podes ajustar cada valor depois.</p>
   <div class="table-wrap"><table class="rappel-edit-table"><thead><tr><th>Período</th><th>Objetivo (€)</th><th>Vendas</th><th>Realização</th><th>Rappel estimado</th></tr></thead>
@@ -3498,7 +3514,7 @@ function openRappelPlan(id){
     if(save.disabled)return;
     if(!rappelPlanValid(next)){message.textContent='Revê os objetivos e os cinco escalões: limiares e taxas devem aumentar, com taxa máxima de 5%.';return;}
     save.disabled=true;message.textContent='';
-    try{await saveRappelPlan(d,year,next)}catch(error){message.textContent=error.message;save.disabled=false;return;}
+    try{await saveRappelPlan(d,year,next,form.elements.responsavelComercial?.value)}catch(error){message.textContent=error.message;save.disabled=false;return;}
     close();render();
   };
   preview();
@@ -3609,7 +3625,8 @@ function viewDistributor(id){
     ${fields.filter(([k])=>k==='observacoes'?distributorNotes(item):item[k]).map(([k,l])=>
       `<div class="field"><label>${l}</label>${esc(k==='observacoes'?distributorNotes(item):item[k])}</div>`).join('')}
     <div class="field"><label>Estado</label>${item.ativo?'Ativo':'Inativo'}</div>
-    </div>${distributorClientsView(id)}${purchaseHistory('distribuidor',id)}`;
+    </div>${distributorEvaluationView(item)}${distributorClientsView(id)}${purchaseHistory('distribuidor',id)}`;
+  $('editDistributorEvaluationPlan').onclick=()=>{rappelYear=commercialGoalYear;openRappelPlan(id)};
   document.querySelectorAll('#modalBody [data-assigned-client]').forEach(button=>button.onclick=()=>viewClient(button.dataset.assignedClient,id));
   bindPurchaseHistory('distribuidor',id);
   $('modal').classList.remove('hidden');
@@ -3656,7 +3673,7 @@ function openDistributor(id){
       return;
     }
     data.ativo=data.ativo==='true';
-    if(id&&Object.keys(distributorRappelData(item.observacoes).planos).length)data.observacoes=encodeDistributorNotes(data.observacoes,distributorRappelData(item.observacoes).planos);
+    if(id){const saved=distributorRappelData(item.observacoes);if(Object.keys(saved.planos).length||Object.keys(saved.responsaveis).length)data.observacoes=encodeDistributorNotes(data.observacoes,saved.planos,saved.responsaveis);}
     if(!id)data.owner_id=user.id;
     save.disabled=true;
     message.textContent='A guardar…';
@@ -3865,7 +3882,7 @@ await load();
 render();
 }
 
-const homeModules=[{"page":"dashboard","admin":true,"label":"Dashboard","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/></svg>"},{"page":"comparador","admin":true,"label":"Comparador de vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20V4m0 16h16M8 16l4-5 4 2 4-7\"/><path d=\"M16 6h4v4\"/></svg>"},{"page":"relatorios","admin":true,"label":"Relatórios","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.5 3.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.5z\"/><path d=\"M13 3.5V10h7M8 16v-3m4 3v-5m4 5v-2\"/></svg>"},{"page":"clientes","admin":false,"label":"Clientes","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.3\"/><path d=\"M3 20v-2.5a6 6 0 0 1 12 0V20M16.5 5.2a3.3 3.3 0 0 1 0 6.4M17 14a5 5 0 0 1 4 5v1\"/></svg>"},{"page":"oportunidades","admin":true,"label":"Oportunidades","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5h18l-7 8v5l-4 2v-7z\"/></svg>"},{"page":"alertas","admin":true,"dashboardOnly":true,"label":"Alertas comerciais","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4\"/></svg>"},{"page":"visitas","admin":false,"label":"Visitas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5.5\" width=\"17\" height=\"15\" rx=\"2\"/><path d=\"M7.5 3.5v4m9-4v4M3.5 10h17m-12 5 2.5 2.5 4.5-5\"/></svg>"},{"page":"distribuidores","admin":true,"label":"Distribuidores","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h11v12H3zM14 9h4l3 4v4.5h-7\"/><circle cx=\"7\" cy=\"18.2\" r=\"2\"/><circle cx=\"18\" cy=\"18.2\" r=\"2\"/></svg>"},{"page":"vendas","admin":true,"label":"Vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"4.5\" width=\"14\" height=\"16\" rx=\"2\"/><rect x=\"9\" y=\"2.8\" width=\"6\" height=\"3.5\" rx=\"1.2\"/><path d=\"M8.5 11h7M8.5 15h7\"/></svg>"},{"page":"produtos","admin":true,"label":"Produtos","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3h4v5c0 1.7 3 2.5 3 5v6.5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V13c0-2.5 3-3.3 3-5zM10 5h4M7 14.5h10M7 18h10\"/></svg>"},{"page":"stock2027","admin":true,"label":"Stock 2027","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 8l9-4.5L21 8v9l-9 4.5L3 17zM3 8l9 4.5L21 8M12 12.5v9M7.5 5.8l9 4.5\"/></svg>"}];
+const homeModules=[{"page":"dashboard","admin":true,"label":"Dashboard","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/><rect x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.3\"/></svg>"},{"page":"objetivos","admin":true,"label":"Objetivos 2027","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/></svg>"},{"page":"comparador","admin":true,"label":"Comparador de vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20V4m0 16h16M8 16l4-5 4 2 4-7\"/><path d=\"M16 6h4v4\"/></svg>"},{"page":"relatorios","admin":true,"label":"Relatórios","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.5 3.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.5z\"/><path d=\"M13 3.5V10h7M8 16v-3m4 3v-5m4 5v-2\"/></svg>"},{"page":"clientes","admin":false,"label":"Clientes","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.3\"/><path d=\"M3 20v-2.5a6 6 0 0 1 12 0V20M16.5 5.2a3.3 3.3 0 0 1 0 6.4M17 14a5 5 0 0 1 4 5v1\"/></svg>"},{"page":"oportunidades","admin":true,"label":"Oportunidades","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5h18l-7 8v5l-4 2v-7z\"/></svg>"},{"page":"alertas","admin":true,"dashboardOnly":true,"label":"Alertas comerciais","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4\"/></svg>"},{"page":"visitas","admin":false,"label":"Visitas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5.5\" width=\"17\" height=\"15\" rx=\"2\"/><path d=\"M7.5 3.5v4m9-4v4M3.5 10h17m-12 5 2.5 2.5 4.5-5\"/></svg>"},{"page":"agenda","admin":false,"label":"Agenda comercial","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 3v4M17 3v4M3 10h18M7 14h2m4 0h4m-10 4h2m4 0h4\"/></svg>"},{"page":"distribuidores","admin":true,"label":"Distribuidores","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h11v12H3zM14 9h4l3 4v4.5h-7\"/><circle cx=\"7\" cy=\"18.2\" r=\"2\"/><circle cx=\"18\" cy=\"18.2\" r=\"2\"/></svg>"},{"page":"vendas","admin":true,"label":"Vendas","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"4.5\" width=\"14\" height=\"16\" rx=\"2\"/><rect x=\"9\" y=\"2.8\" width=\"6\" height=\"3.5\" rx=\"1.2\"/><path d=\"M8.5 11h7M8.5 15h7\"/></svg>"},{"page":"produtos","admin":true,"label":"Produtos","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3h4v5c0 1.7 3 2.5 3 5v6.5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V13c0-2.5 3-3.3 3-5zM10 5h4M7 14.5h10M7 18h10\"/></svg>"},{"page":"stock2027","admin":true,"label":"Stock 2027","icon":"<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 8l9-4.5L21 8v9l-9 4.5L3 17zM3 8l9 4.5L21 8M12 12.5v9M7.5 5.8l9 4.5\"/></svg>"}];
 homeModules.splice(homeModules.findIndex(m=>m.page==='vendas')+1,0,{"page": "rappel", "admin": true, "label": "Rappel", "icon": "<svg class=\"nav-icon\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"3\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/><path d=\"M5 19 19 5\"/></svg>"});
 function goToModule(target){
   if(target!=='inicio'&&!homeModules.some(m=>m.page===target&&(!m.admin||role==='admin')))return;
@@ -4195,6 +4212,7 @@ function bindCommercialAlertCards(dashboardMode=false){
   document.querySelectorAll('[data-commercial-alert-category]').forEach(b=>b.onclick=()=>{commercialAlertFilter=dashboardMode?b.dataset.commercialAlertCategory:commercialAlertFilter===b.dataset.commercialAlertCategory?'':b.dataset.commercialAlertCategory;commercialAlertSeverity='';page='alertas';render()});
 }
 function bindDashboardCommercialAlerts(){
+  $('dashboardObjectivesOpen')?.addEventListener('click',()=>goToModule('objetivos'));
   $('dashboardOpportunitiesOpen')?.addEventListener('click',()=>{opportunityStageFilter='';opportunitySearch='';goToModule('oportunidades')});
   $('dashboardAlertsOpen')?.addEventListener('click',()=>{commercialAlertFilter='';commercialAlertSeverity='';goToModule('alertas')});bindCommercialAlertCards(true);
 }
@@ -4202,6 +4220,123 @@ function bindCommercialAlerts(){
   bindCommercialAlertCards();$('commercialAlertFilter').onchange=e=>{commercialAlertFilter=e.target.value;render()};$('commercialAlertSeverity').onchange=e=>{commercialAlertSeverity=e.target.value;render()};
   const list=commercialAlerts().filter(a=>(!commercialAlertFilter||a.category===commercialAlertFilter)&&(!commercialAlertSeverity||a.severity===commercialAlertSeverity));
   document.querySelectorAll('[data-commercial-alert-row]').forEach(b=>b.onclick=()=>{const a=list[Number(b.dataset.commercialAlertRow)];if(!a)return;if(a.action==='client')viewClient(a.id);else if(a.action==='visit')openVisit(a.id);else if(a.action==='opportunity')openOpportunity(a.id);else if(a.action==='stock')goToModule('stock2027');else if(a.action==='rappel'){const today=lisbonDate();rappelYear=Number(today.slice(0,4));rappelHalf=Number(today.slice(5,7))<=6?1:2;rappelMonth=Number(today.slice(5,7));rappelPeriod=a.category==='objetivos'?'months':'half';rappelSelected=a.id;goToModule('rappel')}});
+}
+
+// Planeamento de 2027: o objetivo global é a referência aprovada pelo utilizador.
+const commercialGoalYear=2027,commercialAnnualGoal=25000000,weeklyVisitGoal=40;
+const commercialNumber=n=>new Intl.NumberFormat('pt-PT').format(n);
+function commercialSalesMonths(year,rows=orders,today=lisbonDate()){
+  const months=Array(12).fill(0),has=Array(12).fill(false);
+  for(const order of rows){const date=crmDate(order.data);if(!date||date.slice(0,4)!==String(year)||date>today||dashNormalize(order.estado)==='anulada'||order.valor===null||order.valor===undefined||order.valor==='')continue;
+    const cents=Math.round(Number(order.valor)*100);if(!Number.isSafeInteger(cents))continue;const i=Number(date.slice(5,7))-1;months[i]+=cents;has[i]=true;
+  }
+  return {months,has,total:months.reduce((a,b)=>a+b,0)};
+}
+function allocateCommercialGoal(total,weights){
+  const sum=weights.reduce((a,b)=>a+b,0);if(!sum)return rappelSplit(total,weights.length);
+  const parts=weights.map((w,i)=>({i,amount:Math.floor(total*w/sum),fraction:total*w/sum-Math.floor(total*w/sum)}));
+  let remainder=total-parts.reduce((a,b)=>a+b.amount,0);
+  for(const p of [...parts].sort((a,b)=>b.fraction-a.fraction||a.i-b.i)){if(remainder<=0)break;p.amount++;remainder--}
+  return parts.map(p=>p.amount);
+}
+function commercialGoalData(today=lisbonDate()){
+  const history=commercialSalesMonths(2026,orders,today),current=commercialSalesMonths(2027,orders,today);
+  const seasonal=history.has.every(Boolean)&&history.months.every(n=>n>0);
+  const goals=seasonal?allocateCommercialGoal(commercialAnnualGoal,history.months):rappelSplit(commercialAnnualGoal,12);
+  const closed=today<'2027-01-01'?0:today>'2027-12-31'?12:Number(today.slice(5,7))-1;
+  const completedSales=current.months.slice(0,closed).reduce((a,b)=>a+b,0),completedGoal=goals.slice(0,closed).reduce((a,b)=>a+b,0);
+  return {history,current,goals,seasonal,closed,forecast:completedGoal>0?Math.round(completedSales*commercialAnnualGoal/completedGoal):null};
+}
+function commercialProgress(sales,target){return target>0?sales*100/target:null}
+function commercialGoalBadge(sales,target){const pct=commercialProgress(sales,target);return pct===null?'<span class="muted">Por definir</span>':rappelProgress(pct)}
+function commercialAnnualMetrics(data){return `${metrics('Objetivo anual',rappelEuro(commercialAnnualGoal))}${metrics('Faturação 2027',rappelEuro(data.current.total))}${metrics('Cumprimento',rappelPct(commercialProgress(data.current.total,commercialAnnualGoal)))}${metrics('Em falta',rappelEuro(Math.max(0,commercialAnnualGoal-data.current.total)))}${metrics('Projeção anual',rappelEuro(data.forecast),data.forecast===null?'Aguarda o primeiro mês completo':'Ritmo dos meses completos face ao plano')}`}
+function distributorGoalRows(today=lisbonDate()){
+  const sales=rappelEligibleSales(orders,commercialGoalYear,today).byDistributor;
+  return distributors.map(d=>{const data=distributorRappelData(d.observacoes),plan=data.planos[commercialGoalYear]||rappelEmptyPlan(),months=sales.get(d.id)||Array(12).fill(0);return {d,plan,months,annual:plan.annual,target:plan.annual,sales:months.reduce((a,b)=>a+b,0),responsavel:data.responsaveis?.[commercialGoalYear]||''}}).sort((a,b)=>b.sales-a.sales||String(a.d.nome).localeCompare(String(b.d.nome),'pt'));
+}
+function commercialResponsibleGoals(rows){
+  const groups=new Map();
+  for(const r of rows){const key=dashNormalize(r.responsavel)||'__por_atribuir__',name=r.responsavel||'Por atribuir';const group=groups.get(key)||{key,name,distributors:0,planned:0,goal:0,sales:0,plannedSales:0};group.distributors++;group.sales+=r.sales;if(r.target>0){group.goal+=r.target;group.plannedSales+=r.sales;group.planned++}groups.set(key,group)}
+  return [...groups.values()].sort((a,b)=>(a.key==='__por_atribuir__'?1:0)-(b.key==='__por_atribuir__'?1:0)||b.sales-a.sales||a.name.localeCompare(b.name,'pt'));
+}
+let commercialGoalMonth='';
+function objectivesPage(){
+  const today=lisbonDate(),data=commercialGoalData(today),rows=distributorGoalRows(today),selected= commercialGoalMonth===''?null:Number(commercialGoalMonth),totTarget=rows.reduce((a,r)=>a+(r.target||0),0),responsibles=commercialResponsibleGoals(rows);
+  return `<h1>Objetivos comerciais 2027</h1><p class="subtitle">Planeamento global, distribuidores e equipa comercial</p><div class="cards goal-kpis">${commercialAnnualMetrics(data)}</div>
+  <section class="panel"><div class="rappel-heading"><div><h2>Plano mensal global</h2><p class="compare-period">${data.seasonal?'Objetivos proporcionais à sazonalidade registada em 2026':'Distribuição equilibrada da meta pelos 12 meses (histórico completo de 2026 indisponível)'}</p></div></div><div class="table-wrap"><table class="goal-table"><thead><tr><th>Mês</th><th>Vendas 2026</th><th>Objetivo 2027</th><th>Vendas 2027</th><th>Cumprimento</th><th>Em falta</th></tr></thead><tbody>${data.goals.map((goal,i)=>{const actual=data.current.months[i],future=('2027-'+String(i+1).padStart(2,'0'))>today.slice(0,7);return `<tr><th scope="row">${dashMonths[i]}</th><td>${data.history.has[i]?rappelEuro(data.history.months[i]):'—'}</td><td>${rappelEuro(goal)}</td><td>${future?'—':rappelEuro(actual)}</td><td>${future?'—':commercialGoalBadge(actual,goal)}</td><td>${rappelEuro(Math.max(0,goal-actual))}</td></tr>`}).join('')}</tbody><tfoot><tr><th>Total</th><td>${rappelEuro(data.history.total)}</td><td>${rappelEuro(commercialAnnualGoal)}</td><td>${rappelEuro(data.current.total)}</td><td>${rappelPct(commercialProgress(data.current.total,commercialAnnualGoal))}</td><td>${rappelEuro(Math.max(0,commercialAnnualGoal-data.current.total))}</td></tr></tfoot></table></div></section>
+  <section class="panel"><div class="rappel-heading"><div><h2>Objetivos por distribuidor</h2><p class="compare-period">${rows.filter(r=>r.target>0).length} de ${rows.length} distribuidores com objetivo anual · total definido ${rappelEuro(totTarget)}</p></div><label class="field">Período<select id="commercialGoalMonth"><option value="">Ano completo</option>${dashMonths.map((m,i)=>`<option value="${i}" ${commercialGoalMonth===String(i)?'selected':''}>${m}</option>`).join('')}</select></label></div>
+  ${distributorError?'<p class="muted">Não foi possível carregar os distribuidores.</p>':''}<div class="table-wrap"><table class="goal-table"><thead><tr><th>Distribuidor</th><th>Responsável comercial</th><th>Objetivo</th><th>Vendas</th><th>Cumprimento</th><th>Em falta</th><th>Ações</th></tr></thead><tbody>${rows.map(r=>{const sales=selected===null?r.sales:r.months[selected],target=selected===null?r.target:r.plan.months[selected],future=selected!==null&&('2027-'+String(selected+1).padStart(2,'0'))>today.slice(0,7);return `<tr><th scope="row">${esc(r.d.nome)}${r.d.ativo===false?' <small class="muted">(inativo)</small>':''}</th><td>${esc(r.responsavel||'Por atribuir')}</td><td>${rappelEuro(target)}</td><td>${future?'—':rappelEuro(sales)}</td><td>${future?'—':commercialGoalBadge(sales,target)}</td><td>${target>0?rappelEuro(Math.max(0,target-sales)):'—'}</td><td><button class="secondary" data-commercial-plan="${esc(r.d.id)}">Editar plano</button></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">Não existem distribuidores registados.</td></tr>'}</tbody></table></div><p class="muted client-class-note">Os objetivos são os mesmos do plano Rappel; alterações ficam guardadas nas duas áreas.</p></section>
+  <section class="panel"><h2>Objetivos por comercial</h2><div class="table-wrap"><table class="goal-table"><thead><tr><th>Responsável 2027</th><th>Distribuidores</th><th>Com objetivo</th><th>Objetivo anual</th><th>Vendas de distribuidores</th><th>Cumprimento dos objetivos definidos</th></tr></thead><tbody>${responsibles.map(r=>`<tr><th scope="row">${esc(r.name)}</th><td>${r.distributors}</td><td>${r.planned}</td><td>${r.goal?rappelEuro(r.goal):'—'}</td><td>${rappelEuro(r.sales)}</td><td>${commercialGoalBadge(r.plannedSales,r.goal)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Atribui um responsável comercial no plano de cada distribuidor.</td></tr>'}</tbody></table></div><p class="muted client-class-note">Os objetivos individuais somam os planos dos distribuidores atribuídos ao comercial em 2027. Vendas diretas a clientes não são atribuídas a um comercial sem registo explícito de responsabilidade na venda.</p></section>`;
+}
+function bindObjectives(){
+  $('commercialGoalMonth').onchange=e=>{commercialGoalMonth=e.target.value;render()};
+  document.querySelectorAll('[data-commercial-plan]').forEach(b=>b.onclick=()=>{rappelYear=commercialGoalYear;openRappelPlan(b.dataset.commercialPlan)});
+}
+function dashboardCommercialObjectives(){const data=commercialGoalData();return `<section class="panel"><div class="rappel-heading"><div><h2>Objetivos comerciais 2027</h2><p class="compare-period">Acompanhamento da meta anual</p></div><button id="dashboardObjectivesOpen" type="button" class="secondary">Abrir objetivos</button></div><div class="cards goal-kpis">${commercialAnnualMetrics(data)}</div><div class="bar"><i style="width:${Math.min(100,Math.max(0,commercialProgress(data.current.total,commercialAnnualGoal)||0))}%"></i></div></section>`}
+// Agenda partilhada: usa as visitas existentes e as datas de próxima ação, sem criar registos fictícios.
+let agendaMode='week',agendaAnchor='',agendaCity='',agendaDistributor='',agendaResponsible='';
+const agendaDateLabel=(date,opts)=>new Intl.DateTimeFormat('pt-PT',{timeZone:'UTC',...opts}).format(new Date(date+'T00:00:00Z'));
+function agendaShift(date,days){const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10)}
+function agendaWeekStart(date){const d=new Date(date+'T00:00:00Z');return agendaShift(date,-((d.getUTCDay()+6)%7))}
+function agendaDays(anchor,mode){if(mode==='day')return [anchor];if(mode==='week')return Array.from({length:7},(_,i)=>agendaShift(agendaWeekStart(anchor),i));const first=anchor.slice(0,7)+'-01',start=agendaWeekStart(first),next=new Date(first+'T00:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);const last=agendaShift(next.toISOString().slice(0,10),-1),length=crmDaysBetween(start,agendaWeekStart(last))+7;return Array.from({length},(_,i)=>agendaShift(start,i))}
+function agendaItems(){
+  const byClient=new Map(clients.map(c=>[String(c.id),c]));const result=[];
+  const clientFields=(c,resp)=>({clientId:c?.id||'',city:c?dashCity(c,false)||'Sem cidade':'Sem cidade',distributorKey:c?clientDistributorDimension(c).key:'sem_distribuidor',distributor:c?clientDistributorName(clientProductData(c.refs).distribuidor):'Atribuição pendente',responsavel:String(resp||'Por definir')});
+  const followed=new Set();
+  for(const v of visits){const c=byClient.get(String(v.contacto||'')),day=crmDate(v.data),next=crmDate(v.seguinte),fields=clientFields(c,v.resp||c?.resp),status=dashNormalize(v.estado);if(!day||!c&&role!=='admin')continue;
+    result.push({...fields,id:v.id,kind:'visit',date:day,time:v.hora?String(v.hora).slice(0,5):'',title:c?.nome||v.nome||'Visita',detail:v.tipo||'Visita comercial',status:v.estado||'Por definir'});
+    const key=String(v.contacto)+'|'+next;
+    if(next&&status!=='cancelada'&&!followed.has(key)){followed.add(key);result.push({...fields,id:v.id,kind:'follow',date:next,time:'',title:c?.nome||v.nome||'Contacto',detail:'Próximo contacto da visita',status:'A acompanhar'})}
+  }
+  for(const c of clients){const op=clientOpportunity(c);if(!op||!op.proximaData||opportunityClosed(op.etapa))continue;result.push({...clientFields(c,op.responsavel||c.resp),id:c.id,kind:'opportunity',date:op.proximaData,time:'',title:c.nome,detail:op.proximaAcao||'Próxima ação de oportunidade',status:'A acompanhar'})}
+  return result.sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99')||String(a.title).localeCompare(String(b.title),'pt'));
+}
+function agendaFilteredItems(items){return items.filter(a=>(!agendaCity||dashNormalize(a.city)===agendaCity)&&(!agendaDistributor||a.distributorKey===agendaDistributor)&&(!agendaResponsible||dashNormalize(a.responsavel)===agendaResponsible))}
+function agendaVisitSummary(items,anchor){const start=agendaWeekStart(anchor),end=agendaShift(start,6),week=items.filter(a=>a.kind==='visit'&&a.date>=start&&a.date<=end);return {start,end,done:week.filter(a=>dashNormalize(a.status)==='realizada').length,scheduled:week.filter(a=>dashNormalize(a.status)==='agendada').length,cancelled:week.filter(a=>dashNormalize(a.status)==='cancelada').length}}
+function agendaFilterOptions(items,field,keyFn){const map=new Map();for(const x of items){const key=keyFn(x);if(key&&!map.has(key))map.set(key,x[field])}return [...map.entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'pt'))}
+function agendaEvent(a){const state=dashNormalize(a.status);return `<button type="button" class="agenda-event ${state==='realizada'?'done':state==='cancelada'?'cancelled':a.date<lisbonDate()?'overdue':''}" data-agenda-kind="${a.kind}" data-agenda-id="${esc(a.id)}"><span class="agenda-event-time">${esc(a.time||'Sem hora')} · ${esc(a.kind==='visit'?a.status:'Próxima ação')}</span><b>${esc(a.title)}</b><span>${esc(a.detail)}</span><small>${esc(a.city)} · ${esc(a.distributor)} · ${esc(a.responsavel)}</small></button>`}
+function agendaPage(){
+  const today=lisbonDate(),anchor=crmDate(agendaAnchor)||today,items=agendaItems(),days=agendaDays(anchor,agendaMode),week=agendaVisitSummary(items,anchor),filtered=agendaFilteredItems(items);
+  const cities=agendaFilterOptions(items,'city',a=>dashNormalize(a.city)),distribution=agendaFilterOptions(items,'distributor',a=>a.distributorKey),responsibles=agendaFilterOptions(items,'responsavel',a=>dashNormalize(a.responsavel));
+  const options=(entries,selected)=>entries.map(([key,label])=>`<option value="${esc(key)}" ${key===selected?'selected':''}>${esc(label)}</option>`).join('');
+  const range=agendaMode==='day'?agendaDateLabel(anchor,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):agendaMode==='month'?agendaDateLabel(anchor,{month:'long',year:'numeric'}):`${dt(days[0])} – ${dt(days[days.length-1])}`;
+  const progress=week.done*100/weeklyVisitGoal;
+  return `<h1>Agenda comercial</h1><p class="subtitle">Visitas e próximas ações comerciais · indicadores semanais antes dos filtros</p><div class="cards goal-kpis">${metrics('Objetivo de visitas / semana',weeklyVisitGoal,'Referência · '+dt(week.start)+' a '+dt(week.end))}${metrics('Visitas realizadas',week.done,rappelPct(progress)+' do objetivo')}${metrics('Visitas agendadas',week.scheduled)}${metrics('Visitas em falta',Math.max(0,weeklyVisitGoal-week.done))}</div>
+  <section class="panel"><div class="toolbar agenda-toolbar"><div class="agenda-modes">${[['day','Dia'],['week','Semana'],['month','Mês']].map(([key,label])=>`<button type="button" class="${agendaMode===key?'':'ghost'}" data-agenda-mode="${key}" aria-pressed="${agendaMode===key}">${label}</button>`).join('')}</div><button type="button" class="ghost" id="agendaPrev" aria-label="Período anterior">‹</button><button type="button" class="ghost" id="agendaToday">Hoje</button><button type="button" class="ghost" id="agendaNext" aria-label="Período seguinte">›</button><input id="agendaDate" type="date" aria-label="Escolher data" value="${anchor}"><b class="agenda-range">${esc(range)}</b><button type="button" id="agendaAddVisit">+ Registar visita</button></div>
+  <div class="toolbar"><select id="agendaCity" aria-label="Cidade"><option value="">Todas as cidades</option>${options(cities,agendaCity)}</select><select id="agendaDistributor" aria-label="Distribuidor"><option value="">Todos os distribuidores</option>${options(distribution,agendaDistributor)}</select><select id="agendaResponsible" aria-label="Responsável"><option value="">Todos os responsáveis</option>${options(responsibles,agendaResponsible)}</select></div>
+  <div class="table-wrap"><div class="agenda-grid ${agendaMode==='day'?'agenda-day':agendaMode==='month'?'agenda-month':'agenda-week'}">${days.map(day=>{const events=filtered.filter(a=>a.date===day),outside=agendaMode==='month'&&day.slice(0,7)!==anchor.slice(0,7),visible=agendaMode==='month'?events.slice(0,2):events;return `<section class="agenda-day-cell ${day===today?'today':''} ${outside?'outside-month':''}"><div class="agenda-day-heading"><button type="button" class="ghost" data-agenda-day="${day}">${esc(agendaDateLabel(day,{weekday:'short',day:'numeric',month:'short'}))}</button><button type="button" class="ghost" data-agenda-add="${day}" aria-label="Registar visita em ${dt(day)}">+</button></div>${visible.map(agendaEvent).join('')}${events.length>visible.length?`<button type="button" class="ghost agenda-more" data-agenda-day="${day}">+ ${events.length-visible.length} ações</button>`:!events.length?'<small class="muted agenda-empty">Sem ações</small>':''}</section>`}).join('')}</div></div></section>`;
+}
+function bindAgenda(){
+  const current=()=>crmDate(agendaAnchor)||lisbonDate();
+  document.querySelectorAll('[data-agenda-mode]').forEach(b=>b.onclick=()=>{agendaMode=b.dataset.agendaMode;render()});
+  const move=direction=>{const anchor=current();if(agendaMode==='month'){const d=new Date(anchor.slice(0,7)+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+direction);agendaAnchor=d.toISOString().slice(0,10)}else agendaAnchor=agendaShift(anchor,direction*(agendaMode==='week'?7:1));render()};
+  $('agendaPrev').onclick=()=>move(-1);$('agendaNext').onclick=()=>move(1);$('agendaToday').onclick=()=>{agendaAnchor=lisbonDate();render()};$('agendaDate').onchange=e=>{if(crmDate(e.target.value)){agendaAnchor=e.target.value;render()}};
+  $('agendaCity').onchange=e=>{agendaCity=e.target.value;render()};$('agendaDistributor').onchange=e=>{agendaDistributor=e.target.value;render()};$('agendaResponsible').onchange=e=>{agendaResponsible=e.target.value;render()};
+  $('agendaAddVisit').onclick=()=>openVisit(null,current());
+  document.querySelectorAll('[data-agenda-day]').forEach(b=>b.onclick=()=>{agendaAnchor=b.dataset.agendaDay;agendaMode='day';render()});
+  document.querySelectorAll('[data-agenda-add]').forEach(b=>b.onclick=()=>openVisit(null,b.dataset.agendaAdd));
+  document.querySelectorAll('[data-agenda-kind]').forEach(b=>b.onclick=()=>{if(b.dataset.agendaKind==='opportunity'){if(role==='admin')openOpportunity(b.dataset.agendaId);else viewClient(b.dataset.agendaId)}else openVisit(b.dataset.agendaId)});
+}
+// Avaliação individual: faturação direta real do distribuidor, não vendas finais dos clientes da carteira.
+function distributorEvaluation(distributor,today=lisbonDate()){
+  const rows=buyerOrders('distribuidor',distributor.id).filter(o=>crmDate(o.data)&&crmDate(o.data)<=today),past=commercialSalesMonths(2026,rows,today),current=commercialSalesMonths(2027,rows,today),comparison=compareSales(rows,'distribuidor',today);
+  const previousComparable=comparison.totals[0],currentComparable=comparison.totals[1],variation=previousComparable>0&&currentComparable!==null?(currentComparable-previousComparable)*100/previousComparable:null;
+  const data=distributorRappelData(distributor.observacoes),plan=data.planos[2027]||rappelEmptyPlan(),target=plan.annual;
+  const assigned=distributorAssignedClients(distributor.id),classes=clientClassStats(assigned),yearRows=rows.filter(o=>String(o.data).startsWith('2027-'));
+  const bottleRows=yearRows.map(soldBottleStats).filter(Boolean),qty=bottleRows.reduce((a,b)=>a+b.qty,0),bottleValue=bottleRows.reduce((a,b)=>a+b.cents,0),avg=qty?bottleValue/qty:null;
+  const last=rows.filter(o=>!isHistory2026(o)).sort((a,b)=>String(b.data).localeCompare(String(a.data)))[0]||null;
+  const products=purchasesSummary(yearRows,'2027').products.slice(0,5);
+  const sem=today<'2027-01-01'?0:today>'2027-12-31'?1:Number(today.slice(5,7))<=6?0:1,rappel=rappelCalculate(current.months,plan,'half',sem);
+  let expected=null;
+  if(target>0){if(today<'2027-01-01')expected=0;else if(today>'2027-12-31')expected=target;else{const elapsed=crmDaysBetween('2027-01-01',today);if(plan.months.every(x=>x!==null)&&plan.months.reduce((a,b)=>a+b,0)===target){const month=Number(today.slice(5,7))-1,days=Number(today.slice(8,10))-1,lastDay=new Date(Date.UTC(2027,month+1,0)).getUTCDate();expected=plan.months.slice(0,month).reduce((a,b)=>a+b,0)+plan.months[month]*days/lastDay}else expected=target*elapsed/365}}
+  const pace=expected>0?current.total*100/expected:null,level=pace===null?'Sem avaliação de ritmo':pace>=100?'Excelente':pace>=80?'Bom':pace>=50?'Atenção':'Crítico';
+  return {past,current,variation,comparison,target,classes,qty,avg,known:bottleRows.length,orderCount:yearRows.length,last,products,rappel,sem,pace,level,responsavel:data.responsaveis?.[2027]||''};
+}
+function distributorEvaluationView(item){
+  const e=distributorEvaluation(item),pct=commercialProgress(e.current.total,e.target),tone=e.pace===null?'':e.pace>=80?'good':e.pace>=50?'attention':'critical';
+  return `<section class="client-products distributor-evaluation"><div class="rappel-heading"><div><h2>Avaliação comercial · 2027</h2><p class="compare-period">Responsável: ${esc(e.responsavel||'Por atribuir')}</p></div><button id="editDistributorEvaluationPlan" type="button" class="secondary">Editar plano</button></div><div class="evaluation-status ${tone}"><b>${e.level}</b>${e.pace!==null?` · ${rappelPct(e.pace)} do ritmo esperado até ontem`:''}</div>
+  <div class="cards distributor-evaluation-cards">${metrics('Faturação 2026',rappelEuro(e.past.total))}${metrics('Faturação 2027',rappelEuro(e.current.total))}${metrics('Variação homóloga',rappelPct(e.variation),e.variation===null?'Sem base comparável':'Mesmos períodos comparáveis')}${metrics('Objetivo anual',rappelEuro(e.target))}${metrics('Cumprimento',rappelPct(pct))}${metrics('Em falta',e.target>0?rappelEuro(Math.max(0,e.target-e.current.total)):'—')}${metrics('Clientes / prospectos',e.classes.cliente+' / '+e.classes.prospecto)}${metrics('Garrafas registadas',e.known?commercialNumber(e.qty):'—',e.known+' de '+e.orderCount+' registos com quantidade')}${metrics('Preço médio por garrafa',e.avg===null?'—':money(e.avg/100),'Apenas vendas com quantidade conhecida')}${metrics('Última encomenda',e.last?dt(crmDate(e.last.data)):'—',e.last?money(e.last.valor):'')}${metrics('Rappel estimado',rappelEuro(e.rappel.amount),(e.sem+1)+'.º semestre · '+rappelPct(e.rappel.rate))}</div>
+  ${e.products.length?`<h3>Top 5 produtos comprados em 2027</h3><div class="table-wrap"><table class="goal-table"><thead><tr><th>Produto</th><th>Garrafas</th><th>Valor</th></tr></thead><tbody>${e.products.map(p=>`<tr><td>${esc(p.nome)}</td><td>${commercialNumber(p.qtd)}</td><td>${rappelEuro(p.centimos)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Ainda não existem vendas de 2027 discriminadas por produto.</p>'}<p class="muted client-class-note">Avaliação face ao ritmo do objetivo anual: excelente ≥100%, bom ≥80%, atenção ≥50%, crítico abaixo de 50%. A variação homóloga respeita os períodos comparáveis do comparador de vendas.</p></section>`;
 }
 
 function render(){
@@ -4217,6 +4352,8 @@ page==='inicio'?homePage():
 page==='dashboard'&&role==='admin'?dashboard():
 page==='clientes'?clientsPage():
 page==='oportunidades'&&role==='admin'?opportunitiesPage():
+page==='objetivos'&&role==='admin'?objectivesPage():
+page==='agenda'?agendaPage():
 page==='alertas'&&role==='admin'?alertsPage():
 page==='visitas'?visitsPage():
 page==='distribuidores'&&role==='admin'?distributorsPage():
@@ -4241,6 +4378,8 @@ $('content').dataset.module=page;
 $('content').innerHTML=html;
 if(page==='inicio')bindHomePage();
 if(page==='oportunidades'&&role==='admin')bindOpportunities();
+if(page==='objetivos'&&role==='admin')bindObjectives();
+if(page==='agenda')bindAgenda();
 if(page==='alertas'&&role==='admin')bindCommercialAlerts();
 if(page==='rappel'&&role==='admin')bindRappelPage();
 if(page==='distribuidores'&&role==='admin')bindDistributors();
@@ -4271,6 +4410,7 @@ b.onclick=()=>viewClient(b.dataset.view)
 );
 
 $('addVisit')?.addEventListener('click',openVisit);
+$('visitsAgendaOpen')?.addEventListener('click',()=>goToModule('agenda'));
 $('compareShortcut')?.addEventListener('click',()=>{page='comparador';render()});
 $('compareChannel')?.addEventListener('change',e=>{
   $('compareResults').innerHTML=comparisonResults(e.target.value);
