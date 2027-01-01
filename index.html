@@ -2027,6 +2027,7 @@ const cf=[
 ['estado','Cidade'],
 ['tipo','Canal / Tipo','select'],
 ['local','Localidade / Concelho'],
+['morada','Morada'],
 ['codigo_postal','Código postal'],
 ['telefone','Telefone'],
 ['email','Email'],
@@ -2272,6 +2273,7 @@ if(k==='tipo'){
     ${clientChannelOptions.map(option=>`<option value="${option}" ${known===option?'selected':''}>${option}</option>`).join('')}
   </select></div>`;
 }
+if(k==='morada')return `<div class="field"><label for="clientAddress">Morada</label><input id="clientAddress" name="morada" autocomplete="street-address" value="${esc(val)}"></div>`;
 if(k==='codigo_postal')return `<div class="field"><label for="clientPostalCode">Código postal</label><input id="clientPostalCode" name="codigo_postal" autocomplete="postal-code" placeholder="0000-000" value="${esc(val)}"></div>`;
 return t==='textarea'
 ?`<div class="field span3"><label>${l}</label><textarea name="${k}">${esc(val)}</textarea></div>`
@@ -2292,6 +2294,7 @@ e.preventDefault();
 let d=Object.fromEntries(new FormData(e.target).entries());
 
 if(!d.nome.trim())return alert('Indica o nome do cliente.');
+d.morada=d.morada.trim();
 d.codigo_postal=d.codigo_postal.trim();
 const classification=normalizeClientClass(d.classificacaoComercial)||clientClassification(editing);
 if(d.classificacaoComercial&&!normalizeClientClass(d.classificacaoComercial))return alert('Seleciona uma classificação válida.');
@@ -2418,8 +2421,8 @@ if(!c)return;
 $('modalTitle').textContent='Ficha de cliente · '+c.nome;
 
 $('modalBody').innerHTML=`${role==='admin'&&returnDistributorId?'<div class="toolbar"><button type="button" class="ghost" id="backToAssignedDistributor">← Voltar à ficha do distribuidor</button></div>':''}<div class="form-grid">
-${cf.filter(([k])=>k!=='refs'&&k!=='classificacaoComercial'&&(k==='codigo_postal'||c[k])).map(([k,l])=>
-`<div class="field"><label>${esc(l)}</label>${esc(c[k]||'—')}</div>`
+${cf.filter(([k])=>k!=='refs'&&k!=='classificacaoComercial'&&(k==='morada'||k==='codigo_postal'||c[k])).map(([k,l])=>
+`<div class="field"${k==='morada'?' style="min-width:0;overflow-wrap:anywhere"':''}><label>${esc(l)}</label>${esc(c[k]||'—')}</div>`
 ).join('')}
 <div class="field"><label>Classificação comercial</label>${clientClassPill(c)}</div>
 </div>${clientDistributorView(c)}${clientOpportunityView(c)}${clientProductsView(c.refs)}${commercialConditionsView('cliente',c)}${purchaseHistory('cliente',id)}`;
