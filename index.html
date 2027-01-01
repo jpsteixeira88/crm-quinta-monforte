@@ -2852,7 +2852,7 @@ function productsPage(){
         <td><b>${esc(w.nome)}</b></td><td>${productTableInput(w,i,'ano')}</td><td class="num">${productTableInput(w,i,'preco')}</td>
         ${columns.map(([key])=>`<td class="num">${productTableInput(w,i,channelField(key))}</td>`).join('')}
         <td class="pt-notes-cell">${productTableInput(w,i,'notas')}</td>
-        <td class="action-cell"><button type="button" class="secondary" id="pt-edit-${i}" data-wine="${esc(w.id)}" ${productTableSaving||productTableDrafts.has(w.id)?'disabled':''}>Editar ficha</button></td>
+        <td class="action-cell"><div class="actions"><button type="button" class="secondary" id="pt-edit-${i}" data-wine="${esc(w.id)}" ${productTableSaving||productTableDrafts.has(w.id)?'disabled':''}>Editar ficha</button><button type="button" class="danger" id="pt-delete-${i}" data-delete-wine="${esc(w.id)}" aria-label="Apagar ${esc(catalogName(w))}" ${productTableSaving||stockSaving||productTableDrafts.has(w.id)||stockDrafts.has(w.id)?'disabled':''}>Apagar</button></div></td>
       </tr>`).join('')||`<tr><td colspan="${5+columns.length}" class="empty">Sem produtos registados.</td></tr>`}</tbody></table>
       </div><p class="muted" style="font-size:12px">O ano, o preço base e as notas são comuns às tabelas. Os preços dos canais são independentes; em branco utiliza-se o preço base nas novas encomendas. Guardar alterações inclui as edições feitas nas restantes tabelas.</p></div>`;
 }
@@ -2915,6 +2915,45 @@ async function saveProductTableChanges(){
     saved+' '+(saved===1?'referência atualizada.':'referências atualizadas.')+' Os preços e dados estão sincronizados com o catálogo.',errors.length>0);
   render();
 }
+// Only delete an unused catalogue reference, never its purchase or client history.
+function productDeletionLinks(id,orderRows,clientRows){
+  const linkedOrders=orderRows.filter(o=>readItems(o.produtos)?.linhas.some(l=>l.id===id)).length;
+  const linkedClients=clientRows.filter(c=>clientProductData(c.refs).produtos.some(p=>p.id===id)).length;
+  return {linkedOrders,linkedClients};
+}
+async function deleteWine(id){
+  if(role!=='admin'||productTableSaving||stockSaving)return;
+  const wine=wines.find(w=>w.id===id);
+  if(!wine)return;
+  if(productTableDrafts.has(id)||stockDrafts.has(id)){
+    productTableSetMessage('Guarda ou repõe as alterações deste produto antes de o apagar.',true);return;
+  }
+  const name=catalogName(wine),stock=stockNumber(wine.stock);
+  if(!confirm('Apagar definitivamente '+name+'? O produto ficará indisponível no catálogo, nas tabelas de preços e no Stock 2027.'+(stock>0?' Stock registado: '+stock+' garrafas.':'')+' Esta ação não pode ser desfeita.'))return;
+  productTableSaving=true;
+  productTableSetMessage('A verificar as referências do produto…');render();
+  try{
+    // Refresh dependencies before the deletion to avoid breaking active or historical references.
+    const [orderResult,clientResult]=await Promise.all([loadOrderPages(),loadClientPages()]);
+    if(orderResult.error)throw orderResult.error;
+    if(clientResult.error)throw clientResult.error;
+    const {linkedOrders,linkedClients}=productDeletionLinks(id,orderResult.data||[],clientResult.data||[]);
+    if(linkedOrders||linkedClients)throw Error('O produto está associado a '+linkedOrders+' encomenda(s) e '+linkedClients+' ficha(s) de cliente. Não foi apagado para preservar o histórico.');
+    let request=db.from('vinhos').delete().eq('id',id);
+    // Don't delete a product changed by another session since the table was opened.
+    for(const field of ['nome','ano','preco','stock','minimo','notas']){
+      if(!Object.prototype.hasOwnProperty.call(wine,field))continue;
+      request=wine[field]===null||wine[field]===undefined?request.is(field,null):request.eq(field,wine[field]);
+    }
+    const result=await request.select('id').maybeSingle();
+    if(result.error)throw result.error;
+    if(!result.data||result.data.id!==id)throw Error('O produto foi alterado noutra sessão ou não tens permissão para o apagar. Atualiza os dados.');
+    wines=wines.filter(w=>w.id!==id);
+    productTableDrafts.delete(id);stockDrafts.delete(id);
+    productTableSetMessage(name+' foi apagado do catálogo e do stock.');
+  }catch(error){productTableSetMessage('Não foi possível apagar '+name+': '+(error.message||String(error)),true)}
+  finally{productTableSaving=false;render()}
+}
 function bindProductTable(){
   const save=$('saveProductTable'),reset=$('resetProductTable');
   if(!save)return;
@@ -2934,6 +2973,7 @@ function bindProductTable(){
         setTableProductDraft(w,field,input.value);
         $('pt-row-'+i).classList.toggle('pt-dirty',productTableDrafts.has(w.id));
         $('pt-edit-'+i).disabled=productTableDrafts.has(w.id);
+        const del=$('pt-delete-'+i);if(del)del.disabled=productTableDrafts.has(w.id)||stockDrafts.has(w.id)||stockSaving;
         update();
       };
     }
@@ -3692,6 +3732,9 @@ document.querySelectorAll('[data-price-tab]').forEach(button=>{
 
 document.querySelectorAll('[data-wine]').forEach(b=>
 b.onclick=()=>openWine(b.dataset.wine)
+);
+document.querySelectorAll('[data-delete-wine]').forEach(b=>
+b.onclick=()=>deleteWine(b.dataset.deleteWine)
 );
 
 $('csvClients')?.addEventListener('click',()=>csv(clients.map(c=>({...c,refs:clientRefsSummary(c.refs),'Classificação comercial':clientClassLabels[clientClassification(c)]})),'clientes.csv'));
