@@ -86,6 +86,9 @@ main{padding:12px}
 .compare th,.compare td{text-align:right;white-space:nowrap;vertical-align:middle}
 .compare tr>:first-child{text-align:left;position:sticky;left:0;background:var(--p);color:var(--t)}
 .compare tfoot tr>*{font-weight:bold;background:var(--p2)!important}
+.compare tfoot .compare-total>*{color:var(--gold);font-size:clamp(14px,1.3vw,18px);border-top:2px solid var(--gold);padding-top:12px;padding-bottom:12px}
+.compare tfoot .compare-comparable>*{font-size:13px;font-weight:600}
+.compare-homologous-note{display:block;color:var(--m);font-size:11px;font-weight:normal;margin-top:4px}
 .compare tbody tr:hover{background:var(--p2)}
 .compare i{display:block;height:4px;margin:5px 0 0 auto;border-radius:4px;background:var(--gold)}
 .compare td:nth-child(3) i{background:#87d3a6}
@@ -1135,7 +1138,8 @@ function comparisonResults(channel){
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Lisbon',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const {months,totals,cutoff,historicalPartial}=compareSales(orders,channel,today);
   const names=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-  let peak;
+  const full=[0,1].map(y=>months.every(m=>m[y]===null)?null:months.reduce((sum,m)=>sum+(m[y]||0),0));
+  const peak=Math.max(1,...months.flat().map(n=>Math.abs(n??0)));
   const euro=n=>n===null?'—':money(n/100);
   const percent=new Intl.NumberFormat('pt-PT',{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
   function change(a,b){
@@ -1145,33 +1149,35 @@ function comparisonResults(channel){
     const mark=text=>`<span class="${color}">${text}</span>`;
     return [mark((delta>0?'+':'')+euro(delta)),a>0?mark(percent.format(delta/a)):'—'];
   }
-  const cell=n=>`<td>${euro(n)}${n?'<i style="width:'+Math.abs(n)*100/peak+'%"></i>':''}</td>`;
-  const row=(label,[a,b],bars=true,comparable=true)=>{
-    const [diff,rate]=comparable?change(a,b):['—','—'];
-    return `<tr><th scope="row">${label}</th>${bars?cell(a)+cell(b):'<td>'+euro(a)+'</td><td>'+euro(b)+'</td>'}
+  const cell=(n,note='')=>`<td>${euro(n)}${n?'<i style="width:'+Math.abs(n)*100/peak+'%"></i>':''}${note?'<span class="compare-homologous-note">'+esc(note)+'</span>':''}</td>`;
+  const row=(label,[a,b],{bars=true,comparison=[a,b],className='',note=''}={})=>{
+    const [diff,rate]=comparison?change(...comparison):['—','—'];
+    return `<tr${className?' class="'+className+'"':''}><th scope="row">${label}</th>${bars?cell(a,note)+cell(b):'<td>'+euro(a)+'</td><td>'+euro(b)+'</td>'}
       <td>${diff}</td><td>${rate}</td></tr>`;
   };
-  const full=months[0].map((_,y)=>months.every(m=>m[y]===null)?null:months.reduce((sum,m)=>sum+(m[y]||0),0));
-  const [diff,rate]=cutoff?change(...totals):['—','—'];
+  const fullYear=today>='2027-12-31',hasComparable=!!cutoff&&cutoff!=='00-00';
+  const [diff,rate]=hasComparable?change(...totals):['—','—'];
   const period=historicalPartial?(cutoff==='00-00'?'Sem meses completos para comparar':'Meses completos até '+cutoff.split('-').reverse().join('/')):cutoff?'Até '+cutoff.split('-').reverse().join('/')+' de cada ano':'A comparação começa em janeiro de 2027';
-  const partial=today.startsWith('2027')&&today<'2027-12-31';
-  if(partial){
-    const index=Number(today.slice(5,7))-1;
-    if(!historicalPartial)months[index][0]=totals[0]-months.slice(0,index).reduce((sum,m)=>sum+m[0],0);
-    names[index]+=historicalPartial?' · 2027 parcial':' · até '+today.slice(8);
-  }
-  peak=Math.max(1,...months.flat().map(n=>Math.abs(n)));
-  return `<h2>${period}</h2><div class="cards compare-summary">
-    ${metrics('Vendas 2026',euro(cutoff?totals[0]:full[0]))}
-    ${metrics('Vendas 2027',euro(cutoff?totals[1]:null))}
-    ${metrics('Diferença',diff)}${metrics('Variação',rate)}
-    </div><div class="panel">
+  const partial=historyMonthInProgress(today),currentIndex=partial?Number(today.slice(5,7))-1:-1;
+  const monthlyRows=months.map((m,i)=>{
+    if(i!==currentIndex)return row(names[i],m);
+    if(historicalPartial)return row(names[i]+' · 2027 parcial',m,{comparison:null});
+    const sameDay=totals[0]-months.slice(0,i).reduce((sum,month)=>sum+(month[0]||0),0);
+    return row(names[i]+' · até '+today.slice(8)+' (2027)',m,{comparison:[sameDay,m[1]],note:'Homólogo até dia '+today.slice(8)+': '+euro(sameDay)});
+  }).join('');
+  const comparableFooter=hasComparable&&!fullYear?row('Acumulado comparável',totals,{bars:false,className:'compare-comparable'}):'';
+  const annualFooter=row('Total registado',full,{bars:false,comparison:fullYear?full:null,className:'compare-total'});
+  return `<h2>Resumo de vendas</h2><div class="cards compare-summary">
+    ${metrics('Total de vendas 2026',euro(full[0]),today>='2026-12-31'?'Ano completo registado':'Total registado até à data')}
+    ${metrics('Total de vendas 2027',euro(full[1]),fullYear?'Ano completo registado':today<'2027-01-01'?'Ano ainda não iniciado':'Total registado até '+dt(today))}
+    ${metrics('Diferença homóloga',diff)}${metrics('Variação homóloga',rate)}
+    </div><p class="compare-period">Comparação homóloga · ${period}</p><div class="panel">
     <h2>Vendas mensais</h2>
     <div class="table-wrap"><table class="compare" aria-label="Comparação mensal de vendas">
     <thead><tr><th>Mês</th><th>2026</th><th>2027</th><th>Diferença</th><th>Variação</th></tr></thead>
-    <tbody>${months.map((m,i)=>row(names[i],m,true,!historicalPartial||i!==Number(today.slice(5,7))-1)).join('')}</tbody>
-    <tfoot>${row(cutoff?'Acumulado comparável':'Total registado',cutoff?totals:full,false)}</tfoot></table></div>
-    <p class="muted">Valores de encomendas e registos históricos mensais, sem anuladas. ${historicalPartial?'O mês em curso apresenta o histórico completo de 2026 e as vendas parciais de 2027, sem calcular variação. O acumulado compara apenas meses completos. ':''}O traço indica um período futuro ou uma percentagem sem base de comparação.</p>
+    <tbody>${monthlyRows}</tbody>
+    <tfoot>${comparableFooter}${annualFooter}</tfoot></table></div>
+    <p class="muted">O total registado soma todos os meses visíveis de cada ano, sem encomendas anuladas. A diferença e a variação comparam períodos equivalentes. ${historicalPartial?'O mês em curso apresenta o histórico completo de 2026 e as vendas parciais de 2027, sem calcular variação. O acumulado compara apenas meses completos. ':partial?'No mês em curso, o valor total de 2026 é apresentado juntamente com o valor homólogo até ao mesmo dia. ':''}O traço indica um período futuro ou uma comparação ainda indisponível.</p>
     </div>`;
 }
 
