@@ -1526,6 +1526,18 @@ function monthlyBottleData(facts,today){
 function visibleBottleQuantity(cell){
   return !cell.available||(!cell.known&&cell.missing)?null:cell.qty;
 }
+// Só compara quantidades de meses completos e sem lacunas de registo.
+// O valor absoluto de um período incompleto permanece visível no gráfico.
+function bottleCountChange(previous,current,comparable=true){
+  if(!comparable||!previous.available||!current.available||previous.missing||current.missing)return {delta:'—',rate:'—',className:''};
+  const diff=current.qty-previous.qty;
+  const rate=previous.qty>0?new Intl.NumberFormat('pt-PT',{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'}).format(diff/previous.qty):'—';
+  return {delta:(diff>0?'+':'')+historyInteger(diff),rate,className:diff>0?'rise':diff<0?'fall':''};
+}
+function comparableBottleTotals(months,today){
+  const closed=months.filter((_,i)=>today>='2027-'+historyMonthDate(i+1).slice(5));
+  return [0,1].map(y=>closed.reduce((a,m)=>{const v=m[y];a.qty+=v.qty;a.known+=v.known;a.missing+=v.missing;return a;},{available:closed.length>0,qty:0,known:0,missing:0}));
+}
 function dashBottleTrend(data,selected,today){
   const {months,totals}=data;
   const number=n=>historyInteger(n);
@@ -1545,7 +1557,14 @@ function dashBottleTrend(data,selected,today){
     return `${n===null?'—':number(n)}${c.missing?`<span class="avg-sub">${c.missing} registo(s) sem quantidade</span>`:''}`;
   };
   const current=historyMonthInProgress(today)?Number(today.slice(5,7))-1:-1;
-  const rows=months.map((cells,i)=>`<tr><th scope="row">${dashMonths[i]}${i===current?' · 2027 parcial':''}</th>${cells.map(c=>`<td class="num">${cellText(c)}</td>`).join('')}</tr>`).join('');
+  const changeCells=ch=>`<td class="num ${ch.className}">${ch.delta}</td><td class="num ${ch.className}">${ch.rate}</td>`;
+  const rows=months.map((cells,i)=>{
+    const closed=today>='2027-'+historyMonthDate(i+1).slice(5);
+    const change=bottleCountChange(cells[0],cells[1],closed);
+    return `<tr><th scope="row">${dashMonths[i]}${i===current?' · 2027 parcial':''}</th>${cells.map(c=>`<td class="num">${cellText(c)}</td>`).join('')}${changeCells(change)}</tr>`;
+  }).join('');
+  const annualChange=bottleCountChange(totals[0],totals[1],today>='2027-12-31');
+  const comparable=comparableBottleTotals(months,today),comparableChange=bottleCountChange(comparable[0],comparable[1]);
   const summary=totals.map((c,i)=>{
     const n=visibleBottleQuantity(c);
     return `<span class="bottle-legend-year"><i class="dash-year${i===0?'26':'27'}"></i><b>${2026+i}</b><strong>${n===null?'—':number(n)+' garrafas'}</strong>${c.missing?'<small> · '+number(c.missing)+' sem quantidade</small>':''}</span>`;
@@ -1556,7 +1575,8 @@ function dashBottleTrend(data,selected,today){
   <div class="dash-plot" role="img" aria-label="Gráfico de barras do número de garrafas vendidas por mês em 2026 e 2027. Quantidades exatas na tabela abaixo.">
   ${months.map((cells,i)=>`<div class="dash-month-col ${Number(selected)===i+1?'selected':''}">${stick(cells[0],2026,i)}${stick(cells[1],2027,i)}<span class="dash-month-name">${dashMonthShort[i]}</span></div>`).join('')}
   </div></div><div class="dash-trend-note">Histórico de 2026 e quantidades das encomendas registadas. Encomendas anuladas excluídas. Os meses futuros não têm barra. Registos sem quantidade não são tratados como zero.${current>=0?' O mês em curso de 2027 é parcial.':''}${totals.some(c=>c.missing)?' As barras tracejadas indicam quantidades parciais.':''}</div></div>
-  <details><summary>Ver número de garrafas por mês</summary><div class="table-wrap"><table class="compare"><thead><tr><th>Mês</th><th class="num">2026 (garrafas)</th><th class="num">2027 (garrafas)</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="compare-total"><th scope="row">Total registado</th>${totals.map(c=>`<td class="num">${cellText(c)}</td>`).join('')}</tr></tfoot></table></div></details>
+  <details open><summary>Ver garrafas, diferença e crescimento por mês</summary><div class="table-wrap"><table class="compare"><thead><tr><th>Mês</th><th class="num">2026 (garrafas)</th><th class="num">2027 (garrafas)</th><th class="num">Diferença (garrafas)</th><th class="num">Crescimento (%)</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="compare-total"><th scope="row">Total registado</th>${totals.map(c=>`<td class="num">${cellText(c)}</td>`).join('')}${changeCells(annualChange)}</tr>${today<'2027-12-31'?`<tr class="compare-total"><th scope="row">Acumulado comparável</th>${comparable.map(c=>`<td class="num">${cellText(c)}</td>`).join('')}${changeCells(comparableChange)}</tr>`:''}</tfoot></table></div>
+  <p class="muted" style="font-size:12px">O crescimento é a diferença de garrafas dividida pelas garrafas de 2026. A comparação usa meses completos, sem quantidades em falta. Se 2026 tiver zero garrafas, apresenta-se apenas a diferença em unidades. O mês em curso e os meses futuros não têm comparação definitiva.</p></details>
   </div>`;
 }
 
