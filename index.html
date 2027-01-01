@@ -145,6 +145,13 @@ main{padding:12px}
 .dash-stick,.dash-month-col>span:not(.dash-month-name){display:block;width:50%;max-width:22px;margin:0;border-radius:4px 4px 0 0;min-height:0}
 .dash-month-name{position:absolute;top:calc(100% + 10px);left:0;right:0;text-align:center;color:var(--m);font-size:11px}
 .dash-trend-note{margin-top:32px;font-size:12px;color:var(--m)}
+.bottle-chart .bottle-legend{display:flex;flex-wrap:wrap;gap:12px 26px;margin:12px 0 20px}
+.bottle-chart .bottle-legend-year{flex-wrap:wrap;gap:8px;align-items:baseline}
+.bottle-chart .bottle-legend-year strong{font-size:clamp(15px,1.65vw,22px);font-variant-numeric:tabular-nums}
+.bottle-chart .bottle-legend-year small{color:var(--m);font-size:11px}
+.bottle-chart .dash-stick.bottle-partial{background-image:repeating-linear-gradient(135deg,transparent 0,transparent 4px,#13201955 4px,#13201955 7px)}
+.bottle-chart .dash-scale,.bottle-chart .dash-plot{height:220px}
+
 .dash-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .dash-ranking{min-width:0;overflow:auto;max-height:430px}
 .dash-ranking table{min-width:430px;table-layout:auto;font-variant-numeric:tabular-nums}
@@ -1487,6 +1494,72 @@ function soldBottleStats(order){
   if(order.valor!==null&&order.valor!==undefined&&order.valor!==''&&Number.isFinite(qty)&&qty>0&&Number.isSafeInteger(cents))return {qty,cents};
   return null;
 }
+// Quantidades independentes do valor de venda. Zero explicitamente registado é
+// diferente de quantidade desconhecida, e as linhas de oferta contam em garrafas.
+function recordedBottleCount(order){
+  if(isHistory2026(order))return historyBottleCount(order);
+  const items=readItems(order.produtos);
+  if(items){
+    const qty=items.linhas.reduce((sum,line)=>sum+line.qtd,0);
+    return Number.isSafeInteger(qty)&&qty>=0?qty:null;
+  }
+  const raw=order.quantidade_garrafas;
+  if(raw==null||String(raw).trim()==='')return null;
+  const qty=Number(raw);
+  return Number.isSafeInteger(qty)&&qty>=0?qty:null;
+}
+function monthlyBottleData(facts,today){
+  const months=Array.from({length:12},(_,i)=>[2026,2027].map(year=>({
+    available:today>=year+'-'+String(i+1).padStart(2,'0')+'-01',qty:0,known:0,missing:0
+  })));
+  for(const fact of facts){
+    const cell=months[fact.month-1][fact.year];
+    if(!cell.available)continue;
+    if(Number.isSafeInteger(fact.bottleQty)&&fact.bottleQty>=0){cell.qty+=fact.bottleQty;cell.known++}
+    else cell.missing++;
+  }
+  const totals=[0,1].map(y=>months.reduce((a,m)=>{
+    const v=m[y];if(v.available){a.available=true;a.qty+=v.qty;a.known+=v.known;a.missing+=v.missing}return a;
+  },{available:false,qty:0,known:0,missing:0}));
+  return {months,totals};
+}
+function visibleBottleQuantity(cell){
+  return !cell.available||(!cell.known&&cell.missing)?null:cell.qty;
+}
+function dashBottleTrend(data,selected,today){
+  const {months,totals}=data;
+  const number=n=>historyInteger(n);
+  const max=Math.max(0,...months.flat().map(c=>visibleBottleQuantity(c)??0));
+  const rough=Math.max(4,max)/4,power=Math.pow(10,Math.floor(Math.log10(rough)));
+  const tick=Math.max(1,Math.ceil([1,2,2.5,5,10].map(n=>n*power).find(n=>n>=rough)||power*10)),peak=4*tick;
+  const compact=new Intl.NumberFormat('pt-PT',{notation:'compact',maximumFractionDigits:1});
+  const axis=[1,.75,.5,.25,0].map(r=>`<span>${compact.format(peak*r)}</span>`).join('');
+  const stick=(c,year,month)=>{
+    const n=visibleBottleQuantity(c),note=c.missing?' · '+c.missing+' registo(s) sem quantidade':'';
+    const title=year+' · '+dashMonths[month]+': '+(!c.available?'Período futuro':n===null?'Quantidade desconhecida':number(n)+' garrafas')+note;
+    if(n===null||n===0)return `<span title="${esc(title)}" aria-label="${esc(title)}"></span>`;
+    return `<span class="dash-stick dash-year${year===2026?'26':'27'} ${c.missing?'bottle-partial':''}" style="height:${n*100/peak}%" title="${esc(title)}"></span>`;
+  };
+  const cellText=c=>{
+    const n=visibleBottleQuantity(c);
+    return `${n===null?'—':number(n)}${c.missing?`<span class="avg-sub">${c.missing} registo(s) sem quantidade</span>`:''}`;
+  };
+  const current=historyMonthInProgress(today)?Number(today.slice(5,7))-1:-1;
+  const rows=months.map((cells,i)=>`<tr><th scope="row">${dashMonths[i]}${i===current?' · 2027 parcial':''}</th>${cells.map(c=>`<td class="num">${cellText(c)}</td>`).join('')}</tr>`).join('');
+  const summary=totals.map((c,i)=>{
+    const n=visibleBottleQuantity(c);
+    return `<span class="bottle-legend-year"><i class="dash-year${i===0?'26':'27'}"></i><b>${2026+i}</b><strong>${n===null?'—':number(n)+' garrafas'}</strong>${c.missing?'<small> · '+number(c.missing)+' sem quantidade</small>':''}</span>`;
+  }).join('');
+  return `<div class="panel bottle-chart"><h2>Garrafas vendidas por mês · 2026 vs 2027</h2><p class="compare-period">Janeiro a dezembro · todos os meses dos compradores selecionados</p>
+  <div class="dash-legend bottle-legend">${summary}</div>
+  <div class="dash-trend-scroll"><div class="dash-trend"><div class="dash-scale" aria-hidden="true">${axis}</div>
+  <div class="dash-plot" role="img" aria-label="Gráfico de barras do número de garrafas vendidas por mês em 2026 e 2027. Quantidades exatas na tabela abaixo.">
+  ${months.map((cells,i)=>`<div class="dash-month-col ${Number(selected)===i+1?'selected':''}">${stick(cells[0],2026,i)}${stick(cells[1],2027,i)}<span class="dash-month-name">${dashMonthShort[i]}</span></div>`).join('')}
+  </div></div><div class="dash-trend-note">Histórico de 2026 e quantidades das encomendas registadas. Encomendas anuladas excluídas. Os meses futuros não têm barra. Registos sem quantidade não são tratados como zero.${current>=0?' O mês em curso de 2027 é parcial.':''}${totals.some(c=>c.missing)?' As barras tracejadas indicam quantidades parciais.':''}</div></div>
+  <details><summary>Ver número de garrafas por mês</summary><div class="table-wrap"><table class="compare"><thead><tr><th>Mês</th><th class="num">2026 (garrafas)</th><th class="num">2027 (garrafas)</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="compare-total"><th scope="row">Total registado</th>${totals.map(c=>`<td class="num">${cellText(c)}</td>`).join('')}</tr></tfoot></table></div></details>
+  </div>`;
+}
+
 function bottleAverageData(facts,period){
   const rows=['global','cliente','distribuidor'].map(key=>({
     key,years:[{qty:0,cents:0,known:0,missing:0},{qty:0,cents:0,known:0,missing:0}]
@@ -1536,7 +1609,7 @@ function dashFacts(rows,today){
     const buyerLabel=String(buyer?.nome||order.nome||(direct&&raw&&!/^[a-f0-9-]{36}$/i.test(raw)?raw:'')||'').trim();
     const buyerGroup=buyerKey&&buyerLabel&&direct!==null?{key:(direct?'d:':'c:')+buyerKey,label:buyerLabel,type:direct?'Distribuidor':'Cliente'}:null;
     return [{date,year:Number(date.slice(0,4))-2026,month:Number(date.slice(5,7)),cents,
-      direct,historical,distributor,buyerGroup,bottles:soldBottleStats(order),city:historical&&!buyer?null:{key:city?'city:'+dashNormalize(city):'unknown',label:city||'Sem cidade'}}];
+      direct,historical,distributor,buyerGroup,bottles:soldBottleStats(order),bottleQty:recordedBottleCount(order),city:historical&&!buyer?null:{key:city?'city:'+dashNormalize(city):'unknown',label:city||'Sem cidade'}}];
   });
 }
 function dashOptions(facts,dimension){
@@ -1621,7 +1694,7 @@ function dashData(facts,filters,today){
     ((b.values[1]??b.values[0]??0)-(a.values[1]??a.values[0]??0))||
     ((b.values[0]??0)-(a.values[0]??0))||a.label.localeCompare(b.label,'pt'));
   const buyerRankings=buyerMaps.map(map=>[...map.values()].filter(r=>r.cents>0).sort((a,b)=>b.cents-a.cents||a.label.localeCompare(b.label,'pt')||a.key.localeCompare(b.key)));
-  return {monthly,recordedMonthly,totals,recordedTotals,registeredCounts,historyCounts,recordedCounts,recordedHistoryCounts,buyerRankings,unassignedBuyerTotals,distributors:sort(maps.distributor),cities:sort(maps.city),period,averagePrices:bottleAverageData(visible,{include:f=>!selectedMonth||f.month===selectedMonth}),comparableAveragePrices:bottleAverageData(visible,period)};
+  return {monthly,recordedMonthly,totals,recordedTotals,registeredCounts,historyCounts,recordedCounts,recordedHistoryCounts,buyerRankings,unassignedBuyerTotals,distributors:sort(maps.distributor),cities:sort(maps.city),period,averagePrices:bottleAverageData(visible,{include:f=>!selectedMonth||f.month===selectedMonth}),comparableAveragePrices:bottleAverageData(visible,period),monthlyBottles:monthlyBottleData(visible,today)};
 }
 function dashEuro(cents){
   return cents===null?'—':money(cents/100);
@@ -1703,6 +1776,7 @@ function dashResults(facts,filters,today){
     ${dashBuyerTop(data,filters.month)}
     ${bottleAveragePanel(data.averagePrices,data.comparableAveragePrices,filters.month)}
     ${dashTrend(data.recordedMonthly,filters.month,today,data.period.historicalPartial,data.monthly)}
+    ${dashBottleTrend(data.monthlyBottles,filters.month,today)}
     <div class="dash-grid">
     ${dashRanking('Por distribuidor',data.distributors,'Sem encomendas diretas a distribuidores no período.')}
     ${dashRanking('Por cidade',data.cities,'Sem encomendas no período.')}
