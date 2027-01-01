@@ -2133,23 +2133,35 @@ function clientDistributorName(assigned){
   const current=distributors.find(d=>String(d.id)===assigned.id);
   return current?(current.nome||assigned.nome)+(current.ativo===false?' (inativo)':''):assigned.nome;
 }
-function clientDistributorOptions(assigned){
+function clientDistributorOptions(assigned,required=true){
   const choices=distributors.map(d=>`<option value="${esc(d.id)}" ${String(d.id)===assigned?.id?'selected':''}>${esc(d.nome)}${d.cidade?' · '+esc(d.cidade):''}${d.ativo===false?' (inativo)':''}</option>`).join('');
   const missing=assigned&&!distributors.some(d=>String(d.id)===assigned.id)?`<option value="${esc(assigned.id)}" selected>${esc(assigned.nome)} (associação guardada)</option>`:'';
-  return `<option value="" disabled ${!assigned?'selected':''}>Selecionar distribuidor</option>${missing}${choices}`;
+  return `<option value="" ${required?'disabled':''} ${!assigned?'selected':''}>${required?'Selecionar distribuidor':'Sem distribuidor atribuído'}</option>${missing}${choices}`;
 }
-function resolveClientDistributor(value,previous){
-  if(value===undefined||distributorError){if(previous)return previous;throw Error('É obrigatório atribuir um distribuidor ao cliente.');}
-  if(value==='')throw Error('É obrigatório selecionar um distribuidor.');
+function resolveClientDistributor(value,previous,required=true){
+  if(value===undefined||distributorError){if(previous)return previous;if(!required)return null;throw Error('É obrigatório atribuir um distribuidor ao cliente.');}
+  if(value===''){if(!required)return null;throw Error('É obrigatório selecionar um distribuidor para o cliente.');}
   const current=distributors.find(d=>String(d.id)===value);
   if(current)return {id:String(current.id),nome:String(current.nome||'Distribuidor')};
   if(previous?.id===value)return previous;
   throw Error('Seleciona um distribuidor válido da lista.');
 }
-function clientDistributorField(assigned){
-  return `<div class="field span3"><label for="clientDistributorId">Distribuidor atribuído *</label>
-    <select id="clientDistributorId" name="clientDistributorId" required ${distributorError?'disabled':''}>${clientDistributorOptions(assigned)}</select>
-    ${distributorError?`<small class="muted">A lista de distribuidores está indisponível. ${assigned?'A associação guardada será mantida.':'Não é possível guardar até selecionar um distribuidor.'}</small>`:!distributors.length&&!assigned?'<small class="muted">Cria primeiro um distribuidor no menu Distribuidores.</small>':''}</div>`;
+function clientDistributorHint(assigned,required){
+  if(distributorError)return 'A lista de distribuidores está indisponível. '+(assigned?'A associação guardada será mantida.':required?'Não é possível guardar até selecionar um distribuidor.':'Podes guardar o prospecto sem distribuidor.');
+  if(!distributors.length&&!assigned)return required?'Cria primeiro um distribuidor no menu Distribuidores.':'Podes guardar sem distribuidor e atribuí-lo quando converteres em cliente.';
+  return required?'':'Opcional enquanto for prospecto; obrigatório na conversão para cliente.';
+}
+function clientDistributorField(assigned,required=true){
+  return `<div class="field span3"><label id="clientDistributorLabel" for="clientDistributorId">Distribuidor atribuído${required?' *':' (opcional)'}</label>
+    <select id="clientDistributorId" name="clientDistributorId" ${required?'required':''} ${distributorError?'disabled':''}>${clientDistributorOptions(assigned,required)}</select>
+    <small id="clientDistributorHint" class="muted">${esc(clientDistributorHint(assigned,required))}</small></div>`;
+}
+function setClientDistributorRequired(required,assigned){
+  const select=$('clientDistributorId');if(!select)return;
+  select.required=required;
+  if(select.options.length){select.options[0].disabled=required;select.options[0].textContent=required?'Selecionar distribuidor':'Sem distribuidor atribuído';}
+  $('clientDistributorLabel').textContent='Distribuidor atribuído'+(required?' *':' (opcional)');
+  $('clientDistributorHint').textContent=clientDistributorHint(assigned,required);
 }
 function clientDistributorView(client){
   const assigned=clientProductData(client.refs).distribuidor;
@@ -2163,7 +2175,7 @@ function openClientDistributor(id,returnDistributorId=null){
   const data=clientProductData(client.refs);
   $('modalTitle').textContent='Atribuir distribuidor · '+client.nome;
   $('modalBody').innerHTML=`<form id="clientDistributorForm">
-    ${clientDistributorField(data.distribuidor)}
+    ${clientDistributorField(data.distribuidor,clientClassification(client)!=='prospecto')}
     ${!distributorError&&!distributors.length?'<p class="muted">Não existem distribuidores registados. Podes criá-los no menu Distribuidores.</p>':''}
     <p id="clientDistributorMessage" role="alert" aria-live="polite"></p>
     <div class="toolbar"><button id="saveClientDistributor" type="submit" ${distributorError?'disabled':''}>Guardar atribuição</button><button type="button" class="ghost" id="cancelClientDistributor">Voltar à ficha</button></div>
@@ -2177,7 +2189,7 @@ function openClientDistributor(id,returnDistributorId=null){
     save.disabled=true;
     message.textContent='A guardar…';
     try{
-      const assigned=resolveClientDistributor($('clientDistributorId').value,data.distribuidor);
+      const assigned=resolveClientDistributor($('clientDistributorId').value,data.distribuidor,clientClassification(client)!=='prospecto');
       const refs=serializeClientProducts(data.produtos,data.notas,data.classificacaoComercial,assigned,data.oportunidade,data.condicoes);
       let request=db.from('contactos').update({refs,updated_at:new Date().toISOString()}).eq('id',id);
       request=client.refs==null?request.is('refs',null):request.eq('refs',client.refs);
@@ -2286,7 +2298,7 @@ return t==='textarea'
 ?`<div class="field span3"><label>${l}</label><textarea name="${k}">${esc(val)}</textarea></div>`
 :`<div class="field"><label>${l}</label><input name="${k}" value="${esc(val)}"></div>`;
 }).join('')}
-${clientDistributorField(clientProductData(editing.refs).distribuidor)}
+${clientDistributorField(clientProductData(editing.refs).distribuidor,!isProspect&&clientClassification(editing)!=='prospecto')}
 ${clientProductsEditor(editing.refs)}
 </div>
 <div class="toolbar"><button type="submit">${isProspect?(id?'Guardar prospecto':'Guardar e acompanhar prospecto'):'Guardar cliente'}</button><button type="button" class="ghost" id="cancelClientForm">Cancelar</button></div>
@@ -2294,6 +2306,8 @@ ${clientProductsEditor(editing.refs)}
 
 $('modal').classList.remove('hidden');
 const saveClientRefs=bindClientProducts(editing.refs);
+const classificationSelect=$('clientClassification');
+if(classificationSelect)classificationSelect.onchange=()=>setClientDistributorRequired(classificationSelect.value!=='prospecto',clientProductData(editing.refs).distribuidor);
 $('cancelClientForm').onclick=()=>isProspect&&id?viewClient(id):close();
 
 $('clientForm').onsubmit=async e=>{
@@ -2309,9 +2323,14 @@ const classification=normalizeClientClass(d.classificacaoComercial)||clientClass
 if(d.classificacaoComercial&&!normalizeClientClass(d.classificacaoComercial))return alert('Seleciona uma classificação válida.');
 delete d.classificacaoComercial;
 let assigned;
-try{assigned=resolveClientDistributor(d.clientDistributorId,clientProductData(editing.refs).distribuidor)}catch(error){return alert(error.message)}
+try{assigned=resolveClientDistributor(d.clientDistributorId,clientProductData(editing.refs).distribuidor,classification!=='prospecto')}catch(error){return alert(error.message)}
 delete d.clientDistributorId;
 d.refs=saveClientRefs(classification,assigned);
+if(id&&classification==='cliente'&&clientClassification(editing)==='prospecto'){
+  const updated=clientProductData(d.refs);
+  const won=normalizeOpportunity({...clientOpportunity(editing),etapa:'conquistado',atualizadoEm:lisbonDate()});
+  d.refs=serializeClientProducts(updated.produtos,updated.notas,'cliente',assigned,won,updated.condicoes);
+}
 
 d.updated_at=new Date().toISOString();
 
@@ -4319,15 +4338,18 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
     $('modal').classList.remove('hidden');return;
   }
   const op=clientOpportunity(client)||normalizeOpportunity({etapa:'identificado',responsavel:client.resp||'',decisor:client.pessoa_contacto||''});
+  const assignedDistributor=clientProductData(client.refs).distribuidor;
+  const needsConversion=clientClassification(client)!=='cliente';
   $('modalTitle').textContent=(clientClassification(client)==='prospecto'?'Prospecto · ':'Oportunidade · ')+client.nome;
   $('modalBody').innerHTML=`<form id="opportunityForm">
     <div class="opportunity-contact-summary"><div><label>Cliente / prospecto</label><b>${esc(client.nome)} · ${clientClassLabels[clientClassification(client)]}</b></div><div><label>Distribuidor atribuído</label><b>${esc(clientDistributorName(clientProductData(client.refs).distribuidor))}</b></div><div><label>Canal / Cidade</label><b>${esc([client.tipo,dashCity(client,false)].filter(Boolean).join(' · ')||'—')}</b></div></div>
     <section class="opportunity-form-section"><h3>1. Estratégia comercial</h3><div class="form-grid">
-      <div class="field"><label>Etapa *</label><select name="etapa" required>${opportunityStages.map(([k,l])=>`<option value="${k}" ${op.etapa===k?'selected':''}>${l}</option>`).join('')}</select></div>
+      <div class="field"><label>Etapa *</label><select name="etapa" id="opportunityStage" required>${opportunityStages.map(([k,l])=>`<option value="${k}" ${op.etapa===k?'selected':''}>${l}</option>`).join('')}</select></div>
       ${opportunitySelect('prioridade','Prioridade',op.prioridade)}${opportunitySelect('tipo','Tipo de oportunidade',op.tipo)}
       <div class="field"><label>Responsável comercial</label><input name="responsavel" value="${esc(op.responsavel)}" placeholder="Nome do comercial"></div>
       <div class="field"><label>Pessoa de contacto / decisor</label><input name="decisor" value="${esc(op.decisor||client.pessoa_contacto||'')}" placeholder="Ex.: proprietário, chefe de sala"></div>
       ${opportunitySelect('origem','Origem da oportunidade',op.origem)}
+      ${needsConversion?clientDistributorField(assignedDistributor,op.etapa==='conquistado'):''}
     </div></section>
     <section class="opportunity-form-section"><h3>2. Potencial de negócio</h3><div class="form-grid">
       <div class="field"><label for="oppValue">Valor estimado (€)</label><input id="oppValue" name="valor" type="number" min="0" max="1000000000" step="0.01" value="${op.valorCentimos===null?'':(op.valorCentimos/100).toFixed(2)}" placeholder="0,00"></div>
@@ -4349,7 +4371,7 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
       ${opportunitySelect('motivoPerda','Motivo de não concretização (se aplicável)',op.motivoPerda)}
       <div class="field span3"><label>Notas da oportunidade</label><textarea name="notas" rows="3">${esc(op.notas)}</textarea></div>
     </div></section>
-    <p class="muted opportunity-save-note">${clientClassification(client)==='prospecto'?'Ao converter, a mesma ficha passa à lista de clientes e o acompanhamento fica no histórico de oportunidades. Nenhuma venda é criada automaticamente.':'Nenhuma venda é criada automaticamente.'}</p><p id="opportunityMessage" role="alert" aria-live="polite"></p>
+    <p class="muted opportunity-save-note">${clientClassification(client)==='prospecto'?'Ao converter, é obrigatório atribuir um distribuidor. A mesma ficha passa à lista de clientes, mantendo o histórico de oportunidades. Nenhuma venda é criada automaticamente.':'Nenhuma venda é criada automaticamente.'}</p><p id="opportunityMessage" role="alert" aria-live="polite"></p>
     <div class="toolbar opportunity-form-actions"><button type="submit" id="saveOpportunity">Guardar oportunidade</button>${clientClassification(client)==='prospecto'?'<button type="submit" class="secondary" id="convertOpportunity">Converter em cliente</button>':''}<button type="button" class="ghost" id="cancelOpportunity">Cancelar</button></div></form>`;
   $('modal').classList.remove('hidden');
   const form=$('opportunityForm'),save=$('saveOpportunity'),message=$('opportunityMessage');
@@ -4357,12 +4379,18 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
   const valueInput=$('oppValue'),probabilityInput=$('oppProbability');
   const updateWeighted=()=>{const v=String(valueInput.value??'').trim(),p=String(probabilityInput.value??'').trim();const cents=v===''?null:opportunityInt(Math.round(Number(v)*100),100000000000),prob=p===''?null:opportunityInt(Number(p),100);const value=opportunityWeightedValue(cents,prob);$('oppWeightedValue').textContent=value===null?'—':money(value/100)};
   valueInput.oninput=updateWeighted;probabilityInput.oninput=updateWeighted;
+  if(needsConversion)$('opportunityStage').onchange=()=>setClientDistributorRequired($('opportunityStage').value==='conquistado',assignedDistributor);
   $('cancelOpportunity').onclick=()=>fromClient?viewClient(id,returnDistributorId):close();
   form.onsubmit=async e=>{
     e.preventDefault();if(role!=='admin'||save.disabled)return;
     const fields=Object.fromEntries(new FormData(form));
     if(e.submitter?.id==='convertOpportunity')fields.etapa='conquistado';
-    const converting=clientClassification(client)==='prospecto'&&fields.etapa==='conquistado';
+    const converting=needsConversion&&fields.etapa==='conquistado';
+    let selectedDistributor=assignedDistributor;
+    if(needsConversion){
+      try{selectedDistributor=resolveClientDistributor(fields.clientDistributorId,assignedDistributor,converting);}
+      catch(error){message.textContent=error.message;const select=$('clientDistributorId');if(select&&!select.disabled)select.focus();return;}
+    }
     if(converting&&!confirm('Converter '+client.nome+' em cliente? A ficha e o histórico serão mantidos.'))return;
     const raw=String(fields.valor??'').trim(),cents=raw===''?null:Math.round(Number(raw)*100);
     const probRaw=String(fields.probabilidade??'').trim(),qtyRaw=String(fields.garrafasEstimadas??'').trim();
@@ -4371,7 +4399,7 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
     const next=normalizeOpportunity({...fields,valorCentimos:cents,probabilidade:prob,garrafasEstimadas:qty,produtosInteresse:readOpportunityProducts(),atualizadoEm:lisbonDate()});
     const convertButton=$('convertOpportunity');
     save.disabled=true;if(convertButton)convertButton.disabled=true;message.textContent='A guardar…';
-    try{await persistOpportunity(client,next)}
+    try{await persistOpportunity(client,next,selectedDistributor)}
     catch(error){message.textContent='Não foi possível guardar. '+(error.message||'Tenta novamente.');save.disabled=false;if(convertButton)convertButton.disabled=false;return;}
     if(converting){showConvertedClient(client);return;}
     render();
@@ -4379,11 +4407,13 @@ function openOpportunity(id=null,fromClient=false,returnDistributorId=null){
   };
 }
 // A conversão é uma atualização da mesma ficha (contactos.id permanece igual).
-async function persistOpportunity(client,next){
+async function persistOpportunity(client,next,assigned=undefined){
   if(role!=='admin')throw Error('Sem permissão para guardar a oportunidade.');
   const data=clientProductData(client.refs),oldRefs=client.refs;
   const classification=next.etapa==='conquistado'?'cliente':data.classificacaoComercial||clientClassification(client);
-  const refs=serializeClientProducts(data.produtos,data.notas,classification,data.distribuidor,next,data.condicoes);
+  const distributor=assigned===undefined?data.distribuidor:normalizeClientDistributor(assigned);
+  if(classification==='cliente'&&clientClassification(client)!=='cliente'&&!distributor)throw Error('Atribui um distribuidor antes de converter em cliente.');
+  const refs=serializeClientProducts(data.produtos,data.notas,classification,distributor,next,data.condicoes);
   const updated_at=new Date().toISOString();
   let query=db.from('contactos').update({refs,updated_at}).eq('id',client.id);
   query=oldRefs==null?query.is('refs',null):query.eq('refs',oldRefs);
@@ -4400,12 +4430,37 @@ async function convertProspect(id,button){
   if(role!=='admin'||button?.disabled)return;
   const client=clients.find(c=>c.id===id);
   if(!client||clientClassification(client)!=='prospecto')return;
+  const next=normalizeOpportunity({...clientOpportunity(client),etapa:'conquistado',atualizadoEm:lisbonDate()});
+  const assigned=clientProductData(client.refs).distribuidor;
+  if(!assigned){openProspectConversion(client,next,!$('modal').classList.contains('hidden'));return;}
   if(!confirm('Converter '+client.nome+' em cliente? A ficha e o histórico serão mantidos.'))return;
   if(button)button.disabled=true;
-  const next=normalizeOpportunity({...clientOpportunity(client),etapa:'conquistado',atualizadoEm:lisbonDate()});
-  try{await persistOpportunity(client,next)}
+  try{await persistOpportunity(client,next,assigned)}
   catch(error){if(button)button.disabled=false;err(error);return}
   showConvertedClient(client);
+}
+function openProspectConversion(client,next,returnToCard=false){
+  if(role!=='admin'||clientClassification(client)!=='prospecto')return;
+  $('modalTitle').textContent='Converter em cliente · '+client.nome;
+  $('modalBody').innerHTML=`<form id="prospectConversionForm">
+    <p class="muted">Seleciona o distribuidor que irá acompanhar este cliente. A ficha e o histórico comercial serão mantidos.</p>
+    ${clientDistributorField(null,true)}
+    <p id="prospectConversionMessage" role="alert" aria-live="polite"></p>
+    <div class="toolbar"><button type="submit" id="confirmProspectConversion" ${distributorError||!distributors.length?'disabled':''}>Confirmar conversão</button><button type="button" class="ghost" id="cancelProspectConversion">Cancelar</button></div>
+  </form>`;
+  $('modal').classList.remove('hidden');
+  $('cancelProspectConversion').onclick=()=>returnToCard?viewClient(client.id):close();
+  const save=$('confirmProspectConversion'),message=$('prospectConversionMessage');
+  $('prospectConversionForm').onsubmit=async e=>{
+    e.preventDefault();if(role!=='admin'||save.disabled)return;
+    let assigned;
+    try{assigned=resolveClientDistributor($('clientDistributorId').value,null,true)}
+    catch(error){message.textContent=error.message;return}
+    save.disabled=true;message.textContent='A converter…';
+    try{await persistOpportunity(client,next,assigned)}
+    catch(error){message.textContent='Não foi possível converter. '+(error.message||'Tenta novamente.');save.disabled=false;return}
+    showConvertedClient(client);
+  };
 }
 // Alertas calculados a partir dos registos carregados; não enviam mensagens externas.
 const commercialAlertCategories=[['compras','Compras sem registo recente'],['objetivos','Objetivos de distribuidores'],['visitas','Visitas em atraso'],['prospectos','Acompanhamento comercial'],['stock','Stock a repor'],['rappel','Próximos escalões de rappel']];
