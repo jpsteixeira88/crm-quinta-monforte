@@ -534,13 +534,15 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .clients-toolbar select{max-width:100%;min-width:140px;padding-block:10px}
 .clients-list-panel{width:100%;min-width:0;padding:14px}
 .clients-table-wrap{width:100%;overflow-x:auto}
-.clients-table{width:100%;min-width:850px;table-layout:auto;font-variant-numeric:tabular-nums}
+.clients-table{width:100%;min-width:980px;table-layout:auto;font-variant-numeric:tabular-nums}
 .clients-table th,.clients-table td{padding:10px 12px;vertical-align:middle;line-height:1.35}
 .clients-table th{font-size:13px}
 .clients-table td{font-size:14px}
 .clients-table th:first-child{min-width:185px}
 .clients-table th:nth-child(3),.clients-table th:nth-child(6){min-width:100px}
-.clients-table td:nth-child(4),.clients-table td:nth-child(7){white-space:nowrap}
+.clients-table td:nth-child(4),.clients-table td:last-child{white-space:nowrap}
+.clients-table th:nth-child(7){min-width:155px}
+.clients-table .assigned-distributor{overflow-wrap:anywhere;min-width:145px}
 .clients-table th:last-child{text-align:right}
 .clients-table tbody tr:not([hidden]):hover{background:var(--p2)}
 @media(max-width:600px){.clients-list-panel{padding:8px}.clients-toolbar #searchClient{width:100%;max-width:none;flex-basis:100%}.clients-toolbar select{flex:1 1 140px}.clients-table td{font-size:13px}}
@@ -1840,13 +1842,13 @@ const channels=clientChannelStats(clients);
 if(clientChannelFilter&&!channels.some(c=>c.key===clientChannelFilter))clientChannelFilter='';
 if(clientCityFilter&&!cities.some(c=>c.key===clientCityFilter))clientCityFilter='';
 let list=clients.filter(c=>(!clientCityFilter||clientCityDimension(c).key===clientCityFilter)&&(!clientClassFilter||clientClassification(c)===clientClassFilter)&&(!clientChannelFilter||clientChannelDimension(c).key===clientChannelFilter)&&[
-c.nome,c.empresa,c.local,c.cidade,c.estado,c.telefone,c.email,c.tipo
+c.nome,c.empresa,c.local,c.cidade,c.estado,c.telefone,c.email,c.tipo,clientProductData(c.refs).distribuidor?clientDistributorName(clientProductData(c.refs).distribuidor):''
 ].map(dashNormalize).join(' ').includes(dashNormalize(s)));
 
 return `<h1>Clientes</h1>
 <p class="subtitle">Base de dados de clientes e acompanhamento comercial</p>
 <div class="toolbar clients-toolbar">
-<input id="searchClient" placeholder="Pesquisar cliente, localidade..." value="${esc(s)}">
+<input id="searchClient" placeholder="Pesquisar cliente, cidade, distribuidor..." value="${esc(s)}">
 <select id="clientCityFilter" aria-label="Filtrar clientes por cidade"><option value="">Todas as cidades</option>
 ${cities.map(c=>`<option value="${esc(c.key)}" ${clientCityFilter===c.key?'selected':''}>${esc(c.label)} (${c.count})</option>`).join('')}</select>
 <select id="clientClassFilter" aria-label="Filtrar classificação"><option value="">Todas as classificações</option>
@@ -1858,21 +1860,22 @@ ${role==='admin'?'<button id="addClient">+ Novo cliente</button>':''}
 </div>
 <div class="panel clients-list-panel"><div class="table-wrap clients-table-wrap">
 <table class="clients-table" aria-label="Lista de clientes">
-<thead><tr><th>Cliente / Empresa</th><th>Classificação</th><th>Localidade</th><th>Telefone</th><th>Canal</th><th>Cidade</th><th>Ações</th>
+<thead><tr><th>Cliente / Empresa</th><th>Classificação</th><th>Localidade</th><th>Telefone</th><th>Canal</th><th>Cidade</th><th>Distribuidor atribuído</th><th>Ações</th>
 </tr></thead>
 <tbody>
-${list.map(c=>`<tr>
+${list.map(c=>{const assigned=clientProductData(c.refs).distribuidor;return `<tr>
 <td><b>${esc(c.nome)}</b><br><span class="muted">${esc(c.empresa||'')}</span></td>
 <td>${clientClassPill(c)}</td>
 <td>${esc(c.local||'—')}</td>
 <td>${esc(c.telefone||'—')}</td>
 <td>${esc(c.tipo||'—')}</td>
 <td>${esc(dashCity(c,false)||'—')}</td>
+<td class="assigned-distributor">${assigned?`<b>${esc(clientDistributorName(assigned))}</b>`:'<span class="muted">Sem distribuidor</span>'}</td>
 <td><div class="actions">
 <button class="ghost" data-view="${c.id}">Ficha</button>
 ${role==='admin'?`<button class="secondary" data-edit="${c.id}">Editar</button>`:''}
 </div></td>
-</tr>`).join('')||'<tr><td colspan="7" class="empty">Sem clientes encontrados.</td></tr>'}
+</tr>`}).join('')||'<tr><td colspan="8" class="empty">Sem clientes encontrados.</td></tr>'}
 </tbody></table></div></div>`;
 }
 
@@ -1968,6 +1971,7 @@ function openClientDistributor(id,returnDistributorId=null){
       const result=await request.select('id').single();
       if(result.error)throw result.error;
       client.refs=refs;
+      if(page==='clientes')render();
       if(form.isConnected!==false&&!$('modal').classList.contains('hidden'))viewClient(id,returnDistributorId);
     }catch(error){
       message.textContent='Não foi possível guardar a atribuição. '+(error.message||'Tenta novamente.');
