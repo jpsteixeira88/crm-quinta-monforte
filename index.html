@@ -624,19 +624,6 @@ td .actions button,.action-cell button{white-space:nowrap;min-height:34px;paddin
 .dash-buyer-ranking .label-sub{display:block;color:var(--m);font-size:11px;margin-top:3px}
 .dash-buyer-ranking .dash-track{display:block;height:4px;background:var(--b);border-radius:4px;overflow:hidden;margin-top:5px}
 .dash-buyer-ranking .dash-track i{height:100%;display:block}
-
-/* Ficha de cliente: aproveitar o espaço do ecrã sem alterar as restantes janelas. */
-#modal .modal-box:has(#clientForm){width:100%;max-width:none;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);padding:clamp(20px,2.1vw,36px)}
-#clientForm .form-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 18px}
-#clientForm .field{min-width:0;margin-bottom:8px}
-#clientForm .field input,#clientForm .field select{min-height:48px}
-#clientForm .field textarea{min-height:100px}
-#clientForm .span3{grid-column:1/-1}
-#clientForm .client-products .notes textarea{min-height:80px}
-#clientForm .client-products .product-picker button,#clientForm>button[type=submit]{min-height:48px}
-#clientForm>button[type=submit]{padding:12px 20px}
-@media(max-width:850px){#clientForm .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
-@media(max-width:550px){#modal .modal-box:has(#clientForm){padding:15px}#clientForm .form-grid{grid-template-columns:1fr;gap:8px}#clientForm .span2,#clientForm .span3{grid-column:1/-1}#clientForm .field input,#clientForm .field select{min-height:44px;font-size:16px}#clientForm>button[type=submit]{width:100%}}
 </style>
 </head>
 <body>
